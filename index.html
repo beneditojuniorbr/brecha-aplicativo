@@ -280,20 +280,6 @@
           </button>
         </div>
 
-        <div id="notebookSelectionBar" class="hidden px-5 py-2.5 border-b border-paper-borderLight dark:border-paper-borderDark bg-paper-elevatedLight/70 dark:bg-paper-dark/60 flex items-center justify-between gap-3 shrink-0">
-          <label class="inline-flex items-center gap-2 text-xs font-medium text-ink-light dark:text-ink-dark cursor-pointer select-none">
-            <input id="selectAllPoemsCheckbox" type="checkbox" class="w-4 h-4 rounded accent-accent-light dark:accent-accent-dark cursor-pointer" />
-            <span>Selecionar todos</span>
-          </label>
-
-          <div class="flex items-center gap-2">
-            <span id="selectedPoemsCount" class="text-xs text-ink-mutedLight dark:text-ink-mutedDark">0 selecionados</span>
-            <button id="deleteSelectedPoemsBtn" type="button" class="px-3 py-1.5 rounded-full text-xs font-medium bg-accent-light hover:bg-accent-hoverLight dark:bg-accent-dark dark:hover:bg-accent-hoverDark text-white transition cursor-pointer disabled:opacity-40 disabled:pointer-events-none" disabled>
-              Excluir selecionados
-            </button>
-          </div>
-        </div>
-
         <div id="savedPoemsList" class="flex-1 overflow-y-auto custom-scroll p-4 space-y-2.5"></div>
 
         <div class="px-5 py-3.5 border-t border-paper-borderLight dark:border-paper-borderDark bg-paper-elevatedLight/60 dark:bg-paper-dark/60 flex items-center justify-between gap-2 shrink-0">
@@ -583,7 +569,6 @@
       activeFilter: 'all',
       hasUsedBefore: false,
       leftSidebarOpen: false,
-      selectedPoemIds: [],
       pendingCheckoutPlan: 'monthly',
       toastTimer: null,
       saveTimer: null
@@ -615,10 +600,6 @@
       notebookDrawer: document.getElementById('notebookDrawer'),
       notebookBackdrop: document.getElementById('notebookBackdrop'),
       closeNotebookBtn: document.getElementById('closeNotebookBtn'),
-      notebookSelectionBar: document.getElementById('notebookSelectionBar'),
-      selectAllPoemsCheckbox: document.getElementById('selectAllPoemsCheckbox'),
-      selectedPoemsCount: document.getElementById('selectedPoemsCount'),
-      deleteSelectedPoemsBtn: document.getElementById('deleteSelectedPoemsBtn'),
       notebookLimitText: document.getElementById('notebookLimitText'),
       savedPoemsList: document.getElementById('savedPoemsList'),
       drawerNewPoemBtn: document.getElementById('drawerNewPoemBtn'),
@@ -731,8 +712,6 @@
 
     function saveArchive(list) {
       localStorage.setItem(STORAGE_KEYS.ARCHIVE, JSON.stringify(list));
-      const validIds = new Set(list.map(p => p.id));
-      state.selectedPoemIds = state.selectedPoemIds.filter(id => validIds.has(id));
       updateArchiveBadge();
       renderLeftPoemsSidebar();
       renderNotebookList();
@@ -1166,24 +1145,6 @@
     function renderNotebookList() {
       if (!el.savedPoemsList) return;
       const archive = getArchive();
-      const selectedSet = new Set(state.selectedPoemIds);
-
-      if (el.notebookSelectionBar) {
-        el.notebookSelectionBar.classList.toggle('hidden', archive.length === 0);
-      }
-
-      if (el.selectedPoemsCount) {
-        const count = state.selectedPoemIds.length;
-        el.selectedPoemsCount.textContent = count === 1 ? '1 selecionado' : `${count} selecionados`;
-      }
-
-      if (el.deleteSelectedPoemsBtn) {
-        el.deleteSelectedPoemsBtn.disabled = state.selectedPoemIds.length === 0;
-      }
-
-      if (el.selectAllPoemsCheckbox) {
-        el.selectAllPoemsCheckbox.checked = archive.length > 0 && state.selectedPoemIds.length === archive.length;
-      }
 
       if (archive.length === 0) {
         el.savedPoemsList.innerHTML = `
@@ -1197,16 +1158,9 @@
       el.savedPoemsList.innerHTML = archive.map((poem) => {
         const titleText = getPoemTitleDisplay(poem);
         const excerpt = (poem.content || '').replace(/\n+/g, ' / ').trim().slice(0, 90);
-        const isChecked = selectedSet.has(poem.id);
-        const cardStyle = isChecked
-          ? 'border-accent-light dark:border-accent-dark bg-accent-light/10 dark:bg-accent-dark/20'
-          : 'border-paper-borderLight dark:border-paper-borderDark bg-paper-elevatedLight/50 dark:bg-paper-dark/60';
 
         return `
-          <div class="p-3.5 rounded-xl border ${cardStyle} flex items-center justify-between gap-3 transition">
-            <label class="inline-flex items-center cursor-pointer shrink-0" title="Selecionar poema">
-              <input type="checkbox" data-notebook-select="${poem.id}" ${isChecked ? 'checked' : ''} class="w-4 h-4 rounded accent-accent-light dark:accent-accent-dark cursor-pointer" />
-            </label>
+          <div class="p-3.5 rounded-xl border border-paper-borderLight dark:border-paper-borderDark bg-paper-elevatedLight/50 dark:bg-paper-dark/60 flex items-center justify-between gap-3 transition">
             <button type="button" data-notebook-open="${poem.id}" class="flex-1 text-left min-w-0 cursor-pointer flex items-start gap-2.5">
               <svg class="w-4 h-4 mt-0.5 shrink-0 text-ink-mutedLight dark:text-ink-mutedDark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
@@ -1227,7 +1181,6 @@
 
     function openNotebookDrawer() {
       syncCurrentPoemToArchive(false);
-      state.selectedPoemIds = [];
       renderNotebookList();
       if (el.notebookDrawer) {
         el.notebookDrawer.classList.remove('hidden');
@@ -1236,7 +1189,6 @@
     }
 
     function closeNotebookDrawer() {
-      state.selectedPoemIds = [];
       if (el.notebookDrawer) {
         el.notebookDrawer.classList.add('hidden');
         el.notebookDrawer.classList.remove('flex');
@@ -1432,40 +1384,6 @@
     safeOn(el.openNotebookBtn, 'click', openNotebookDrawer);
     safeOn(el.closeNotebookBtn, 'click', closeNotebookDrawer);
     safeOn(el.notebookBackdrop, 'click', closeNotebookDrawer);
-
-    safeOn(el.selectAllPoemsCheckbox, 'change', (e) => {
-      const archive = getArchive();
-      state.selectedPoemIds = e.target.checked ? archive.map(p => p.id) : [];
-      renderNotebookList();
-    });
-
-    safeOn(el.deleteSelectedPoemsBtn, 'click', () => {
-      if (state.selectedPoemIds.length === 0) return;
-      const selectedSet = new Set(state.selectedPoemIds);
-      const removedCount = state.selectedPoemIds.length;
-      const nextList = getArchive().filter(p => !selectedSet.has(p.id));
-      if (selectedSet.has(state.currentPoemId)) {
-        state.currentPoemId = null;
-      }
-      state.selectedPoemIds = [];
-      saveArchive(nextList);
-      showToast(removedCount === 1 ? '1 poema excluído' : `${removedCount} poemas excluídos`);
-    });
-
-    safeOn(el.savedPoemsList, 'change', (e) => {
-      const checkbox = e.target.closest('[data-notebook-select]');
-      if (!checkbox) return;
-      const poemId = checkbox.getAttribute('data-notebook-select');
-      if (!poemId) return;
-      if (checkbox.checked) {
-        if (!state.selectedPoemIds.includes(poemId)) {
-          state.selectedPoemIds.push(poemId);
-        }
-      } else {
-        state.selectedPoemIds = state.selectedPoemIds.filter(id => id !== poemId);
-      }
-      renderNotebookList();
-    });
 
     safeOn(el.savedPoemsList, 'click', (e) => {
       const delBtn = e.target.closest('[data-notebook-delete]');
