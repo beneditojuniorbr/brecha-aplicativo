@@ -767,7 +767,8 @@
       ARCHIVE: 'brecha_poems_archive_v1',
       THEME: 'brecha_theme_v1',
       SUBSCRIPTION: 'brecha_subscription_v1',
-      PRICING_CONFIG: 'brecha_pricing_config_v1'
+      PRICING_CONFIG: 'brecha_pricing_config_v1',
+      FIRST_USE_DONE: 'brecha_first_use_done_v1'
     };
 
     const FREE_RHYME_LIMIT = 9;
@@ -789,7 +790,8 @@
       currentPoemId: null,
       targetWord: '',
       selectionRange: null,
-      saveTimeout: null
+      saveTimeout: null,
+      hasUsedBefore: false
     };
 
     const el = {
@@ -842,6 +844,33 @@
       selectAnnualBtn: document.getElementById('selectAnnualBtn'),
       toast: document.getElementById('toast')
     };
+
+    const INITIAL_TITLE_PLACEHOLDER = el.poemTitle ? el.poemTitle.getAttribute('placeholder') || '' : '';
+    const INITIAL_EDITOR_PLACEHOLDER = el.poemEditor ? el.poemEditor.getAttribute('placeholder') || '' : '';
+
+    function updateOnboardingPlaceholders() {
+      const hasTypedAnyContent = Boolean(
+        (el.poemTitle && el.poemTitle.value.trim()) ||
+        (el.poemEditor && el.poemEditor.value.trim()) ||
+        getArchive().length > 0
+      );
+
+      if (hasTypedAnyContent && !state.hasUsedBefore) {
+        state.hasUsedBefore = true;
+        try {
+          localStorage.setItem(STORAGE_KEYS.FIRST_USE_DONE, '1');
+        } catch (e) {}
+      }
+
+      const showHints = !state.hasUsedBefore && !hasTypedAnyContent;
+
+      if (el.poemTitle) {
+        el.poemTitle.setAttribute('placeholder', showHints ? INITIAL_TITLE_PLACEHOLDER : '');
+      }
+      if (el.poemEditor) {
+        el.poemEditor.setAttribute('placeholder', showHints ? INITIAL_EDITOR_PLACEHOLDER : '');
+      }
+    }
 
     function isProPlan() {
       return subscriptionState.plan === 'monthly' || subscriptionState.plan === 'annual';
@@ -1259,6 +1288,7 @@
     function saveArchive(list) {
       localStorage.setItem(STORAGE_KEYS.ARCHIVE, JSON.stringify(list));
       updateArchiveBadge();
+      updateOnboardingPlaceholders();
     }
 
     function updateArchiveBadge() {
@@ -1298,6 +1328,7 @@
     }
 
     function saveDraftDebounced() {
+      updateOnboardingPlaceholders();
       el.saveStatus.textContent = 'Escrevendo...';
       clearTimeout(state.saveTimeout);
       state.saveTimeout = setTimeout(() => {
@@ -1345,6 +1376,7 @@
     }
 
     function handleEditorUpdate() {
+      updateOnboardingPlaceholders();
       const { targetWord } = detectContextFromEditor();
       renderRhymes(targetWord);
       updateSilentMeterGutter();
@@ -1358,6 +1390,8 @@
           document.documentElement.classList.add('dark');
         }
 
+        state.hasUsedBefore = localStorage.getItem(STORAGE_KEYS.FIRST_USE_DONE) === '1';
+
         const draft = JSON.parse(localStorage.getItem(STORAGE_KEYS.DRAFT) || 'null');
         if (draft) {
           state.currentPoemId = draft.id || null;
@@ -1367,6 +1401,7 @@
       } catch (e) {}
 
       updateArchiveBadge();
+      updateOnboardingPlaceholders();
       const { targetWord } = detectContextFromEditor();
       renderRhymes(targetWord);
       updateSilentMeterGutter();
@@ -1455,6 +1490,7 @@
       if (el.poemTitle) el.poemTitle.value = '';
       if (el.poemEditor) el.poemEditor.value = '';
       localStorage.setItem(STORAGE_KEYS.DRAFT, JSON.stringify({ id: null, title: '', content: '' }));
+      updateOnboardingPlaceholders();
       if (el.saveStatus) el.saveStatus.textContent = 'Nova folha';
       renderRhymes('');
       updateSilentMeterGutter();
