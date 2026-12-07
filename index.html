@@ -273,6 +273,28 @@
       </div>
     </div>
 
+    <!-- Janela de confirmação para remover poema do caderno -->
+    <div id="deletePoemModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+      <div id="deletePoemBackdrop" class="fixed inset-0 bg-black/60 backdrop-blur-[2px]"></div>
+      <div role="dialog" aria-modal="true" aria-labelledby="deletePoemModalTitle" class="relative z-50 w-full max-w-sm rounded-2xl bg-paper-light dark:bg-paper-elevatedDark border border-paper-borderLight dark:border-paper-borderDark shadow-2xl p-5 space-y-4">
+        <div class="space-y-1.5">
+          <h3 id="deletePoemModalTitle" class="font-serif text-base font-semibold text-ink-light dark:text-ink-dark">Remover este poema?</h3>
+          <p id="deletePoemModalDesc" class="text-xs text-ink-mutedLight dark:text-ink-mutedDark leading-relaxed">
+            Tem certeza que deseja remover este poema do seu caderno?
+          </p>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-1">
+          <button id="cancelDeletePoemBtn" type="button" class="px-3.5 py-2 rounded-full text-xs font-medium text-ink-light dark:text-ink-dark border border-paper-borderLight dark:border-paper-borderDark hover:bg-paper-elevatedLight dark:hover:bg-paper-dark transition cursor-pointer">
+            Manter poema
+          </button>
+          <button id="confirmDeletePoemBtn" type="button" class="px-3.5 py-2 rounded-full text-xs font-medium bg-ink-light text-white dark:bg-white dark:text-ink-light hover:opacity-90 transition cursor-pointer">
+            Sim, remover
+          </button>
+        </div>
+      </div>
+    </div>
+
     <!-- =========================================================
          TELA DE PLANOS & CHECKOUT MERCADO PAGO
     ========================================================== -->
@@ -288,7 +310,6 @@
 
         <div class="flex-1 px-6 sm:px-10 pb-10 overflow-y-auto custom-scroll flex flex-col justify-center">
           <div class="w-full max-w-5xl mx-auto text-center mb-6">
-            <span class="text-[11px] uppercase tracking-wider font-semibold text-accent-light dark:text-ink-dark">Brecha Pro</span>
             <h3 id="pricingModalTitle" class="font-serif text-2xl sm:text-3xl font-semibold mt-1 text-ink-light dark:text-ink-dark">Faça upgrade para ter mais acesso ao Brecha</h3>
             <p id="pricingModalSubtitle" class="text-xs text-ink-mutedLight dark:text-ink-mutedDark mt-1.5">Cancele quando quiser. Ao assinar, você concorda com os termos do Brecha e das ofertas.</p>
           </div>
@@ -325,7 +346,6 @@
               <div>
                 <div class="flex items-center justify-between">
                   <h4 class="font-serif font-semibold text-base text-ink-light dark:text-ink-dark">Mensal</h4>
-                  <span class="text-[11px] px-2.5 py-0.5 rounded-full bg-accent-light/10 dark:bg-accent-dark/25 text-accent-light dark:text-ink-dark font-medium">Flexível</span>
                 </div>
                 <div class="mt-3 flex items-baseline gap-1">
                   <span class="text-2xl font-semibold text-ink-light dark:text-ink-dark">R$ 12,90</span>
@@ -543,6 +563,7 @@
       hasUsedBefore: false,
       leftSidebarOpen: false,
       pendingCheckoutPlan: 'monthly',
+      pendingDeletePoemId: null,
       toastTimer: null,
       saveTimer: null
     };
@@ -575,6 +596,11 @@
       savedPoemsList: document.getElementById('savedPoemsList'),
       drawerNewPoemBtn: document.getElementById('drawerNewPoemBtn'),
       drawerUpgradeBtn: document.getElementById('drawerUpgradeBtn'),
+      deletePoemModal: document.getElementById('deletePoemModal'),
+      deletePoemBackdrop: document.getElementById('deletePoemBackdrop'),
+      deletePoemModalDesc: document.getElementById('deletePoemModalDesc'),
+      cancelDeletePoemBtn: document.getElementById('cancelDeletePoemBtn'),
+      confirmDeletePoemBtn: document.getElementById('confirmDeletePoemBtn'),
       pricingModal: document.getElementById('pricingModal'),
       pricingBackdrop: document.getElementById('pricingBackdrop'),
       closePricingBtn: document.getElementById('closePricingBtn'),
@@ -711,26 +737,18 @@
         return;
       }
 
-      el.leftPoemsList.innerHTML = archive.map((poem) => {
+      const orderedArchive = [...archive].sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+
+      el.leftPoemsList.innerHTML = orderedArchive.map((poem) => {
         const titleText = getPoemTitleDisplay(poem);
-        const excerpt = (poem.content || '').replace(/\n+/g, ' · ').trim().slice(0, 64);
         const isActive = poem.id === state.currentPoemId;
         const activeClasses = isActive
-          ? 'bg-accent-light/10 dark:bg-accent-dark/20 border-accent-light dark:border-accent-dark text-ink-light dark:text-ink-dark'
-          : 'bg-paper-light/80 dark:bg-paper-dark/70 border-paper-borderLight dark:border-paper-borderDark hover:border-accent-light dark:hover:border-accent-dark text-ink-light dark:text-ink-dark';
+          ? 'bg-paper-elevatedLight dark:bg-paper-dark text-ink-light dark:text-ink-dark font-medium'
+          : 'bg-paper-light dark:bg-paper-dark text-ink-light dark:text-ink-dark hover:bg-paper-elevatedLight dark:hover:bg-paper-elevatedDark';
 
         return `
-          <button type="button" data-open-poem="${poem.id}" class="w-full text-left px-3 py-2.5 rounded-xl border ${activeClasses} transition flex items-start gap-2.5 cursor-pointer">
-            <svg class="w-4 h-4 mt-0.5 shrink-0 text-ink-mutedLight dark:text-ink-mutedDark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-              <polyline points="14 2 14 8 20 8"></polyline>
-              <line x1="8" y1="13" x2="16" y2="13"></line>
-              <line x1="8" y1="17" x2="13" y2="17"></line>
-            </svg>
-            <div class="min-w-0 flex-1">
-              <div class="font-serif font-medium text-xs sm:text-sm truncate">${escapeHtml(titleText)}</div>
-              <div class="text-[11px] text-ink-mutedLight dark:text-ink-mutedDark truncate mt-0.5">${escapeHtml(excerpt || 'Folha vazia')}</div>
-            </div>
+          <button type="button" data-open-poem="${poem.id}" class="w-full text-left px-4 py-2 rounded-full ${activeClasses} transition flex items-center cursor-pointer">
+            <span class="font-serif text-xs sm:text-sm truncate">${escapeHtml(titleText)}</span>
           </button>
         `;
       }).join('');
@@ -1066,7 +1084,7 @@
         } else {
           if (el.synonymHint) el.synonymHint.textContent = '';
           el.synonymsChipsContainer.innerHTML = `
-            <button type="button" data-open-upgrade="synonyms" class="rhyme-chip px-3 py-1 rounded-full bg-accent-light hover:bg-accent-hoverLight dark:bg-accent-dark dark:hover:bg-accent-hoverDark text-white text-xs font-medium cursor-pointer transition">
+            <button type="button" data-open-upgrade="synonyms" class="rhyme-chip px-3 py-1.5 rounded-full bg-accent-light hover:bg-accent-hoverLight dark:bg-accent-dark dark:hover:bg-accent-hoverDark text-white text-xs font-medium cursor-pointer transition">
               Liberar Sinônimos no Pro
             </button>
           `;
@@ -1155,6 +1173,44 @@
         el.notebookDrawer.classList.add('hidden');
         el.notebookDrawer.classList.remove('flex');
       }
+    }
+
+    function openDeletePoemModal(poemId) {
+      const poem = getArchive().find(p => p.id === poemId);
+      if (!poem || !el.deletePoemModal) return;
+
+      state.pendingDeletePoemId = poemId;
+      const titleText = getPoemTitleDisplay(poem);
+      if (el.deletePoemModalDesc) {
+        el.deletePoemModalDesc.textContent = `Tem certeza que deseja remover "${titleText}" do seu caderno?`;
+      }
+
+      el.deletePoemModal.classList.remove('hidden');
+      el.deletePoemModal.classList.add('flex');
+    }
+
+    function closeDeletePoemModal() {
+      state.pendingDeletePoemId = null;
+      if (el.deletePoemModal) {
+        el.deletePoemModal.classList.add('hidden');
+        el.deletePoemModal.classList.remove('flex');
+      }
+    }
+
+    function confirmDeletePendingPoem() {
+      const delId = state.pendingDeletePoemId;
+      if (!delId) {
+        closeDeletePoemModal();
+        return;
+      }
+
+      const nextList = getArchive().filter(p => p.id !== delId);
+      if (state.currentPoemId === delId) {
+        state.currentPoemId = null;
+      }
+      saveArchive(nextList);
+      closeDeletePoemModal();
+      showToast('Poema removido');
     }
 
     function clearPlanSelectionVisuals() {
@@ -1361,12 +1417,7 @@
       const delBtn = e.target.closest('[data-notebook-delete]');
       if (delBtn) {
         const delId = delBtn.getAttribute('data-notebook-delete');
-        const nextList = getArchive().filter(p => p.id !== delId);
-        if (state.currentPoemId === delId) {
-          state.currentPoemId = null;
-        }
-        saveArchive(nextList);
-        showToast('Poema removido');
+        openDeletePoemModal(delId);
         return;
       }
 
@@ -1388,6 +1439,10 @@
         }
       }
     });
+
+    safeOn(el.cancelDeletePoemBtn, 'click', closeDeletePoemModal);
+    safeOn(el.deletePoemBackdrop, 'click', closeDeletePoemModal);
+    safeOn(el.confirmDeletePoemBtn, 'click', confirmDeletePendingPoem);
 
     safeOn(el.downloadTxtBtn, 'click', () => {
       const title = (el.poemTitle ? el.poemTitle.value : '').trim();
