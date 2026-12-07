@@ -230,6 +230,10 @@
 
             <div id="rhymeChipsContainer" class="flex flex-wrap gap-2"></div>
 
+            <p id="rhymeDisclaimer" class="hidden text-[11px] text-ink-mutedLight/75 dark:text-ink-mutedDark/75 font-serif italic">
+              O Brecha pode cometer erros nas sugestões de rima.
+            </p>
+
             <div id="synonymsSection" class="hidden pt-2 border-t border-paper-borderLight dark:border-paper-borderDark space-y-2">
               <div class="flex items-center justify-between gap-2">
                 <span class="text-[11px] font-medium text-ink-mutedLight dark:text-ink-mutedDark">Sinônimos poéticos</span>
@@ -580,6 +584,7 @@
       silentMeterGutter: document.getElementById('silentMeterGutter'),
       targetWordDisplay: document.getElementById('targetWordDisplay'),
       rhymeChipsContainer: document.getElementById('rhymeChipsContainer'),
+      rhymeDisclaimer: document.getElementById('rhymeDisclaimer'),
       synonymsSection: document.getElementById('synonymsSection'),
       synonymHint: document.getElementById('synonymHint'),
       synonymsChipsContainer: document.getElementById('synonymsChipsContainer'),
@@ -738,6 +743,21 @@
       renderNotebookList();
     }
 
+    function toggleFavoritePoem(poemId) {
+      if (!poemId) return;
+      const archive = getArchive();
+      let nowFavorite = false;
+      const updated = archive.map((poem) => {
+        if (poem.id === poemId) {
+          nowFavorite = !Boolean(poem.favorite);
+          return { ...poem, favorite: nowFavorite, updatedAt: Date.now() };
+        }
+        return poem;
+      });
+      saveArchive(updated);
+      showToast(nowFavorite ? 'Salvo nos favoritos' : 'Removido dos favoritos');
+    }
+
     function getPoemTitleDisplay(poem) {
       const customTitle = (poem.title || '').trim();
       if (customTitle) return customTitle;
@@ -762,19 +782,58 @@
         return;
       }
 
-      const orderedArchive = [...archive].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      const orderedArchive = [...archive].sort((a, b) => {
+        const favDiff = (b.favorite ? 1 : 0) - (a.favorite ? 1 : 0);
+        if (favDiff !== 0) return favDiff;
+        return (b.createdAt || 0) - (a.createdAt || 0);
+      });
 
       el.leftPoemsList.innerHTML = orderedArchive.map((poem) => {
         const titleText = getPoemTitleDisplay(poem);
         const isActive = poem.id === state.currentPoemId;
+        const isFav = Boolean(poem.favorite);
         const activeClasses = isActive
           ? 'bg-paper-elevatedLight dark:bg-paper-dark text-ink-light dark:text-ink-dark border border-ink-light dark:border-ink-dark font-medium'
           : 'bg-paper-light dark:bg-paper-dark text-ink-light dark:text-ink-dark border border-transparent hover:bg-paper-elevatedLight dark:hover:bg-paper-elevatedDark';
 
         return `
-          <button type="button" data-open-poem="${poem.id}" class="w-full text-left px-4 py-2 rounded-full ${activeClasses} transition flex items-center cursor-pointer">
-            <span class="font-serif text-xs sm:text-sm truncate">${escapeHtml(titleText)}</span>
-          </button>
+          <div class="relative flex items-center justify-between gap-1 px-3.5 py-1.5 rounded-full ${activeClasses} transition group">
+            <button type="button" data-open-poem="${poem.id}" class="flex-1 min-w-0 text-left flex items-center gap-1.5 py-0.5 cursor-pointer">
+              ${isFav ? `
+                <svg class="w-3.5 h-3.5 shrink-0 text-ink-light dark:text-ink-dark" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+                </svg>
+              ` : ''}
+              <span class="font-serif text-xs sm:text-sm truncate">${escapeHtml(titleText)}</span>
+            </button>
+
+            <button type="button" data-poem-menu-toggle="${poem.id}" aria-label="Opções do poema" class="w-6 h-6 rounded-full flex items-center justify-center text-ink-light dark:text-ink-dark hover:bg-black/10 dark:hover:bg-white/15 transition shrink-0 cursor-pointer">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <circle cx="12" cy="5" r="2"></circle>
+                <circle cx="12" cy="12" r="2"></circle>
+                <circle cx="12" cy="19" r="2"></circle>
+              </svg>
+            </button>
+
+            <div data-poem-menu-popover="${poem.id}" class="hidden absolute right-2 top-9 z-30 w-40 rounded-2xl border border-paper-borderLight dark:border-paper-borderDark bg-paper-light dark:bg-paper-elevatedDark shadow-xl py-1.5 px-1.5 space-y-0.5">
+              <button type="button" data-poem-favorite="${poem.id}" class="w-full px-2.5 py-1.5 rounded-full text-left text-xs text-ink-light dark:text-ink-dark hover:bg-paper-elevatedLight dark:hover:bg-paper-dark transition flex items-center gap-2 cursor-pointer">
+                <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="${isFav ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+                </svg>
+                <span>${isFav ? 'Desfavoritar' : 'Favoritar'}</span>
+              </button>
+              <button type="button" data-poem-delete="${poem.id}" class="w-full px-2.5 py-1.5 rounded-full text-left text-xs text-ink-light dark:text-ink-dark hover:bg-paper-elevatedLight dark:hover:bg-paper-dark transition flex items-center gap-2 cursor-pointer">
+                <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="3 6 5 6 21 6"></polyline>
+                  <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+                  <path d="M10 11v6"></path>
+                  <path d="M14 11v6"></path>
+                  <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
+                </svg>
+                <span>Excluir</span>
+              </button>
+            </div>
+          </div>
         `;
       }).join('');
     }
@@ -1033,12 +1092,14 @@
 
       if (!word) {
         if (el.rhymeChipsContainer) el.rhymeChipsContainer.innerHTML = '';
+        if (el.rhymeDisclaimer) el.rhymeDisclaimer.classList.add('hidden');
         if (el.synonymsSection) el.synonymsSection.classList.add('hidden');
         if (el.emptyRhymeState) el.emptyRhymeState.classList.remove('hidden');
         return;
       }
 
       if (el.emptyRhymeState) el.emptyRhymeState.classList.add('hidden');
+      if (el.rhymeDisclaimer) el.rhymeDisclaimer.classList.remove('hidden');
 
       const { rich, assonant } = findRhymesForWord(word);
       const combined = [
@@ -1375,6 +1436,42 @@
     safeOn(el.leftSidebarBackdrop, 'click', () => setLeftSidebarOpen(false));
 
     safeOn(el.leftPoemsList, 'click', (e) => {
+      const menuToggleBtn = e.target.closest('[data-poem-menu-toggle]');
+      if (menuToggleBtn) {
+        e.stopPropagation();
+        const poemId = menuToggleBtn.getAttribute('data-poem-menu-toggle');
+        const targetPopover = el.leftPoemsList.querySelector(`[data-poem-menu-popover="${poemId}"]`);
+        const isAlreadyOpen = targetPopover && !targetPopover.classList.contains('hidden');
+
+        el.leftPoemsList.querySelectorAll('[data-poem-menu-popover]').forEach((pop) => {
+          pop.classList.add('hidden');
+        });
+
+        if (targetPopover && !isAlreadyOpen) {
+          targetPopover.classList.remove('hidden');
+        }
+        return;
+      }
+
+      const favBtn = e.target.closest('[data-poem-favorite]');
+      if (favBtn) {
+        e.stopPropagation();
+        const poemId = favBtn.getAttribute('data-poem-favorite');
+        toggleFavoritePoem(poemId);
+        return;
+      }
+
+      const delBtn = e.target.closest('[data-poem-delete]');
+      if (delBtn) {
+        e.stopPropagation();
+        const poemId = delBtn.getAttribute('data-poem-delete');
+        el.leftPoemsList.querySelectorAll('[data-poem-menu-popover]').forEach((pop) => {
+          pop.classList.add('hidden');
+        });
+        openDeletePoemModal(poemId);
+        return;
+      }
+
       const openBtn = e.target.closest('[data-open-poem]');
       if (!openBtn) return;
       const openId = openBtn.getAttribute('data-open-poem');
@@ -1392,6 +1489,14 @@
           setLeftSidebarOpen(false);
         }
         showToast('Poema carregado');
+      }
+    });
+
+    safeOn(document, 'click', (e) => {
+      if (!e.target.closest('[data-poem-menu-toggle]') && !e.target.closest('[data-poem-menu-popover]') && el.leftPoemsList) {
+        el.leftPoemsList.querySelectorAll('[data-poem-menu-popover]').forEach((pop) => {
+          pop.classList.add('hidden');
+        });
       }
     });
 
