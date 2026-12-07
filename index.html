@@ -134,14 +134,6 @@
           <span id="notebookCountBadge">0</span>
         </button>
 
-        <!-- Copiar poema -->
-        <button id="copyPoemBtn" type="button" class="w-9 h-9 rounded-full flex items-center justify-center text-ink-light dark:text-ink-dark hover:bg-paper-elevatedLight dark:hover:bg-paper-elevatedDark transition cursor-pointer" title="Copiar poema" aria-label="Copiar poema">
-          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-          </svg>
-        </button>
-
         <!-- Baixar .txt -->
         <button id="downloadTxtBtn" type="button" class="w-9 h-9 rounded-full flex items-center justify-center text-ink-light dark:text-ink-dark hover:bg-paper-elevatedLight dark:hover:bg-paper-elevatedDark transition cursor-pointer" title="Baixar .txt" aria-label="Baixar .txt">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -171,7 +163,7 @@
           </svg>
         </button>
 
-        <!-- Botão Fazer upgrade (cápsula simples: preto no claro, branco no escuro) -->
+        <!-- Botão Fazer upgrade -->
         <button id="planBadgeBtn" type="button" class="px-3.5 py-1.5 rounded-full text-xs font-medium bg-ink-light text-white dark:bg-white dark:text-ink-light cursor-pointer">
           Fazer upgrade
         </button>
@@ -222,25 +214,13 @@
         </section>
 
         <!-- Metade inferior: Rimas e sinônimos em cinza neutro -->
-        <section class="h-[46%] sm:h-[44%] shrink-0 border-t border-paper-borderLight dark:border-paper-borderDark bg-paper-elevatedLight dark:bg-paper-elevatedDark px-4 sm:px-8 py-3.5 flex flex-col overflow-hidden">
+        <section class="h-[46%] sm:h-[44%] shrink-0 bg-paper-elevatedLight dark:bg-paper-elevatedDark px-4 sm:px-8 py-3.5 flex flex-col overflow-hidden">
           <div class="w-full max-w-3xl mx-auto flex-1 min-h-0 flex flex-col gap-3 overflow-y-auto custom-scroll">
 
             <div class="flex flex-wrap items-center justify-between gap-2 shrink-0">
               <div class="flex items-center gap-2 min-w-0">
                 <span class="text-xs text-ink-mutedLight dark:text-ink-mutedDark">Rimas para:</span>
                 <span id="targetWordDisplay" class="font-serif text-sm font-semibold text-accent-light dark:text-ink-dark">—</span>
-              </div>
-
-              <div id="rhymeFilterTabs" class="inline-flex items-center rounded-full bg-paper-light dark:bg-paper-dark border border-paper-borderLight dark:border-paper-borderDark p-0.5 text-[11px]">
-                <button type="button" data-filter="all" class="rhyme-filter-btn px-2.5 py-1 rounded-full bg-accent-light text-white dark:bg-accent-dark dark:text-white font-medium cursor-pointer transition">
-                  Todas
-                </button>
-                <button type="button" data-filter="rich" class="rhyme-filter-btn px-2.5 py-1 rounded-full text-ink-mutedLight dark:text-ink-mutedDark cursor-pointer transition">
-                  Ricas
-                </button>
-                <button type="button" data-filter="assonant" class="rhyme-filter-btn px-2.5 py-1 rounded-full text-ink-mutedLight dark:text-ink-mutedDark cursor-pointer transition">
-                  Toantes
-                </button>
               </div>
             </div>
 
@@ -265,7 +245,7 @@
     </div>
 
     <!-- =========================================================
-         JANELA DO CADERNO DE POEMAS SALVOS (SELEÇÃO + EXCLUSÃO)
+         JANELA DO CADERNO DE POEMAS SALVOS
     ========================================================== -->
     <div id="notebookDrawer" class="fixed inset-0 z-40 hidden items-center justify-center p-4">
       <div id="notebookBackdrop" class="fixed inset-0 bg-black/55 backdrop-blur-[2px]"></div>
@@ -294,28 +274,30 @@
     </div>
 
     <!-- =========================================================
-         MODAL DE PLANOS & CHECKOUT PIX (NUBANK)
+         TELA DE PLANOS & CHECKOUT MERCADO PAGO
     ========================================================== -->
-    <div id="pricingModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4">
-      <div id="pricingBackdrop" class="fixed inset-0 bg-black/60 backdrop-blur-[2px]"></div>
-      <div class="relative z-10 w-full max-w-3xl bg-paper-light dark:bg-paper-elevatedDark border border-paper-borderLight dark:border-paper-borderDark rounded-2xl shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
+    <div id="pricingModal" class="fixed inset-0 z-50 hidden flex-col bg-paper-light dark:bg-paper-dark">
+      <div id="pricingBackdrop" class="hidden"></div>
+      <div class="relative z-10 w-full h-full bg-paper-light dark:bg-paper-dark overflow-hidden flex flex-col">
 
-        <div class="px-6 py-4 border-b border-paper-borderLight dark:border-paper-borderDark flex items-center justify-between">
-          <div>
-            <span class="text-[11px] uppercase tracking-wider font-semibold text-accent-light dark:text-ink-dark">Brecha Pro</span>
-            <h3 id="pricingModalTitle" class="font-serif text-xl font-semibold mt-0.5 text-ink-light dark:text-ink-dark">Escolha seu plano de escrita</h3>
-          </div>
-          <button id="closePricingBtn" type="button" class="p-2 rounded-full text-ink-mutedLight dark:text-ink-mutedDark hover:text-ink-light dark:hover:text-ink-dark hover:bg-paper-elevatedLight dark:hover:bg-paper-dark transition cursor-pointer">
+        <div class="px-6 pt-5 pb-2 flex items-center justify-end shrink-0">
+          <button id="closePricingBtn" type="button" class="p-2 rounded-full text-ink-mutedLight dark:text-ink-mutedDark hover:text-ink-light dark:hover:text-ink-dark hover:bg-paper-elevatedLight dark:hover:bg-paper-elevatedDark transition cursor-pointer" aria-label="Fechar planos">
             ✕
           </button>
         </div>
 
-        <div id="limitNoticeBanner" class="hidden mx-6 mt-4 px-4 py-2.5 rounded-xl bg-accent-light/10 dark:bg-accent-dark/20 border border-accent-light/30 dark:border-accent-dark/40 text-xs text-ink-light dark:text-ink-dark">
-          Você atingiu o limite do plano gratuito. Faça upgrade para continuar salvando poemas e acessar rimas e sinônimos ilimitados.
-        </div>
+        <div class="flex-1 px-6 sm:px-10 pb-10 overflow-y-auto custom-scroll flex flex-col justify-center">
+          <div class="w-full max-w-5xl mx-auto text-center mb-6">
+            <span class="text-[11px] uppercase tracking-wider font-semibold text-accent-light dark:text-ink-dark">Brecha Pro</span>
+            <h3 id="pricingModalTitle" class="font-serif text-2xl sm:text-3xl font-semibold mt-1 text-ink-light dark:text-ink-dark">Faça upgrade para ter mais acesso ao Brecha</h3>
+            <p id="pricingModalSubtitle" class="text-xs text-ink-mutedLight dark:text-ink-mutedDark mt-1.5">Cancele quando quiser. Ao assinar, você concorda com os termos do Brecha e das ofertas.</p>
+          </div>
 
-        <div class="p-6 overflow-y-auto custom-scroll space-y-6">
-          <div id="plansGrid" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div id="limitNoticeBanner" class="hidden w-full max-w-5xl mx-auto mb-5 px-4 py-2.5 rounded-xl bg-accent-light/10 dark:bg-accent-dark/20 border border-accent-light/30 dark:border-accent-dark/40 text-xs text-center text-ink-light dark:text-ink-dark">
+            Você atingiu o limite do plano gratuito. Faça upgrade para continuar salvando poemas e acessar rimas e sinônimos ilimitados.
+          </div>
+
+          <div id="plansGrid" class="w-full max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-5">
             <!-- Plano Gratuito -->
             <div data-plan-card="free" class="plan-card rounded-xl border border-paper-borderLight dark:border-paper-borderDark hover:border-accent-light dark:hover:border-accent-dark p-5 flex flex-col justify-between bg-paper-light dark:bg-paper-dark/60 transition">
               <div>
@@ -384,41 +366,27 @@
             </div>
           </div>
 
-          <!-- Checkout Pix Nubank -->
-          <div id="pixCheckoutBox" class="hidden rounded-xl border border-paper-borderLight dark:border-paper-borderDark bg-paper-elevatedLight/70 dark:bg-paper-dark/70 p-5 space-y-4">
+          <!-- Checkout Mercado Pago (somente redirecionamento oficial) -->
+          <div id="pixCheckoutBox" class="hidden w-full max-w-2xl mx-auto rounded-xl border border-paper-borderLight dark:border-paper-borderDark bg-paper-elevatedLight/70 dark:bg-paper-elevatedDark p-5 space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <span class="text-[11px] uppercase tracking-wider font-semibold text-accent-light dark:text-ink-dark">Pagamento via Pix • Nubank</span>
+                <span class="text-[11px] uppercase tracking-wider font-semibold text-accent-light dark:text-ink-dark">Checkout Oficial • Mercado Pago</span>
                 <h4 id="pixPlanSummary" class="font-serif text-base font-semibold mt-0.5 text-ink-light dark:text-ink-dark">Plano Mensal — R$ 12,90</h4>
               </div>
-              <button id="backToPlansBtn" type="button" class="px-3 py-1 rounded-full text-xs font-medium bg-accent-light hover:bg-accent-hoverLight dark:bg-accent-dark dark:hover:bg-accent-hoverDark text-white transition cursor-pointer">
+              <button id="backToPlansBtn" type="button" class="px-3 py-1 rounded-full text-xs font-medium border border-paper-borderLight dark:border-paper-borderDark text-ink-light dark:text-ink-dark hover:bg-paper-light dark:hover:bg-paper-dark transition cursor-pointer">
                 ← Voltar aos planos
               </button>
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-              <div class="p-3 rounded-lg bg-paper-light dark:bg-paper-elevatedDark border border-paper-borderLight dark:border-paper-borderDark">
-                <span class="text-ink-mutedLight dark:text-ink-mutedDark block text-[11px]">Favorecido</span>
-                <strong class="font-medium text-ink-light dark:text-ink-dark">Benedito Vieira de Souza Junior</strong>
-              </div>
-              <div class="p-3 rounded-lg bg-paper-light dark:bg-paper-elevatedDark border border-paper-borderLight dark:border-paper-borderDark flex items-center justify-between gap-2">
-                <div class="min-w-0">
-                  <span class="text-ink-mutedLight dark:text-ink-mutedDark block text-[11px]">Chave Pix (CPF / Celular)</span>
-                  <strong id="pixKeyText" class="font-mono text-ink-light dark:text-ink-dark select-all">45977672829</strong>
-                </div>
-                <button id="copyPixKeyBtn" type="button" class="px-3 py-1.5 rounded-full text-[11px] font-medium bg-accent-light hover:bg-accent-hoverLight dark:bg-accent-dark dark:hover:bg-accent-hoverDark text-white shrink-0 transition cursor-pointer">
-                  Copiar chave
-                </button>
-              </div>
+            <div class="p-3.5 rounded-lg bg-paper-light dark:bg-paper-dark/60 border border-paper-borderLight dark:border-paper-borderDark text-xs text-ink-mutedLight dark:text-ink-mutedDark space-y-1.5">
+              <p>O pagamento via Pix ou Cartão é verificado automaticamente pelo <strong class="text-ink-light dark:text-ink-dark">Mercado Pago</strong>.</p>
+              <p>Após a aprovação do pagamento, o Mercado Pago redireciona você de volta para esta página com o <strong class="text-ink-light dark:text-ink-dark">Brecha Pro</strong> liberado.</p>
             </div>
 
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
-              <p class="text-[11px] text-ink-mutedLight dark:text-ink-mutedDark">
-                Após transferir no app do Nubank, clique em confirmar para ativar o acesso Pro neste navegador.
-              </p>
-              <button id="confirmPixBtn" type="button" class="px-4 py-2 rounded-full text-xs font-medium bg-accent-light hover:bg-accent-hoverLight dark:bg-accent-dark dark:hover:bg-accent-hoverDark text-white shrink-0 transition cursor-pointer">
-                Já fiz o Pix — Ativar Pro
-              </button>
+              <a id="mercadoPagoCheckoutLink" href="https://mpago.la/1ZFZe44" target="_blank" rel="noopener noreferrer" class="w-full text-center px-5 py-2.5 rounded-full text-xs font-medium bg-accent-light hover:bg-accent-hoverLight dark:bg-accent-dark dark:hover:bg-accent-hoverDark text-white transition cursor-pointer">
+                Continuar para pagamento no Mercado Pago
+              </a>
             </div>
           </div>
         </div>
@@ -435,6 +403,11 @@
   <script>
     const FREE_POEM_LIMIT = 6;
     const FREE_RHYME_LIMIT = 9;
+
+    const MERCADO_PAGO_LINKS = {
+      monthly: 'https://mpago.la/1ZFZe44',
+      annual: 'https://mpago.la/1NGtm1m'
+    };
 
     const STORAGE_KEYS = {
       THEME: 'brecha_theme_v1',
@@ -583,7 +556,6 @@
       newPoemBtn: document.getElementById('newPoemBtn'),
       openNotebookBtn: document.getElementById('openNotebookBtn'),
       notebookCountBadge: document.getElementById('notebookCountBadge'),
-      copyPoemBtn: document.getElementById('copyPoemBtn'),
       downloadTxtBtn: document.getElementById('downloadTxtBtn'),
       themeToggleBtn: document.getElementById('themeToggleBtn'),
       planBadgeBtn: document.getElementById('planBadgeBtn'),
@@ -591,7 +563,6 @@
       poemEditor: document.getElementById('poemEditor'),
       silentMeterGutter: document.getElementById('silentMeterGutter'),
       targetWordDisplay: document.getElementById('targetWordDisplay'),
-      rhymeFilterTabs: document.getElementById('rhymeFilterTabs'),
       rhymeChipsContainer: document.getElementById('rhymeChipsContainer'),
       synonymsSection: document.getElementById('synonymsSection'),
       synonymHint: document.getElementById('synonymHint'),
@@ -616,8 +587,7 @@
       pixCheckoutBox: document.getElementById('pixCheckoutBox'),
       pixPlanSummary: document.getElementById('pixPlanSummary'),
       backToPlansBtn: document.getElementById('backToPlansBtn'),
-      copyPixKeyBtn: document.getElementById('copyPixKeyBtn'),
-      confirmPixBtn: document.getElementById('confirmPixBtn'),
+      mercadoPagoCheckoutLink: document.getElementById('mercadoPagoCheckoutLink'),
       toast: document.getElementById('toast')
     };
 
@@ -1048,18 +1018,10 @@
       if (el.emptyRhymeState) el.emptyRhymeState.classList.add('hidden');
 
       const { rich, assonant } = findRhymesForWord(word);
-      let combined = [];
-
-      if (state.activeFilter === 'rich') {
-        combined = rich.map(w => ({ word: w, type: 'rich' }));
-      } else if (state.activeFilter === 'assonant') {
-        combined = assonant.map(w => ({ word: w, type: 'assonant' }));
-      } else {
-        combined = [
-          ...rich.map(w => ({ word: w, type: 'rich' })),
-          ...assonant.map(w => ({ word: w, type: 'assonant' }))
-        ];
-      }
+      const combined = [
+        ...rich.map(w => ({ word: w, type: 'rich' })),
+        ...assonant.map(w => ({ word: w, type: 'assonant' }))
+      ];
 
       const isPro = isProPlan();
       const visibleItems = isPro ? combined : combined.slice(0, FREE_RHYME_LIMIT);
@@ -1204,21 +1166,59 @@
     function showPlansGridView() {
       if (el.plansGrid) el.plansGrid.classList.remove('hidden');
       if (el.pixCheckoutBox) el.pixCheckoutBox.classList.add('hidden');
-      if (el.pricingModalTitle) el.pricingModalTitle.textContent = 'Escolha seu plano de escrita';
+      if (el.pricingModalTitle) el.pricingModalTitle.textContent = 'Faça upgrade para ter mais acesso ao Brecha';
       clearPlanSelectionVisuals();
     }
 
     function openPixCheckout(planType) {
       state.pendingCheckoutPlan = planType;
+      const checkoutUrl = MERCADO_PAGO_LINKS[planType] || MERCADO_PAGO_LINKS.monthly;
+
       if (el.plansGrid) el.plansGrid.classList.add('hidden');
       if (el.pixCheckoutBox) el.pixCheckoutBox.classList.remove('hidden');
-      if (el.pricingModalTitle) el.pricingModalTitle.textContent = 'Pagamento via Pix Nubank';
+      if (el.pricingModalTitle) el.pricingModalTitle.textContent = 'Finalizar assinatura';
 
       if (el.pixPlanSummary) {
         el.pixPlanSummary.textContent = planType === 'annual'
-          ? 'Plano Anual — R$ 108/ano (Economize 30%)'
+          ? 'Plano Anual — R$ 108,00/ano (Economize 30%)'
           : 'Plano Mensal — R$ 12,90/mês';
       }
+
+      if (el.mercadoPagoCheckoutLink) {
+        el.mercadoPagoCheckoutLink.href = checkoutUrl;
+      }
+
+      window.open(checkoutUrl, '_blank', 'noopener,noreferrer');
+    }
+
+    function checkAutoProActivationFromUrl() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const proParam = (params.get('brecha_pro') || params.get('ativar') || '').toLowerCase();
+
+        if (proParam === 'monthly' || proParam === 'mensal' || proParam === 'pro_mensal_ok') {
+          localStorage.setItem(STORAGE_KEYS.PLAN, 'monthly');
+          params.delete('brecha_pro');
+          params.delete('ativar');
+          const cleanQuery = params.toString();
+          const cleanUrl = window.location.pathname + (cleanQuery ? '?' + cleanQuery : '') + window.location.hash;
+          window.history.replaceState({}, document.title, cleanUrl);
+          return 'monthly';
+        }
+
+        if (proParam === 'annual' || proParam === 'anual' || proParam === 'pro_anual_ok') {
+          localStorage.setItem(STORAGE_KEYS.PLAN, 'annual');
+          params.delete('brecha_pro');
+          params.delete('ativar');
+          const cleanQuery = params.toString();
+          const cleanUrl = window.location.pathname + (cleanQuery ? '?' + cleanQuery : '') + window.location.hash;
+          window.history.replaceState({}, document.title, cleanUrl);
+          return 'annual';
+        }
+      } catch {
+        // Ignora falhas de leitura de URL
+      }
+      return null;
     }
 
     function openPricingModal(showLimitBanner = false) {
@@ -1264,7 +1264,22 @@
       localStorage.setItem(STORAGE_KEYS.THEME, isDark ? 'dark' : 'light');
     }
 
+    function handleRhymeAreaAction(e) {
+      const insertBtn = e.target.closest('[data-insert-word]');
+      if (insertBtn) {
+        const word = insertBtn.getAttribute('data-insert-word');
+        insertWordIntoEditor(word);
+        return;
+      }
+
+      const upgradeBtn = e.target.closest('[data-open-upgrade]');
+      if (upgradeBtn) {
+        openPricingModal(false);
+      }
+    }
+
     function initApp() {
+      const activatedPlan = checkAutoProActivationFromUrl();
       runAlternatingSplash();
       initTheme();
       state.hasUsedBefore = localStorage.getItem(STORAGE_KEYS.HAS_USED) === '1';
@@ -1287,25 +1302,22 @@
       updateOnboardingPlaceholders();
       updateSilentMeterGutter();
       renderRhymes(detectTargetWord());
+
+      if (activatedPlan) {
+        setTimeout(() => {
+          showToast('Pagamento confirmado! Brecha Pro ativado.');
+        }, 1700);
+      }
     }
 
-    safeOn(el.brechaSidebarBtn, 'click', () => {
-      const nextOpen = !state.leftSidebarOpen;
-      if (nextOpen) {
-        syncCurrentPoemToArchive(false);
-      }
-      setLeftSidebarOpen(nextOpen);
-    });
-
-    safeOn(el.leftSidebarBackdrop, 'click', () => {
-      setLeftSidebarOpen(false);
-    });
+    safeOn(el.brechaSidebarBtn, 'click', () => setLeftSidebarOpen(!state.leftSidebarOpen));
+    safeOn(el.leftSidebarBackdrop, 'click', () => setLeftSidebarOpen(false));
 
     safeOn(el.leftPoemsList, 'click', (e) => {
-      const btn = e.target.closest('[data-open-poem]');
-      if (!btn) return;
-      const id = btn.getAttribute('data-open-poem');
-      const poem = getArchive().find(p => p.id === id);
+      const openBtn = e.target.closest('[data-open-poem]');
+      if (!openBtn) return;
+      const openId = openBtn.getAttribute('data-open-poem');
+      const poem = getArchive().find(p => p.id === openId);
       if (poem) {
         state.currentPoemId = poem.id;
         if (el.poemTitle) el.poemTitle.value = poem.title || '';
@@ -1315,62 +1327,22 @@
         updateSilentMeterGutter();
         renderRhymes(detectTargetWord());
         renderLeftPoemsSidebar();
-        if (el.saveStatus) el.saveStatus.textContent = 'Texto aberto';
-      }
-      if (window.innerWidth < 768) {
-        setLeftSidebarOpen(false);
+        if (window.innerWidth < 768) {
+          setLeftSidebarOpen(false);
+        }
+        showToast('Poema carregado');
       }
     });
 
     safeOn(el.poemTitle, 'input', handleEditorUpdate);
     safeOn(el.poemEditor, 'input', handleEditorUpdate);
-    safeOn(el.poemEditor, 'click', () => {
-      renderRhymes(detectTargetWord());
-    });
-    safeOn(el.poemEditor, 'keyup', () => {
-      renderRhymes(detectTargetWord());
-    });
+    safeOn(el.poemEditor, 'click', () => renderRhymes(detectTargetWord()));
+    safeOn(el.poemEditor, 'keyup', () => renderRhymes(detectTargetWord()));
     safeOn(el.poemEditor, 'scroll', () => {
       if (el.silentMeterGutter && el.poemEditor) {
         el.silentMeterGutter.scrollTop = el.poemEditor.scrollTop;
       }
     });
-
-    safeOn(el.rhymeFilterTabs, 'click', (e) => {
-      const btn = e.target.closest('.rhyme-filter-btn');
-      if (!btn) return;
-      state.activeFilter = btn.getAttribute('data-filter') || 'all';
-
-      document.querySelectorAll('.rhyme-filter-btn').forEach((b) => {
-        const active = b === btn;
-        b.classList.toggle('bg-accent-light', active);
-        b.classList.toggle('text-white', active);
-        b.classList.toggle('dark:bg-accent-dark', active);
-        b.classList.toggle('dark:text-white', active);
-        b.classList.toggle('font-medium', active);
-        b.classList.toggle('text-ink-mutedLight', !active);
-        b.classList.toggle('dark:text-ink-mutedDark', !active);
-      });
-
-      renderRhymes(state.targetWord);
-    });
-
-    function handleRhymeAreaAction(e) {
-      const upgradeTrigger = e.target.closest('[data-open-upgrade]');
-      if (upgradeTrigger) {
-        e.preventDefault();
-        e.stopPropagation();
-        openPricingModal(false);
-        return;
-      }
-
-      const wordBtn = e.target.closest('[data-insert-word]');
-      if (wordBtn) {
-        e.preventDefault();
-        const word = wordBtn.getAttribute('data-insert-word');
-        if (word) insertWordIntoEditor(word);
-      }
-    }
 
     safeOn(el.rhymeChipsContainer, 'click', handleRhymeAreaAction);
     safeOn(el.synonymsChipsContainer, 'click', handleRhymeAreaAction);
@@ -1414,22 +1386,6 @@
           closeNotebookDrawer();
           showToast('Poema carregado');
         }
-      }
-    });
-
-    safeOn(el.copyPoemBtn, 'click', async () => {
-      const title = (el.poemTitle ? el.poemTitle.value : '').trim();
-      const body = el.poemEditor ? el.poemEditor.value : '';
-      const fullText = title ? `${title}\n\n${body}` : body;
-      if (!fullText.trim()) {
-        showToast('Nada para copiar ainda');
-        return;
-      }
-      try {
-        await navigator.clipboard.writeText(fullText);
-        showToast('Poema copiado');
-      } catch {
-        showToast('Não foi possível copiar');
       }
     });
 
@@ -1481,19 +1437,6 @@
     safeOn(el.chooseMonthlyBtn, 'click', () => openPixCheckout('monthly'));
     safeOn(el.chooseAnnualBtn, 'click', () => openPixCheckout('annual'));
     safeOn(el.backToPlansBtn, 'click', showPlansGridView);
-
-    safeOn(el.copyPixKeyBtn, 'click', async () => {
-      try {
-        await navigator.clipboard.writeText('45977672829');
-        showToast('Chave Pix copiada');
-      } catch {
-        showToast('Chave Pix: 45977672829');
-      }
-    });
-
-    safeOn(el.confirmPixBtn, 'click', () => {
-      applyPlan(state.pendingCheckoutPlan || 'monthly');
-    });
 
     safeOn(window, 'resize', updateSilentMeterGutter);
 
