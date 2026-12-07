@@ -3,53 +3,77 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Brecha — Oficina Poética & Rimas ao Vivo</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <title>Brecha — Oficina Poética em Tempo Real</title>
+
+  <!-- Fontes literárias e de interface -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Lora:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
       darkMode: 'class',
       theme: {
         extend: {
           fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
             serif: ['Lora', 'Georgia', 'serif'],
-            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
           },
           colors: {
             paper: {
               light: '#FFFFFF',
               elevatedLight: '#F3F4F6',
               borderLight: '#E5E7EB',
-              dark: '#0B0B0C',
-              elevatedDark: '#141518',
-              borderDark: '#26282E',
+              dark: '#141413',
+              elevatedDark: '#1E1E1C',
+              borderDark: '#2E2E2B',
             },
             ink: {
               light: '#000000',
-              mutedLight: '#000000',
-              dark: '#FFFFFF',
-              mutedDark: '#A1A1AA',
+              mutedLight: '#4B5563',
+              dark: '#F2EFE9',
+              mutedDark: '#9A968E',
             },
             accent: {
-              light: '#1D4ED8',
-              hoverLight: '#1E40AF',
-              dark: '#2563EB',
-              hoverDark: '#1D4ED8',
+              light: '#2563EB',
+              hoverLight: '#1D4ED8',
+              dark: '#3B82F6',
+              hoverDark: '#60A5FA',
             }
           }
         }
       }
-    }
+    };
   </script>
+
   <style>
-    * { box-sizing: border-box; }
-    body {
+    html, body {
+      height: 100%;
       margin: 0;
       padding: 0;
-      -webkit-font-smoothing: antialiased;
+      overflow: hidden;
+      -webkit-tap-highlight-color: transparent;
     }
+
+    .poem-textarea {
+      resize: none;
+      line-height: 1.85;
+    }
+
+    .silent-meter-gutter {
+      line-height: 1.85;
+      user-select: none;
+    }
+
+    .rhyme-chip {
+      transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease;
+    }
+    .rhyme-chip:active {
+      transform: scale(0.96);
+    }
+
     .custom-scroll::-webkit-scrollbar {
       width: 6px;
       height: 6px;
@@ -58,370 +82,368 @@
       background: transparent;
     }
     .custom-scroll::-webkit-scrollbar-thumb {
-      background: rgba(100, 116, 139, 0.28);
+      background: rgba(130, 126, 118, 0.25);
       border-radius: 9999px;
     }
-    .custom-scroll::-webkit-scrollbar-thumb:hover {
-      background: rgba(100, 116, 139, 0.45);
-    }
-    .poem-textarea {
-      line-height: 1.85;
-      letter-spacing: 0.005em;
-      resize: none;
-    }
-    .silent-meter-gutter {
-      line-height: 1.85;
-      letter-spacing: 0.005em;
-      user-select: none;
-      pointer-events: none;
-    }
-    .rhyme-chip {
-      transition: transform 140ms ease, background-color 140ms ease, border-color 140ms ease, color 140ms ease;
-    }
-    .rhyme-chip:active {
-      transform: scale(0.96);
-    }
+
     .first-visit-empty::placeholder {
       opacity: 1;
+      transition: opacity 0.2s ease;
     }
     .subsequent-visit-empty::placeholder {
       opacity: 0;
     }
-    #splashScreen {
-      transition: opacity 260ms ease;
+
+    @keyframes splashPulse {
+      0%, 100% {
+        opacity: 0.92;
+        transform: scale(0.99);
+      }
+      50% {
+        opacity: 1;
+        transform: scale(1.01);
+      }
     }
-    #splashScreen.splash-fade-out {
+
+    .splash-brecha-word {
+      animation: splashPulse 1.5s ease-in-out infinite;
+    }
+
+    .splash-fade-out {
       opacity: 0;
       pointer-events: none;
+      transition: opacity 0.26s ease;
     }
   </style>
 </head>
-<body class="bg-paper-light text-ink-light dark:bg-paper-dark dark:text-ink-dark font-sans antialiased selection:bg-accent-light/15 selection:text-accent-light dark:selection:bg-accent-dark/25 dark:selection:text-white">
+<body class="bg-paper-light text-ink-light dark:bg-paper-dark dark:text-ink-dark font-sans transition-colors duration-200">
 
-  <!-- Tela inicial alternada (1,5s) -->
-  <div id="splashScreen" aria-hidden="true" class="fixed inset-0 z-[70] flex items-center justify-center bg-white text-black">
-    <span id="splashWordmark" class="font-serif text-4xl sm:text-5xl font-semibold tracking-tight select-none">Brecha</span>
+  <!-- Tela de abertura -->
+  <div id="splashScreen" class="fixed inset-0 z-[100] flex items-center justify-center bg-black text-white select-none">
+    <span class="splash-brecha-word font-serif text-4xl sm:text-5xl font-semibold tracking-tight">Brecha</span>
   </div>
 
-  <div id="app" class="h-screen w-screen flex flex-col overflow-hidden">
+  <div id="app" class="h-screen w-screen flex overflow-hidden">
 
     <!-- =========================================================
-         CABEÇALHO SUPERIOR
+         COLUNA PRINCIPAL (CABEÇALHO + CORPO)
     ========================================================== -->
-    <header class="h-14 shrink-0 border-b border-paper-borderLight dark:border-paper-borderDark bg-paper-light dark:bg-paper-dark px-4 flex items-center justify-between gap-2 z-30">
-      <div class="flex items-center gap-3 min-w-0">
-        <button id="brechaSidebarBtn" type="button" aria-expanded="false" aria-controls="leftPoemsSidebar" class="font-serif text-lg sm:text-xl font-semibold tracking-tight text-ink-light dark:text-ink-dark hover:opacity-80 transition cursor-pointer shrink-0">
-          Brecha
+    <div class="flex-1 min-w-0 flex flex-col overflow-hidden">
+
+      <!-- CABEÇALHO SUPERIOR -->
+      <header class="h-14 shrink-0 border-0 shadow-none bg-paper-light dark:bg-paper-dark px-4 flex items-center justify-between gap-2 z-30">
+        <div class="flex items-center gap-3 min-w-0">
+          <button id="brechaSidebarBtn" type="button" aria-expanded="false" aria-controls="leftPoemsSidebar" class="font-serif text-lg sm:text-xl font-semibold tracking-tight text-ink-light dark:text-ink-dark hover:opacity-80 transition cursor-pointer shrink-0">
+            Brecha
+          </button>
+          <span id="saveStatus" class="text-[11px] text-ink-mutedLight dark:text-ink-mutedDark truncate">Pronto</span>
+        </div>
+      </header>
+
+      <!-- CORPO PRINCIPAL (BARRA LATERAL ESQUERDA + OFICINA) -->
+      <div class="flex-1 min-h-0 flex relative overflow-hidden">
+
+        <!-- Backdrop mobile para barra lateral esquerda -->
+        <div id="leftSidebarBackdrop" class="fixed inset-0 top-14 bg-black/40 z-20 hidden md:hidden"></div>
+
+        <!-- Barra lateral esquerda com textos já escritos (inicia fechada) -->
+        <aside id="leftPoemsSidebar" class="w-0 opacity-0 pointer-events-none shrink-0 border-r border-paper-borderLight dark:border-paper-borderDark bg-paper-elevatedLight dark:bg-paper-elevatedDark transition-all duration-200 flex flex-col z-20 fixed md:static top-14 bottom-0 left-0 overflow-hidden">
+          <div id="leftPoemsList" class="flex-1 overflow-y-auto custom-scroll p-3 space-y-2">
+            <!-- Poemas listados dinamicamente -->
+          </div>
+        </aside>
+
+        <!-- Área da folha + rimas -->
+        <main class="flex-1 min-w-0 flex flex-col overflow-hidden border-0">
+
+          <!-- Metade superior: Folha de escrita -->
+          <section class="flex-1 min-h-[45%] flex flex-col border-0 shadow-none bg-paper-light dark:bg-paper-dark px-4 sm:px-8 pt-4 pb-3 overflow-hidden">
+            <div class="w-full max-w-3xl mx-auto flex-1 min-h-0 flex flex-col">
+              <input
+                id="poemTitle"
+                type="text"
+                placeholder="Título do poema (opcional)..."
+                class="w-full bg-transparent border-0 outline-none shadow-none font-serif text-xl sm:text-2xl font-semibold text-ink-light dark:text-ink-dark placeholder:text-ink-mutedLight/55 dark:placeholder:text-ink-mutedDark/55 mb-2 shrink-0 first-visit-empty"
+              />
+
+              <div class="flex-1 min-h-0 flex gap-2 overflow-hidden">
+                <textarea
+                  id="poemEditor"
+                  placeholder="Escreva seus versos aqui..."
+                  class="poem-textarea flex-1 h-full bg-transparent border-none outline-none font-serif text-base sm:text-lg text-ink-light dark:text-ink-dark placeholder:text-ink-mutedLight/55 dark:placeholder:text-ink-mutedDark/55 overflow-y-auto custom-scroll first-visit-empty"
+                ></textarea>
+                <div
+                  id="silentMeterGutter"
+                  aria-hidden="true"
+                  class="silent-meter-gutter w-6 shrink-0 text-right text-[11px] font-sans overflow-hidden pt-0.5"
+                ></div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Metade inferior: Rimas e sinônimos em cinza neutro -->
+          <section class="h-[46%] sm:h-[44%] shrink-0 bg-paper-elevatedLight dark:bg-paper-elevatedDark px-4 sm:px-8 py-3.5 flex flex-col overflow-hidden">
+            <div class="w-full max-w-3xl mx-auto flex-1 min-h-0 flex flex-col gap-3 overflow-y-auto custom-scroll">
+
+              <div class="flex flex-wrap items-center justify-between gap-2 shrink-0">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="text-xs text-ink-mutedLight dark:text-ink-mutedDark">Rimas para:</span>
+                  <span id="targetWordDisplay" class="font-serif text-sm font-semibold text-accent-light dark:text-ink-dark">—</span>
+                </div>
+              </div>
+
+              <div id="emptyRhymeState" class="text-xs text-ink-mutedLight dark:text-ink-mutedDark font-serif italic py-1">
+                Digite uma palavra nos versos acima para ver sugestões de rima.
+              </div>
+
+              <div id="rhymeChipsContainer" class="flex flex-wrap gap-2"></div>
+
+              <p id="rhymeDisclaimer" class="hidden text-[11px] text-ink-mutedLight/75 dark:text-ink-mutedDark/75 font-serif italic">
+                O Brecha pode cometer erros nas sugestões de rima.
+              </p>
+
+              <div id="synonymsSection" class="hidden pt-2 border-t border-paper-borderLight dark:border-paper-borderDark space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-[11px] font-medium text-ink-mutedLight dark:text-ink-mutedDark">Sinônimos poéticos</span>
+                  <span id="synonymHint" class="text-[11px] text-ink-mutedLight dark:text-ink-mutedDark"></span>
+                </div>
+                <div id="synonymsChipsContainer" class="flex flex-wrap gap-2"></div>
+              </div>
+
+            </div>
+          </section>
+
+        </main>
+      </div>
+    </div>
+
+    <!-- Barra lateral direita fixa encostada no topo e na borda direita da tela -->
+    <aside aria-label="Ações principais" class="w-11 shrink-0 bg-paper-light dark:bg-paper-dark pt-2 pb-3 pr-1 pl-0.5 flex flex-col justify-start items-end gap-2 z-30 overflow-y-auto custom-scroll">
+      <!-- Criar novo poema -->
+      <button id="newPoemBtn" type="button" title="Criar novo poema" aria-label="Criar novo poema" class="w-9 h-9 rounded-full flex items-center justify-center text-ink-light dark:text-ink-dark hover:bg-paper-elevatedLight dark:hover:bg-paper-elevatedDark transition cursor-pointer shrink-0">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="12" y1="5" x2="12" y2="19"></line>
+          <line x1="5" y1="12" x2="19" y2="12"></line>
+        </svg>
+      </button>
+
+      <!-- Caderno de poemas -->
+      <button id="openNotebookBtn" type="button" title="Caderno de poemas" aria-label="Caderno de poemas" class="relative w-9 h-9 rounded-full flex items-center justify-center text-ink-light dark:text-ink-dark hover:bg-paper-elevatedLight dark:hover:bg-paper-elevatedDark transition cursor-pointer shrink-0">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+          <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+        </svg>
+        <span id="notebookCountBadge" class="absolute -top-0.5 -right-0.5 text-[9px] min-w-[16px] h-4 px-1 rounded-full bg-paper-elevatedLight dark:bg-paper-elevatedDark border border-paper-borderLight dark:border-paper-borderDark flex items-center justify-center font-medium">0</span>
+      </button>
+
+      <!-- Baixar .txt -->
+      <button id="downloadTxtBtn" type="button" title="Baixar .txt" aria-label="Baixar .txt" class="w-9 h-9 rounded-full flex items-center justify-center text-ink-light dark:text-ink-dark hover:bg-paper-elevatedLight dark:hover:bg-paper-elevatedDark transition cursor-pointer shrink-0">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+          <polyline points="7 10 12 15 17 10"></polyline>
+          <line x1="12" y1="15" x2="12" y2="3"></line>
+        </svg>
+      </button>
+
+      <!-- Tema claro / escuro -->
+      <button id="themeToggleBtn" type="button" title="Alternar tema" aria-label="Alternar tema" class="w-9 h-9 rounded-full flex items-center justify-center text-ink-light dark:text-ink-dark hover:bg-paper-elevatedLight dark:hover:bg-paper-elevatedDark transition cursor-pointer shrink-0">
+        <!-- Sol limpo (visível no tema escuro) -->
+        <svg class="w-4 h-4 hidden dark:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4.5"></circle>
+          <line x1="12" y1="2.5" x2="12" y2="5.5"></line>
+          <line x1="12" y1="18.5" x2="12" y2="21.5"></line>
+          <line x1="2.5" y1="12" x2="5.5" y2="12"></line>
+          <line x1="18.5" y1="12" x2="21.5" y2="12"></line>
+          <line x1="5.28" y1="5.28" x2="7.4" y2="7.4"></line>
+          <line x1="16.6" y1="16.6" x2="18.72" y2="18.72"></line>
+          <line x1="18.72" y1="5.28" x2="16.6" y2="7.4"></line>
+          <line x1="7.4" y1="16.6" x2="5.28" y2="18.72"></line>
+        </svg>
+        <!-- Lua (visível no tema claro) -->
+        <svg class="w-4 h-4 block dark:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+        </svg>
+      </button>
+
+      <!-- Fazer upgrade -->
+      <button id="planBadgeBtn" type="button" title="Fazer upgrade" aria-label="Fazer upgrade" class="w-9 h-9 rounded-full flex items-center justify-center bg-accent-light hover:bg-accent-hoverLight dark:bg-accent-dark dark:hover:bg-accent-hoverDark text-white transition cursor-pointer shrink-0">
+        <span class="text-[10px] font-semibold tracking-tight leading-none">Pro</span>
+      </button>
+    </aside>
+  </div>
+
+  <!-- =========================================================
+       JANELA DO CADERNO DE POEMAS SALVOS
+  ========================================================== -->
+  <div id="notebookDrawer" class="fixed inset-0 z-40 hidden items-center justify-center p-4">
+    <div id="notebookBackdrop" class="fixed inset-0 bg-black/55 backdrop-blur-[2px]"></div>
+    <div role="dialog" aria-modal="true" aria-labelledby="notebookModalTitle" class="relative z-50 w-full max-w-xl max-h-[85vh] rounded-2xl bg-paper-light dark:bg-paper-elevatedDark border border-paper-borderLight dark:border-paper-borderDark shadow-2xl flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-paper-borderLight dark:border-paper-borderDark flex items-center justify-between gap-3 shrink-0">
+        <div>
+          <h2 id="notebookModalTitle" class="font-serif text-lg font-semibold text-ink-light dark:text-ink-dark">Caderno de Poemas</h2>
+          <p id="notebookLimitText" class="text-xs text-ink-mutedLight dark:text-ink-mutedDark">0 de 6 poemas salvos no plano Gratuito</p>
+        </div>
+        <button id="closeNotebookBtn" type="button" class="p-2 rounded-full text-ink-mutedLight dark:text-ink-mutedDark hover:text-ink-light dark:hover:text-ink-dark hover:bg-paper-elevatedLight dark:hover:bg-paper-dark transition cursor-pointer" title="Fechar janela">
+          ✕
         </button>
-        <span id="saveStatus" class="text-[11px] text-ink-mutedLight dark:text-ink-mutedDark truncate">Pronto</span>
       </div>
 
-      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-        <!-- Novo poema (+ maior) -->
-        <button id="newPoemBtn" type="button" class="w-9 h-9 rounded-full flex items-center justify-center text-ink-light dark:text-ink-dark hover:bg-paper-elevatedLight dark:hover:bg-paper-elevatedDark transition cursor-pointer" title="Novo poema" aria-label="Novo poema">
-          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <line x1="12" y1="5" x2="12" y2="19"></line>
-            <line x1="5" y1="12" x2="19" y2="12"></line>
-          </svg>
-        </button>
+      <div id="savedPoemsList" class="flex-1 overflow-y-auto custom-scroll p-4 space-y-2.5"></div>
 
-        <!-- Caderno de poemas salvos (abre janela centralizada) -->
-        <button id="openNotebookBtn" type="button" class="h-9 px-2.5 rounded-full flex items-center gap-1.5 text-xs font-medium text-ink-light dark:text-ink-dark hover:bg-paper-elevatedLight dark:hover:bg-paper-elevatedDark transition cursor-pointer" title="Caderno de poemas" aria-label="Caderno de poemas">
-          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
-            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
-          </svg>
-          <span id="notebookCountBadge">0</span>
+      <div class="px-5 py-3.5 border-t border-paper-borderLight dark:border-paper-borderDark bg-paper-elevatedLight/60 dark:bg-paper-dark/60 flex items-center justify-between gap-2 shrink-0">
+        <button id="drawerNewPoemBtn" type="button" class="px-3.5 py-2 rounded-full text-xs font-medium text-ink-light dark:text-ink-dark border border-paper-borderLight dark:border-paper-borderDark hover:bg-paper-light dark:hover:bg-paper-elevatedDark transition cursor-pointer">
+          + Novo poema
         </button>
-
-        <!-- Baixar .txt -->
-        <button id="downloadTxtBtn" type="button" class="w-9 h-9 rounded-full flex items-center justify-center text-ink-light dark:text-ink-dark hover:bg-paper-elevatedLight dark:hover:bg-paper-elevatedDark transition cursor-pointer" title="Baixar .txt" aria-label="Baixar .txt">
-          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-            <polyline points="7 10 12 15 17 10"></polyline>
-            <line x1="12" y1="15" x2="12" y2="3"></line>
-          </svg>
-        </button>
-
-        <!-- Alternar tema (sol limpo / lua) -->
-        <button id="themeToggleBtn" type="button" class="w-9 h-9 rounded-full flex items-center justify-center text-ink-light dark:text-ink-dark hover:bg-paper-elevatedLight dark:hover:bg-paper-elevatedDark transition cursor-pointer" title="Alternar tema" aria-label="Alternar tema">
-          <!-- Sol limpo (visível no tema escuro) -->
-          <svg class="w-4 h-4 hidden dark:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-            <circle cx="12" cy="12" r="4.5"></circle>
-            <line x1="12" y1="2.5" x2="12" y2="5.5"></line>
-            <line x1="12" y1="18.5" x2="12" y2="21.5"></line>
-            <line x1="2.5" y1="12" x2="5.5" y2="12"></line>
-            <line x1="18.5" y1="12" x2="21.5" y2="12"></line>
-            <line x1="5.28" y1="5.28" x2="7.4" y2="7.4"></line>
-            <line x1="16.6" y1="16.6" x2="18.72" y2="18.72"></line>
-            <line x1="18.72" y1="5.28" x2="16.6" y2="7.4"></line>
-            <line x1="7.4" y1="16.6" x2="5.28" y2="18.72"></line>
-          </svg>
-          <!-- Lua (visível no tema claro) -->
-          <svg class="w-4 h-4 block dark:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
-          </svg>
-        </button>
-
-        <!-- Botão Fazer upgrade -->
-        <button id="planBadgeBtn" type="button" class="px-3.5 py-1.5 rounded-full text-xs font-medium bg-ink-light text-white dark:bg-white dark:text-ink-light cursor-pointer">
+        <button id="drawerUpgradeBtn" type="button" class="px-3.5 py-2 rounded-full text-xs font-medium bg-accent-light hover:bg-accent-hoverLight dark:bg-accent-dark dark:hover:bg-accent-hoverDark text-white transition cursor-pointer">
           Fazer upgrade
         </button>
       </div>
-    </header>
-
-    <!-- =========================================================
-         CORPO PRINCIPAL (BARRA LATERAL ESQUERDA + OFICINA)
-    ========================================================== -->
-    <div class="flex-1 min-h-0 flex relative overflow-hidden">
-
-      <!-- Backdrop mobile para barra lateral esquerda -->
-      <div id="leftSidebarBackdrop" class="fixed inset-0 top-14 bg-black/40 z-20 hidden md:hidden"></div>
-
-      <!-- Barra lateral esquerda com textos já escritos -->
-      <aside id="leftPoemsSidebar" class="w-0 opacity-0 pointer-events-none shrink-0 border-r border-paper-borderLight dark:border-paper-borderDark bg-paper-elevatedLight dark:bg-paper-elevatedDark transition-all duration-200 flex flex-col z-20 fixed md:static top-14 bottom-0 left-0">
-        <div id="leftPoemsList" class="flex-1 overflow-y-auto custom-scroll p-3 space-y-2">
-          <!-- Poemas listados dinamicamente -->
-        </div>
-      </aside>
-
-      <!-- Área da folha + rimas -->
-      <main class="flex-1 min-w-0 flex flex-col overflow-hidden">
-
-        <!-- Metade superior: Folha de escrita -->
-        <section class="flex-1 min-h-[45%] flex flex-col bg-paper-light dark:bg-paper-dark px-4 sm:px-8 pt-4 pb-3 overflow-hidden">
-          <div class="w-full max-w-3xl mx-auto flex-1 min-h-0 flex flex-col">
-            <input
-              id="poemTitle"
-              type="text"
-              placeholder="Título do poema (opcional)..."
-              class="w-full bg-transparent border-none outline-none font-serif text-xl sm:text-2xl font-semibold text-ink-light dark:text-ink-dark placeholder:text-ink-mutedLight/55 dark:placeholder:text-ink-mutedDark/55 mb-2 shrink-0 first-visit-empty"
-            />
-
-            <div class="flex-1 min-h-0 flex gap-2 overflow-hidden">
-              <textarea
-                id="poemEditor"
-                placeholder="Escreva seus versos aqui..."
-                class="poem-textarea flex-1 h-full bg-transparent border-none outline-none font-serif text-base sm:text-lg text-ink-light dark:text-ink-dark placeholder:text-ink-mutedLight/55 dark:placeholder:text-ink-mutedDark/55 overflow-y-auto custom-scroll first-visit-empty"
-              ></textarea>
-              <div
-                id="silentMeterGutter"
-                aria-hidden="true"
-                class="silent-meter-gutter w-6 shrink-0 text-right text-[11px] font-sans overflow-hidden pt-0.5"
-              ></div>
-            </div>
-          </div>
-        </section>
-
-        <!-- Metade inferior: Rimas e sinônimos em cinza neutro -->
-        <section class="h-[46%] sm:h-[44%] shrink-0 bg-paper-elevatedLight dark:bg-paper-elevatedDark px-4 sm:px-8 py-3.5 flex flex-col overflow-hidden">
-          <div class="w-full max-w-3xl mx-auto flex-1 min-h-0 flex flex-col gap-3 overflow-y-auto custom-scroll">
-
-            <div class="flex flex-wrap items-center justify-between gap-2 shrink-0">
-              <div class="flex items-center gap-2 min-w-0">
-                <span class="text-xs text-ink-mutedLight dark:text-ink-mutedDark">Rimas para:</span>
-                <span id="targetWordDisplay" class="font-serif text-sm font-semibold text-accent-light dark:text-ink-dark">—</span>
-              </div>
-            </div>
-
-            <div id="emptyRhymeState" class="text-xs text-ink-mutedLight dark:text-ink-mutedDark font-serif italic py-1">
-              Digite uma palavra nos versos acima para ver sugestões de rima.
-            </div>
-
-            <div id="rhymeChipsContainer" class="flex flex-wrap gap-2"></div>
-
-            <p id="rhymeDisclaimer" class="hidden text-[11px] text-ink-mutedLight/75 dark:text-ink-mutedDark/75 font-serif italic">
-              O Brecha pode cometer erros nas sugestões de rima.
-            </p>
-
-            <div id="synonymsSection" class="hidden pt-2 border-t border-paper-borderLight dark:border-paper-borderDark space-y-2">
-              <div class="flex items-center justify-between gap-2">
-                <span class="text-[11px] font-medium text-ink-mutedLight dark:text-ink-mutedDark">Sinônimos poéticos</span>
-                <span id="synonymHint" class="text-[11px] text-ink-mutedLight dark:text-ink-mutedDark"></span>
-              </div>
-              <div id="synonymsChipsContainer" class="flex flex-wrap gap-2"></div>
-            </div>
-
-          </div>
-        </section>
-
-      </main>
     </div>
+  </div>
 
-    <!-- =========================================================
-         JANELA DO CADERNO DE POEMAS SALVOS
-    ========================================================== -->
-    <div id="notebookDrawer" class="fixed inset-0 z-40 hidden items-center justify-center p-4">
-      <div id="notebookBackdrop" class="fixed inset-0 bg-black/55 backdrop-blur-[2px]"></div>
-      <div role="dialog" aria-modal="true" aria-labelledby="notebookModalTitle" class="relative z-50 w-full max-w-xl max-h-[85vh] rounded-2xl bg-paper-light dark:bg-paper-elevatedDark border border-paper-borderLight dark:border-paper-borderDark shadow-2xl flex flex-col overflow-hidden">
-        <div class="px-5 py-4 border-b border-paper-borderLight dark:border-paper-borderDark flex items-center justify-between gap-3 shrink-0">
-          <div>
-            <h2 id="notebookModalTitle" class="font-serif text-lg font-semibold text-ink-light dark:text-ink-dark">Caderno de Poemas</h2>
-            <p id="notebookLimitText" class="text-xs text-ink-mutedLight dark:text-ink-mutedDark">0 de 6 poemas salvos no plano Gratuito</p>
-          </div>
-          <button id="closeNotebookBtn" type="button" class="p-2 rounded-full text-ink-mutedLight dark:text-ink-mutedDark hover:text-ink-light dark:hover:text-ink-dark hover:bg-paper-elevatedLight dark:hover:bg-paper-dark transition cursor-pointer" title="Fechar janela">
-            ✕
-          </button>
-        </div>
+  <!-- Janela de confirmação para remover poema do caderno -->
+  <div id="deletePoemModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+    <div id="deletePoemBackdrop" class="fixed inset-0 bg-black/60 backdrop-blur-[2px]"></div>
+    <div role="dialog" aria-modal="true" aria-labelledby="deletePoemModalTitle" class="relative z-50 w-full max-w-sm rounded-2xl bg-paper-light dark:bg-paper-elevatedDark border border-paper-borderLight dark:border-paper-borderDark shadow-2xl p-5 space-y-4">
+      <div class="space-y-1.5">
+        <h3 id="deletePoemModalTitle" class="font-serif text-base font-semibold text-ink-light dark:text-ink-dark">Remover este poema?</h3>
+        <p id="deletePoemModalDesc" class="text-xs text-ink-mutedLight dark:text-ink-mutedDark leading-relaxed">
+          Tem certeza que deseja remover este poema do seu caderno?
+        </p>
+      </div>
 
-        <div id="savedPoemsList" class="flex-1 overflow-y-auto custom-scroll p-4 space-y-2.5"></div>
-
-        <div class="px-5 py-3.5 border-t border-paper-borderLight dark:border-paper-borderDark bg-paper-elevatedLight/60 dark:bg-paper-dark/60 flex items-center justify-between gap-2 shrink-0">
-          <button id="drawerNewPoemBtn" type="button" class="px-3.5 py-2 rounded-full text-xs font-medium text-ink-light dark:text-ink-dark border border-paper-borderLight dark:border-paper-borderDark hover:bg-paper-light dark:hover:bg-paper-elevatedDark transition cursor-pointer">
-            + Novo poema
-          </button>
-          <button id="drawerUpgradeBtn" type="button" class="px-3.5 py-2 rounded-full text-xs font-medium bg-accent-light hover:bg-accent-hoverLight dark:bg-accent-dark dark:hover:bg-accent-hoverDark text-white transition cursor-pointer">
-            Fazer upgrade
-          </button>
-        </div>
+      <div class="flex items-center justify-end gap-2 pt-1">
+        <button id="cancelDeletePoemBtn" type="button" class="px-3.5 py-2 rounded-full text-xs font-medium text-ink-light dark:text-ink-dark border border-paper-borderLight dark:border-paper-borderDark hover:bg-paper-elevatedLight dark:hover:bg-paper-dark transition cursor-pointer">
+          Manter poema
+        </button>
+        <button id="confirmDeletePoemBtn" type="button" class="px-3.5 py-2 rounded-full text-xs font-medium bg-ink-light text-white dark:bg-white dark:text-ink-light hover:opacity-90 transition cursor-pointer">
+          Sim, remover
+        </button>
       </div>
     </div>
+  </div>
 
-    <!-- Janela de confirmação para remover poema do caderno -->
-    <div id="deletePoemModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4">
-      <div id="deletePoemBackdrop" class="fixed inset-0 bg-black/60 backdrop-blur-[2px]"></div>
-      <div role="dialog" aria-modal="true" aria-labelledby="deletePoemModalTitle" class="relative z-50 w-full max-w-sm rounded-2xl bg-paper-light dark:bg-paper-elevatedDark border border-paper-borderLight dark:border-paper-borderDark shadow-2xl p-5 space-y-4">
-        <div class="space-y-1.5">
-          <h3 id="deletePoemModalTitle" class="font-serif text-base font-semibold text-ink-light dark:text-ink-dark">Remover este poema?</h3>
-          <p id="deletePoemModalDesc" class="text-xs text-ink-mutedLight dark:text-ink-mutedDark leading-relaxed">
-            Tem certeza que deseja remover este poema do seu caderno?
-          </p>
-        </div>
+  <!-- =========================================================
+       TELA DE PLANOS & CHECKOUT MERCADO PAGO
+  ========================================================== -->
+  <div id="pricingModal" class="fixed inset-0 z-50 hidden flex-col bg-paper-light dark:bg-paper-dark">
+    <div id="pricingBackdrop" class="hidden"></div>
+    <div class="relative z-10 w-full h-full bg-paper-light dark:bg-paper-dark overflow-hidden flex flex-col">
 
-        <div class="flex items-center justify-end gap-2 pt-1">
-          <button id="cancelDeletePoemBtn" type="button" class="px-3.5 py-2 rounded-full text-xs font-medium text-ink-light dark:text-ink-dark border border-paper-borderLight dark:border-paper-borderDark hover:bg-paper-elevatedLight dark:hover:bg-paper-dark transition cursor-pointer">
-            Manter poema
-          </button>
-          <button id="confirmDeletePoemBtn" type="button" class="px-3.5 py-2 rounded-full text-xs font-medium bg-ink-light text-white dark:bg-white dark:text-ink-light hover:opacity-90 transition cursor-pointer">
-            Sim, remover
-          </button>
-        </div>
+      <div class="px-6 pt-5 pb-2 flex items-center justify-end shrink-0">
+        <button id="closePricingBtn" type="button" class="p-2 rounded-full text-ink-mutedLight dark:text-ink-mutedDark hover:text-ink-light dark:hover:text-ink-dark hover:bg-paper-elevatedLight dark:hover:bg-paper-elevatedDark transition cursor-pointer" aria-label="Fechar planos">
+          ✕
+        </button>
       </div>
-    </div>
 
-    <!-- =========================================================
-         TELA DE PLANOS & CHECKOUT MERCADO PAGO
-    ========================================================== -->
-    <div id="pricingModal" class="fixed inset-0 z-50 hidden flex-col bg-paper-light dark:bg-paper-dark">
-      <div id="pricingBackdrop" class="hidden"></div>
-      <div class="relative z-10 w-full h-full bg-paper-light dark:bg-paper-dark overflow-hidden flex flex-col">
-
-        <div class="px-6 pt-5 pb-2 flex items-center justify-end shrink-0">
-          <button id="closePricingBtn" type="button" class="p-2 rounded-full text-ink-mutedLight dark:text-ink-mutedDark hover:text-ink-light dark:hover:text-ink-dark hover:bg-paper-elevatedLight dark:hover:bg-paper-elevatedDark transition cursor-pointer" aria-label="Fechar planos">
-            ✕
-          </button>
+      <div class="flex-1 px-6 sm:px-10 pb-10 overflow-y-auto custom-scroll flex flex-col justify-center">
+        <div class="w-full max-w-5xl mx-auto text-center mb-6">
+          <h3 id="pricingModalTitle" class="font-serif text-2xl sm:text-3xl font-semibold mt-1 text-ink-light dark:text-ink-dark">Faça upgrade para ter mais acesso ao Brecha</h3>
+          <p id="pricingModalSubtitle" class="text-xs text-ink-mutedLight dark:text-ink-mutedDark mt-1.5">Cancele quando quiser. Ao assinar, você concorda com os termos do Brecha e das ofertas.</p>
         </div>
 
-        <div class="flex-1 px-6 sm:px-10 pb-10 overflow-y-auto custom-scroll flex flex-col justify-center">
-          <div class="w-full max-w-5xl mx-auto text-center mb-6">
-            <h3 id="pricingModalTitle" class="font-serif text-2xl sm:text-3xl font-semibold mt-1 text-ink-light dark:text-ink-dark">Faça upgrade para ter mais acesso ao Brecha</h3>
-            <p id="pricingModalSubtitle" class="text-xs text-ink-mutedLight dark:text-ink-mutedDark mt-1.5">Cancele quando quiser. Ao assinar, você concorda com os termos do Brecha e das ofertas.</p>
+        <div id="limitNoticeBanner" class="hidden w-full max-w-5xl mx-auto mb-5 px-4 py-2.5 rounded-xl bg-accent-light/10 dark:bg-accent-dark/20 border border-accent-light/30 dark:border-accent-dark/40 text-xs text-center text-ink-light dark:text-ink-dark">
+          Você atingiu o limite do plano gratuito. Faça upgrade para continuar salvando poemas e acessar rimas e sinônimos ilimitados.
+        </div>
+
+        <div id="plansGrid" class="w-full max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-5">
+          <!-- Plano Gratuito -->
+          <div data-plan-card="free" class="plan-card rounded-xl border border-paper-borderLight dark:border-paper-borderDark hover:border-accent-light dark:hover:border-accent-dark p-5 flex flex-col justify-between bg-paper-light dark:bg-paper-dark/60 transition">
+            <div>
+              <div class="flex items-center justify-between">
+                <h4 class="font-serif font-semibold text-base text-ink-light dark:text-ink-dark">Gratuito</h4>
+                <span class="text-[11px] px-2.5 py-0.5 rounded-full bg-paper-elevatedLight dark:bg-paper-elevatedDark text-ink-mutedLight dark:text-ink-mutedDark">Atual</span>
+              </div>
+              <div class="mt-3 flex items-baseline gap-1">
+                <span class="text-2xl font-semibold text-ink-light dark:text-ink-dark">R$ 0</span>
+                <span class="text-xs text-ink-mutedLight dark:text-ink-mutedDark">/para sempre</span>
+              </div>
+              <ul class="mt-4 space-y-2 text-xs text-ink-mutedLight dark:text-ink-mutedDark">
+                <li>• Até 9 sugestões de rima por palavra</li>
+                <li>• Até 6 poemas no caderno</li>
+                <li>• Métrica silenciosa & exportação .txt</li>
+              </ul>
+            </div>
+            <button id="selectFreeBtn" type="button" class="mt-6 w-full py-2 rounded-full text-xs font-medium text-ink-light dark:text-ink-dark border border-paper-borderLight dark:border-paper-borderDark hover:bg-paper-elevatedLight dark:hover:bg-paper-elevatedDark transition cursor-pointer">
+              Usar plano Gratuito
+            </button>
           </div>
 
-          <div id="limitNoticeBanner" class="hidden w-full max-w-5xl mx-auto mb-5 px-4 py-2.5 rounded-xl bg-accent-light/10 dark:bg-accent-dark/20 border border-accent-light/30 dark:border-accent-dark/40 text-xs text-center text-ink-light dark:text-ink-dark">
-            Você atingiu o limite do plano gratuito. Faça upgrade para continuar salvando poemas e acessar rimas e sinônimos ilimitados.
+          <!-- Plano Mensal -->
+          <div data-plan-card="monthly" class="plan-card rounded-xl border border-paper-borderLight dark:border-paper-borderDark hover:border-accent-light dark:hover:border-accent-dark p-5 flex flex-col justify-between bg-paper-light dark:bg-paper-dark/60 transition">
+            <div>
+              <div class="flex items-center justify-between">
+                <h4 class="font-serif font-semibold text-base text-ink-light dark:text-ink-dark">Mensal</h4>
+              </div>
+              <div class="mt-3 flex items-baseline gap-1">
+                <span class="text-2xl font-semibold text-ink-light dark:text-ink-dark">R$ 12,90</span>
+                <span class="text-xs text-ink-mutedLight dark:text-ink-mutedDark">/mês</span>
+              </div>
+              <ul class="mt-4 space-y-2 text-xs text-ink-mutedLight dark:text-ink-mutedDark">
+                <li>• Poemas ilimitados no caderno</li>
+                <li>• Todas as rimas ricas e toantes</li>
+                <li>• Sinônimos poéticos ilimitados</li>
+              </ul>
+            </div>
+            <button id="chooseMonthlyBtn" type="button" class="mt-6 w-full py-2 rounded-full text-xs font-medium bg-accent-light hover:bg-accent-hoverLight dark:bg-accent-dark dark:hover:bg-accent-hoverDark text-white transition cursor-pointer">
+              Assinar Mensal
+            </button>
           </div>
 
-          <div id="plansGrid" class="w-full max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-5">
-            <!-- Plano Gratuito -->
-            <div data-plan-card="free" class="plan-card rounded-xl border border-paper-borderLight dark:border-paper-borderDark hover:border-accent-light dark:hover:border-accent-dark p-5 flex flex-col justify-between bg-paper-light dark:bg-paper-dark/60 transition">
-              <div>
-                <div class="flex items-center justify-between">
-                  <h4 class="font-serif font-semibold text-base text-ink-light dark:text-ink-dark">Gratuito</h4>
-                  <span class="text-[11px] px-2.5 py-0.5 rounded-full bg-paper-elevatedLight dark:bg-paper-elevatedDark text-ink-mutedLight dark:text-ink-mutedDark">Atual</span>
-                </div>
-                <div class="mt-3 flex items-baseline gap-1">
-                  <span class="text-2xl font-semibold text-ink-light dark:text-ink-dark">R$ 0</span>
-                  <span class="text-xs text-ink-mutedLight dark:text-ink-mutedDark">/para sempre</span>
-                </div>
-                <ul class="mt-4 space-y-2 text-xs text-ink-mutedLight dark:text-ink-mutedDark">
-                  <li>• Até 9 sugestões de rima por palavra</li>
-                  <li>• Até 6 poemas no caderno</li>
-                  <li>• Métrica silenciosa & exportação .txt</li>
-                </ul>
+          <!-- Plano Anual -->
+          <div data-plan-card="annual" class="plan-card rounded-xl border border-paper-borderLight dark:border-paper-borderDark hover:border-accent-light dark:hover:border-accent-dark p-5 flex flex-col justify-between bg-paper-light dark:bg-paper-dark/60 transition">
+            <div>
+              <div class="flex items-center justify-between">
+                <h4 class="font-serif font-semibold text-base text-ink-light dark:text-ink-dark">Anual</h4>
+                <span class="text-[11px] px-2.5 py-0.5 rounded-full bg-accent-light/15 dark:bg-accent-dark/30 text-accent-light dark:text-ink-dark font-semibold">Economize 30%</span>
               </div>
-              <button id="selectFreeBtn" type="button" class="mt-6 w-full py-2 rounded-full text-xs font-medium text-ink-light dark:text-ink-dark border border-paper-borderLight dark:border-paper-borderDark hover:bg-paper-elevatedLight dark:hover:bg-paper-elevatedDark transition cursor-pointer">
-                Usar plano Gratuito
-              </button>
+              <div class="mt-3 flex items-baseline gap-1">
+                <span class="text-2xl font-semibold text-ink-light dark:text-ink-dark">R$ 108</span>
+                <span class="text-xs text-ink-mutedLight dark:text-ink-mutedDark">/ano</span>
+              </div>
+              <p class="text-[11px] text-accent-light dark:text-ink-dark font-medium mt-0.5">Equivalente a R$ 9,00/mês</p>
+              <ul class="mt-3 space-y-2 text-xs text-ink-mutedLight dark:text-ink-mutedDark">
+                <li>• Tudo do plano Mensal</li>
+                <li>• 30% de economia no ano</li>
+                <li>• Apoio direto ao desenvolvimento do Brecha</li>
+              </ul>
             </div>
+            <button id="chooseAnnualBtn" type="button" class="mt-6 w-full py-2 rounded-full text-xs font-medium bg-accent-light hover:bg-accent-hoverLight dark:bg-accent-dark dark:hover:bg-accent-hoverDark text-white transition cursor-pointer">
+              Assinar Anual
+            </button>
+          </div>
+        </div>
 
-            <!-- Plano Mensal -->
-            <div data-plan-card="monthly" class="plan-card rounded-xl border border-paper-borderLight dark:border-paper-borderDark hover:border-accent-light dark:hover:border-accent-dark p-5 flex flex-col justify-between bg-paper-light dark:bg-paper-dark/60 transition">
-              <div>
-                <div class="flex items-center justify-between">
-                  <h4 class="font-serif font-semibold text-base text-ink-light dark:text-ink-dark">Mensal</h4>
-                </div>
-                <div class="mt-3 flex items-baseline gap-1">
-                  <span class="text-2xl font-semibold text-ink-light dark:text-ink-dark">R$ 12,90</span>
-                  <span class="text-xs text-ink-mutedLight dark:text-ink-mutedDark">/mês</span>
-                </div>
-                <ul class="mt-4 space-y-2 text-xs text-ink-mutedLight dark:text-ink-mutedDark">
-                  <li>• Poemas ilimitados no caderno</li>
-                  <li>• Todas as rimas ricas e toantes</li>
-                  <li>• Sinônimos poéticos ilimitados</li>
-                </ul>
-              </div>
-              <button id="chooseMonthlyBtn" type="button" class="mt-6 w-full py-2 rounded-full text-xs font-medium bg-accent-light hover:bg-accent-hoverLight dark:bg-accent-dark dark:hover:bg-accent-hoverDark text-white transition cursor-pointer">
-                Assinar Mensal
-              </button>
+        <!-- Checkout Mercado Pago (somente redirecionamento oficial) -->
+        <div id="pixCheckoutBox" class="hidden w-full max-w-2xl mx-auto rounded-xl border border-paper-borderLight dark:border-paper-borderDark bg-paper-elevatedLight/70 dark:bg-paper-elevatedDark p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span class="text-[11px] uppercase tracking-wider font-semibold text-accent-light dark:text-ink-dark">Checkout Oficial • Mercado Pago</span>
+              <h4 id="pixPlanSummary" class="font-serif text-base font-semibold mt-0.5 text-ink-light dark:text-ink-dark">Plano Mensal — R$ 12,90</h4>
             </div>
-
-            <!-- Plano Anual -->
-            <div data-plan-card="annual" class="plan-card rounded-xl border border-paper-borderLight dark:border-paper-borderDark hover:border-accent-light dark:hover:border-accent-dark p-5 flex flex-col justify-between bg-paper-light dark:bg-paper-dark/60 transition">
-              <div>
-                <div class="flex items-center justify-between">
-                  <h4 class="font-serif font-semibold text-base text-ink-light dark:text-ink-dark">Anual</h4>
-                  <span class="text-[11px] px-2.5 py-0.5 rounded-full bg-accent-light/15 dark:bg-accent-dark/30 text-accent-light dark:text-ink-dark font-semibold">Economize 30%</span>
-                </div>
-                <div class="mt-3 flex items-baseline gap-1">
-                  <span class="text-2xl font-semibold text-ink-light dark:text-ink-dark">R$ 108</span>
-                  <span class="text-xs text-ink-mutedLight dark:text-ink-mutedDark">/ano</span>
-                </div>
-                <p class="text-[11px] text-accent-light dark:text-ink-dark font-medium mt-0.5">Equivalente a R$ 9,00/mês</p>
-                <ul class="mt-3 space-y-2 text-xs text-ink-mutedLight dark:text-ink-mutedDark">
-                  <li>• Tudo do plano Mensal</li>
-                  <li>• 30% de economia no ano</li>
-                  <li>• Apoio direto ao desenvolvimento do Brecha</li>
-                </ul>
-              </div>
-              <button id="chooseAnnualBtn" type="button" class="mt-6 w-full py-2 rounded-full text-xs font-medium bg-accent-light hover:bg-accent-hoverLight dark:bg-accent-dark dark:hover:bg-accent-hoverDark text-white transition cursor-pointer">
-                Assinar Anual
-              </button>
-            </div>
+            <button id="backToPlansBtn" type="button" class="px-3 py-1 rounded-full text-xs font-medium border border-paper-borderLight dark:border-paper-borderDark text-ink-light dark:text-ink-dark hover:bg-paper-light dark:hover:bg-paper-dark transition cursor-pointer">
+              ← Voltar aos planos
+            </button>
           </div>
 
-          <!-- Checkout Mercado Pago (somente redirecionamento oficial) -->
-          <div id="pixCheckoutBox" class="hidden w-full max-w-2xl mx-auto rounded-xl border border-paper-borderLight dark:border-paper-borderDark bg-paper-elevatedLight/70 dark:bg-paper-elevatedDark p-5 space-y-4">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <span class="text-[11px] uppercase tracking-wider font-semibold text-accent-light dark:text-ink-dark">Checkout Oficial • Mercado Pago</span>
-                <h4 id="pixPlanSummary" class="font-serif text-base font-semibold mt-0.5 text-ink-light dark:text-ink-dark">Plano Mensal — R$ 12,90</h4>
-              </div>
-              <button id="backToPlansBtn" type="button" class="px-3 py-1 rounded-full text-xs font-medium border border-paper-borderLight dark:border-paper-borderDark text-ink-light dark:text-ink-dark hover:bg-paper-light dark:hover:bg-paper-dark transition cursor-pointer">
-                ← Voltar aos planos
-              </button>
-            </div>
+          <div class="p-3.5 rounded-lg bg-paper-light dark:bg-paper-dark/60 border border-paper-borderLight dark:border-paper-borderDark text-xs text-ink-mutedLight dark:text-ink-mutedDark space-y-1.5">
+            <p>O pagamento via Pix ou Cartão é verificado automaticamente pelo <strong class="text-ink-light dark:text-ink-dark">Mercado Pago</strong>.</p>
+            <p>Após a aprovação do pagamento, o Mercado Pago redireciona você de volta para esta página com o <strong class="text-ink-light dark:text-ink-dark">Brecha Pro</strong> liberado.</p>
+          </div>
 
-            <div class="p-3.5 rounded-lg bg-paper-light dark:bg-paper-dark/60 border border-paper-borderLight dark:border-paper-borderDark text-xs text-ink-mutedLight dark:text-ink-mutedDark space-y-1.5">
-              <p>O pagamento via Pix ou Cartão é verificado automaticamente pelo <strong class="text-ink-light dark:text-ink-dark">Mercado Pago</strong>.</p>
-              <p>Após a aprovação do pagamento, o Mercado Pago redireciona você de volta para esta página com o <strong class="text-ink-light dark:text-ink-dark">Brecha Pro</strong> liberado.</p>
-            </div>
-
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
-              <a id="mercadoPagoCheckoutLink" href="https://mpago.la/1ZFZe44" target="_blank" rel="noopener noreferrer" class="w-full text-center px-5 py-2.5 rounded-full text-xs font-medium bg-accent-light hover:bg-accent-hoverLight dark:bg-accent-dark dark:hover:bg-accent-hoverDark text-white transition cursor-pointer">
-                Continuar para pagamento no Mercado Pago
-              </a>
-            </div>
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+            <a id="mercadoPagoCheckoutLink" href="https://mpago.la/1ZFZe44" target="_blank" rel="noopener noreferrer" class="w-full text-center px-5 py-2.5 rounded-full text-xs font-medium bg-accent-light hover:bg-accent-hoverLight dark:bg-accent-dark dark:hover:bg-accent-hoverDark text-white transition cursor-pointer">
+              Continuar para pagamento no Mercado Pago
+            </a>
           </div>
         </div>
       </div>
     </div>
+  </div>
 
-    <!-- Toast discreto -->
-    <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[60] px-4 py-2 rounded-full text-xs font-medium bg-ink-light text-white dark:bg-white dark:text-ink-light shadow-lg opacity-0 pointer-events-none transition-opacity duration-200">
-      Mensagem
-    </div>
-
+  <!-- Toast discreto -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[60] px-4 py-2 rounded-full text-xs font-medium bg-ink-light text-white dark:bg-white dark:text-ink-light shadow-lg opacity-0 pointer-events-none transition-opacity duration-200">
+    Mensagem
   </div>
 
   <script>
@@ -533,7 +555,7 @@
       'amando', 'cantando', 'sonhando', 'olhando', 'andando', 'pensando', 'chorando', 'voando', 'ficando', 'deixando',
       'chegando', 'buscando', 'chamando', 'tocando', 'lembrando', 'brilhando', 'passando', 'esperando', 'falando', 'caminhando',
       'quando', 'bando', 'comando', 'formando', 'tornando', 'calando', 'soprando', 'mostrando', 'guardando', 'entrando',
-      'coração', 'paixão', 'canção', 'razão', 'emoção', 'ilusão', 'solidão', 'mão', 'chão', 'irmão', 'canção', 'escuridão', 'imersão', 'perdição'
+      'coração', 'paixão', 'canção', 'razão', 'emoção', 'ilusão', 'solidão', 'mão', 'chão', 'irmão', 'escuridão', 'imersão', 'perdição'
     ];
 
     const SYNONYM_BANK = {
@@ -878,7 +900,9 @@
 
     function updatePlanButtonLabel() {
       if (!el.planBadgeBtn) return;
-      el.planBadgeBtn.textContent = isProPlan() ? getPlanName() : 'Fazer upgrade';
+      const label = isProPlan() ? getPlanName() : 'Fazer upgrade';
+      el.planBadgeBtn.title = label;
+      el.planBadgeBtn.setAttribute('aria-label', label);
     }
 
     function updateOnboardingPlaceholders() {
