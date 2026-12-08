@@ -266,9 +266,8 @@
             </svg>
             <span class="font-serif text-lg font-medium tracking-tight text-ink-light dark:text-ink-dark">Brecha</span>
           </button>
+        </div>
 
-          <span id="plan-pill" class="hidden sm:inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-paper-light dark:bg-paper-dark text-ink-muted dark:text-ink-darkMuted border border-gray-200 dark:border-zinc-800">
-            Grátis
         <div class="flex items-center gap-3 pr-24 sm:pr-28 text-xs text-ink-muted dark:text-ink-darkMuted">
           <span id="save-status" class="hidden sm:inline opacity-75">Salvo automaticamente</span>
         </div>
@@ -1172,21 +1171,35 @@
       }
 
       const targetPlain = stripAccents(normalized);
+      const targetSyllableCount = countPoeticSyllables(normalized);
       const targetStress = getStressVowelGroup(normalized);
       const targetEnding3 = getEndingSignature(normalized);
       const targetEnding2 = targetPlain.slice(-2);
+      const targetSyllableTail = targetPlain.slice(-Math.min(4, Math.max(2, targetSyllableCount + 1)));
 
       const dictEntry = RHYME_DICTIONARY[normalized] || RHYME_DICTIONARY[targetPlain] || null;
 
-      const primarySet = new Set();
-      const secondarySet = new Set();
+      const primaryScored = new Map();
+      const secondaryScored = new Map();
+
+      function addPrimary(word, score) {
+        const n = normalizeWord(word);
+        if (!n || n === normalized || stripAccents(n) === targetPlain) return;
+        const prev = primaryScored.get(n) || 0;
+        if (score > prev) primaryScored.set(n, score);
+      }
+
+      function addSecondary(word, score) {
+        const n = normalizeWord(word);
+        if (!n || n === normalized || primaryScored.has(n)) return;
+        const prev = secondaryScored.get(n) || 0;
+        if (score > prev) secondaryScored.set(n, score);
+      }
 
       if (dictEntry && Array.isArray(dictEntry.consonant)) {
         for (const w of dictEntry.consonant) {
-          const n = normalizeWord(w);
-          if (n && n !== normalized && stripAccents(n) !== targetPlain) {
-            primarySet.add(n);
-          }
+          const sameSyl = countPoeticSyllables(w) === targetSyllableCount ? 15 : 0;
+          addPrimary(w, 85 + sameSyl);
         }
       }
 
@@ -1195,23 +1208,31 @@
         if (!candNorm || candNorm === normalized || stripAccents(candNorm) === targetPlain) continue;
 
         const candPlain = stripAccents(candNorm);
+        const candSyllables = countPoeticSyllables(candNorm);
         const candStress = getStressVowelGroup(candNorm);
+        const sameSyllableCount = candSyllables === targetSyllableCount;
 
         const exactStressMatch = targetStress.length >= 2 && candStress === targetStress;
         const exactEnding3 = targetEnding3.length >= 3 && candPlain.endsWith(targetEnding3);
         const exactEnding2 = targetEnding2.length >= 2 && candPlain.endsWith(targetEnding2) && targetPlain.slice(-1) === candPlain.slice(-1);
+        const syllableTailMatch = targetSyllableTail.length >= 2 && candPlain.endsWith(targetSyllableTail);
 
-        if (exactStressMatch || exactEnding3 || exactEnding2) {
-          primarySet.add(candNorm);
+        if (exactStressMatch || exactEnding3 || exactEnding2 || syllableTailMatch) {
+          let score = 40;
+          if (exactStressMatch) score += 30;
+          if (exactEnding3) score += 20;
+          if (syllableTailMatch) score += 12;
+          if (sameSyllableCount) score += 18;
+          addPrimary(candNorm, score);
+        } else if (sameSyllableCount) {
+          addSecondary(candNorm, 25);
         }
       }
 
       if (dictEntry && Array.isArray(dictEntry.assonant)) {
         for (const w of dictEntry.assonant) {
-          const n = normalizeWord(w);
-          if (n && n !== normalized && !primarySet.has(n)) {
-            secondarySet.add(n);
-          }
+          const sameSyl = countPoeticSyllables(w) === targetSyllableCount ? 12 : 0;
+          addSecondary(w, 50 + sameSyl);
         }
       }
 
@@ -1219,27 +1240,33 @@
       if (targetVowel) {
         for (const candidate of PORTUGUESE_LEXICON) {
           const candNorm = normalizeWord(candidate);
-          if (!candNorm || candNorm === normalized || primarySet.has(candNorm) || secondarySet.has(candNorm)) continue;
+          if (!candNorm || candNorm === normalized || primaryScored.has(candNorm)) continue;
 
           const candStress = getStressVowelGroup(candNorm);
           const candVowel = (candStress.match(/[aeiou]/) || [''])[0];
+          const sameSyl = countPoeticSyllables(candNorm) === targetSyllableCount ? 10 : 0;
           if (candVowel && candVowel === targetVowel) {
-            secondarySet.add(candNorm);
+            addSecondary(candNorm, 20 + sameSyl);
           }
         }
       }
 
       const syns = POETIC_SYNONYMS[normalized] || POETIC_SYNONYMS[targetPlain] || [];
       for (const s of syns) {
-        const n = normalizeWord(s);
-        if (n && n !== normalized && !primarySet.has(n)) {
-          secondarySet.add(n);
-        }
+        addSecondary(s, 15);
       }
 
+      const primary = Array.from(primaryScored.entries())
+        .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'pt-BR'))
+        .map(([word]) => word);
+
+      const secondary = Array.from(secondaryScored.entries())
+        .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'pt-BR'))
+        .map(([word]) => word);
+
       return {
-        primary: Array.from(primarySet),
-        secondary: Array.from(secondarySet)
+        primary,
+        secondary
       };
     }
 
