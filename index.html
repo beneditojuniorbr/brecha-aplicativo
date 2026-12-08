@@ -295,8 +295,7 @@
               <input
                 id="poem-title-input"
                 type="text"
-                placeholder="Título do poema (opcional)..."
-                class="w-full bg-transparent font-serif text-base sm:text-lg font-medium text-ink-light dark:text-ink-dark placeholder:text-gray-400 dark:placeholder:text-zinc-600 focus:outline-none select-text"
+                class="w-full bg-transparent font-serif text-base sm:text-lg font-medium text-ink-light dark:text-ink-dark focus:outline-none select-text"
               />
               <div class="flex items-center gap-3 shrink-0 ml-4 text-[11px] text-ink-muted dark:text-ink-darkMuted">
                 <span id="verse-count">0 versos</span>
@@ -309,8 +308,7 @@
             <div class="relative flex-1 flex min-h-0">
               <textarea
                 id="poem-editor"
-                placeholder="Comece a escrever seu verso aqui...&#10;A última palavra que você digitar abrirá caminhos de rima logo abaixo."
-                class="w-full h-full resize-none bg-transparent font-serif text-lg sm:text-xl text-ink-light dark:text-ink-dark placeholder:text-gray-400 dark:placeholder:text-zinc-600 focus:outline-none pr-12 select-text"
+                class="w-full h-full resize-none bg-transparent font-serif text-lg sm:text-xl text-ink-light dark:text-ink-dark focus:outline-none pr-12 select-text"
                 spellcheck="false"
               ></textarea>
 
@@ -405,7 +403,7 @@
               Atualize para ter mais acesso ao Brecha
             </h2>
             <p class="text-xs sm:text-sm text-ink-muted dark:text-ink-darkMuted">
-              Escreva sem limites de caderno, explore o dicionário completo de rimas e encontre sinônimos com a métrica exata para cada verso.
+              Cancele quando quiser. Ao assinar, você concorda com os termos do Brecha e das ofertas.
             </p>
           </div>
 
@@ -453,7 +451,7 @@
                 </ul>
               </div>
               <button id="btn-plan-monthly" onclick="openPixCheckout('monthly')" class="w-full py-2.5 px-5 rounded-full text-xs font-medium bg-accent text-white hover:opacity-95 transition cursor-pointer">
-                Assinar Mensal
+                Tenha o Plano Mensal
               </button>
             </div>
 
@@ -479,7 +477,7 @@
                 </ul>
               </div>
               <button id="btn-plan-yearly" onclick="openPixCheckout('yearly')" class="w-full py-2.5 px-5 rounded-full text-xs font-medium bg-accent text-white hover:opacity-95 transition cursor-pointer">
-                Assinar Anual
+                Tenha o plano Anual
               </button>
             </div>
           </div>
@@ -514,20 +512,161 @@
 
   <script>
     // =========================================================================
-    // 1. BANCO DE RIMAS E SINÔNIMOS POÉTICOS
+    // 1. AMPLO LÉXICO DA LÍNGUA PORTUGUESA E MOTOR FONÉTICO DE RIMAS
     // =========================================================================
+    const PORTUGUESE_LEXICON = [
+      // -ade / -dade
+      'saudade', 'cidade', 'liberdade', 'eternidade', 'verdade', 'vontade', 'idade', 'metade', 'tempestade',
+      'claridade', 'serenidade', 'felicidade', 'ansiedade', 'vaidade', 'piedade', 'humanidade', 'realidade',
+      'amizade', 'bondade', 'maldade', 'vaidade', 'soledade', 'intimidade', 'intensidade', 'simplicidade',
+      'humildade', 'dignidade', 'fraternidade', 'mocidade', 'cristandade', 'tempestade', 'imunidade', 'vaidade',
+      // -ar
+      'mar', 'amar', 'luar', 'olhar', 'sonhar', 'cantar', 'chorar', 'voltar', 'ficar', 'andar', 'voar',
+      'brilhar', 'esperar', 'chegar', 'partir', 'abrigar', 'vagar', 'altar', 'cais', 'par', 'lar', 'ar',
+      'lugar', 'pensar', 'lembrar', 'esquecer', 'encontrar', 'deixar', 'levar', 'trazer', 'falar', 'calar',
+      'dançar', 'rezar', 'beijar', 'abraçar', 'tocar', 'sentar', 'deitar', 'acordar', 'despertar', 'navegar',
+      'remar', 'flutuar', 'mergulhar', 'afogar', 'salvar', 'curar', 'sangrar', 'queimar', 'gelar', 'soprar',
+      'girar', 'mudar', 'passar', 'parar', 'continuar', 'começar', 'terminar', 'buscar', 'achar', 'guardar',
+      'soltar', 'prender', 'libertar', 'criar', 'pintar', 'bordar', 'tecer', 'versar', 'rimar', 'poetar',
+      'encantar', 'desencantar', 'iluminar', 'escurecer', 'amanhecer', 'anoitecer', 'entardecer', 'florescer',
+      // -er
+      'ser', 'ter', 'ver', 'ler', 'crer', 'querer', 'poder', 'saber', 'dizer', 'fazer', 'trazer', 'perder',
+      'vencer', 'morrer', 'viver', 'nascer', 'crescer', 'sofrer', 'doer', 'chover', 'correr', 'escorrer',
+      'esconder', 'responder', 'entender', 'aprender', 'esquecer', 'conhecer', 'parecer', 'merecer', 'oferecer',
+      'acontecer', 'amanhecer', 'anoitecer', 'entardecer', 'florescer', 'apodrecer', 'envelhecer', 'rejuvenescer',
+      'prazer', 'dever', 'mulher', 'colher', 'talher', 'mister', 'qualquer', 'alvorecer', 'anoitecer',
+      // -ir
+      'ir', 'rir', 'vir', 'sair', 'cair', 'trair', 'atrair', 'distrair', 'possuir', 'construir', 'destruir',
+      'fluir', 'fugir', 'surgir', 'abrir', 'cobrir', 'descobrir', 'dormir', 'sentir', 'mentir', 'partir',
+      'repartir', 'seguir', 'conseguir', 'perseguir', 'sorrir', 'florir', 'colorir', 'ferir', 'pedir', 'medir',
+      'despedir', 'impedir', 'dividir', 'decidir', 'existir', 'resistir', 'insistir', 'persistir', 'assistir',
+      'porvir', 'devir', 'ouvir', 'servir', 'vestir', 'despir', 'cumprir', 'subir', 'sumir', 'unir', 'reunir',
+      // -or / -ô / -ó
+      'amor', 'dor', 'flor', 'calor', 'ardor', 'favor', 'sabor', 'esplendor', 'temor', 'clamor', 'senhor',
+      'cantor', 'pintor', 'rumor', 'vigor', 'valor', 'pudor', 'rigor', 'pavor', 'suor', 'autor', 'escritor',
+      'sonhador', 'andador', 'pescador', 'lavrador', 'semeador', 'trovador', 'beija-flor', 'cobertor', 'interior',
+      'exterior', 'superior', 'inferior', 'melhor', 'pior', 'maior', 'menor', 'cor', 'terror', 'horror',
+      'torpor', 'langor', 'fervor', 'louvor', 'penhor', 'redentor', 'criador', 'salvador', 'protetor',
+      // -ão / -ãos / -ões
+      'coração', 'paixão', 'solidão', 'canção', 'ilusão', 'mão', 'chão', 'razão', 'emoção', 'perdão',
+      'estação', 'imensidão', 'escuridão', 'clarão', 'verão', 'irmão', 'pão', 'cão', 'vão', 'são', 'não',
+      'então', 'serão', 'verão', 'limão', 'violão', 'balão', 'salão', 'portão', 'porão', 'sertão', 'torrão',
+      'grão', 'trovão', 'furacão', 'vulcão', 'oceano', 'multidão', 'oração', 'devoção', 'salvação', 'perdição',
+      'tentação', 'atração', 'direção', 'proteção', 'afeição', 'perfeição', 'imperfeição', 'reflexão', 'recordação',
+      'lembrança', 'esperança', 'criança', 'dança', 'bonança', 'confiança', 'mudança', 'herança', 'aliança',
+      'balança', 'lança', 'mansa', 'descansa', 'cansa', 'alcança', 'avança',
+      // -ento / -ente / -ença / -ência
+      'vento', 'tempo', 'lamento', 'momento', 'pensamento', 'sentimento', 'alento', 'tormento', 'firmamento',
+      'esquecimento', 'juramento', 'encanto', 'acento', 'lento', 'atento', 'contento', 'sedento', 'sangrento',
+      'cinzento', 'poento', 'rebento', 'sustento', 'invento', 'evento', 'convento', 'sereno', 'veneno',
+      'gente', 'mente', 'sente', 'frente', 'quente', 'doente', 'ausente', 'presente', 'contente', 'valente',
+      'ardente', 'nascente', 'poente', 'corrente', 'torrente', 'semente', 'serpente', 'inocente', 'diferente',
+      'silêncio', 'ausência', 'essência', 'paciência', 'presença', 'cadência', 'inocência', 'existência',
+      'consciência', 'clemência', 'prudência', 'ciência', 'experiência', 'aparência', 'transparência', 'violência',
+      // -ida / -ido / -ia / -io
+      'vida', 'ferida', 'partida', 'despedida', 'perdida', 'querida', 'guarida', 'medida', 'saída', 'acolhida',
+      'avenida', 'lida', 'sentida', 'esquecida', 'adormecida', 'amanhecida', 'anoitecida', 'colorida', 'florida',
+      'sentido', 'perdido', 'esquecido', 'querido', 'ferido', 'gemido', 'latido', 'ruído', 'vestido', 'marido',
+      'ouvido', 'olvido', 'abrigo', 'amigo', 'antigo', 'perigo', 'castigo', 'consigo', 'comigo', 'contigo',
+      'dia', 'poesia', 'alegria', 'melancolia', 'fria', 'vazia', 'guia', 'harmonia', 'fantasia', 'agonia',
+      'sinfonia', 'nostalgia', 'magia', 'ousadia', 'companhia', 'travessia', 'maresia', 'ventania', 'cotovia',
+      'rio', 'frio', 'vazio', 'navio', 'fio', 'estio', 'rocio', 'sombrio', 'tardio', 'bravio', 'desafio',
+      'desvio', 'arrepio', 'assobio', 'murmúrio', 'delírio', 'martírio', 'lírio', 'círio',
+      // -oite / -onte / -onde
+      'noite', 'açoite', 'pernoite', 'foice', 'fonte', 'monte', 'horizonte', 'ponte', 'fronte', 'onde',
+      'esconde', 'responde', 'conde', 'aonde', 'longe', 'monge', 'doce', 'fosse', 'trouxe', 'posse', 'tosse',
+      // -uz / -ul / -éu / -el / -al
+      'luz', 'cruz', 'conduz', 'seduz', 'reluz', 'traduz', 'produz', 'capuz', 'avestruz', 'jesus',
+      'azul', 'sul', 'nu', 'cru', 'tu', 'baú', 'jaú', 'bambu', 'uru', 'tatu',
+      'céu', 'véu', 'léu', 'réu', 'troféu', 'chapéu', 'fiel', 'cruel', 'mel', 'papel', 'anel', 'pincel',
+      'corcel', 'pastel', 'quartel', 'hotel', 'cordel', 'babel', 'carrossel', 'cascavel', 'donzel', 'vergel',
+      'sal', 'cristal', 'astral', 'final', 'sinal', 'mortal', 'real', 'vendaval', 'carnaval', 'madrigal',
+      'quintal', 'portal', 'jornal', 'punhal', 'metal', 'coral', 'casal', 'natural', 'ideal', 'imortal',
+      // -alma / -ama / -asa / -água / -ágrima
+      'alma', 'calma', 'palma', 'acalma', 'ensalma', 'chama', 'drama', 'lama', 'cama', 'rama', 'trama',
+      'dama', 'fama', 'grama', 'inflama', 'derrama', 'reclama', 'proclama', 'ama', 'casa', 'asa', 'brasa',
+      'rasa', 'atraza', 'vaza', 'água', 'mágoa', 'lágrima', 'lástima', 'pálida', 'cálida',
+      // -ento / -anto / -ando / -endo / -indo
+      'canto', 'pranto', 'manto', 'espanto', 'encanto', 'tanto', 'quanto', 'santo', 'recanto', 'amianto',
+      'amando', 'sonhando', 'chorando', 'cantando', 'olhando', 'andando', 'voando', 'chegando', 'passando',
+      'vivendo', 'morrendo', 'sofrendo', 'dizendo', 'fazendo', 'correndo', 'chovendo', 'nascendo', 'crescendo',
+      'sorrindo', 'partindo', 'sentindo', 'dormindo', 'abrindo', 'caindo', 'saindo', 'vindo', 'lindo', 'findo',
+      // -ela / -elo / -estre / -estra / -estrela
+      'estrela', 'janela', 'vela', 'bela', 'dela', 'nela', 'aquela', 'capela', 'aquarela', 'sentinela',
+      'donzela', 'parcela', 'tabela', 'panela', 'canela', 'flanela', 'singela', 'amarela', 'cautela', 'tutela',
+      'apelo', 'cabelo', 'gelo', 'desvelo', 'zelo', 'modelo', 'castelo', 'pesadelo', 'amarelo', 'singelo',
+      'elo', 'selo', 'pelo', 'duelo', 'flagelo', 'novelo', 'cotovelo', 'camelo', 'cogumelo', 'caramelo',
+      // -ura / -uro / -una / -uno / -ume
+      'ternura', 'amargura', 'doçura', 'loucura', 'cura', 'pura', 'escura', 'altura', 'fundura', 'largura',
+      'ventura', 'desventura', 'criatura', 'pintura', 'escritura', 'leitura', 'figura', 'moldura', 'sepultura',
+      'bravura', 'formosura', 'frescura', 'candura', 'planura', 'espessura', 'procura', 'jura', 'murmura',
+      'escuro', 'puro', 'duro', 'muro', 'futuro', 'seguro', 'maduro', 'perjuro', 'sussurro', 'murmúrio',
+      'perfume', 'ciúme', 'gume', 'lume', 'costume', 'queixume', 'cardume', 'estrume', 'volume', 'resume',
+      // -osa / -oso / -ora / -oro / -oura / -ouro
+      'rosa', 'prosa', 'formosa', 'saudosa', 'amorosa', 'cheirosa', 'graciosa', 'preciosa', 'silenciosa',
+      'misteriosa', 'luminosa', 'sombria', 'vaidosa', 'piedosa', 'bondosa', 'maldosa', 'dengosa', 'manhosa',
+      'saudoso', 'amoroso', 'formoso', 'silencioso', 'misterioso', 'luminoso', 'precioso', 'gracioso', 'repouso',
+      'aurora', 'hora', 'agora', 'embora', 'fora', 'chora', 'implora', 'adora', 'demora', 'senhora', 'outrora',
+      'ouro', 'tesouro', 'louro', 'couro', 'touro', 'agouro', 'vindouro', 'ancoradouro', 'bebedouro',
+      // -eza / -ejo / -eja / -eiro / -eira
+      'beleza', 'tristeza', 'certeza', 'incerteza', 'pureza', 'natureza', 'nobreza', 'riqueza', 'pobreza',
+      'grandeza', 'delicadeza', 'sutileza', 'firmeza', 'leveza', 'aspereza', 'clareza', 'mesa', 'presa',
+      'acesa', 'defesa', 'surpresa', 'princesa', 'promessa', 'pressa', 'depressa', 'atravessa', 'confessa',
+      'beijo', 'desejo', 'ensejo', 'arpejo', 'lampejo', 'cortejo', 'gracejo', 'sertanejo', 'vejo', 'almejo',
+      'cheiro', 'primeiro', 'inteiro', 'verdadeiro', 'passageiro', 'companheiro', 'marinheiro', 'luzeiro',
+      'nevoeiro', 'pampeiro', 'terreiro', 'canteiro', 'pinheiro', 'salgueiro', 'pessegueiro', 'travesseiro',
+      'beira', 'eira', 'poeira', 'cadeira', 'fronteira', 'bandeira', 'lareira', 'fogueira', 'ribeira', 'cachoeira',
+      'maneira', 'primeira', 'inteira', 'verdadeira', 'passageira', 'companheira', 'estrela', 'brasileira',
+      // -inha / -inho / -ina / -ino
+      'caminho', 'sozinho', 'carinho', 'ninho', 'vinho', 'espinho', 'moinho', 'vizinho', 'passarinho',
+      'mansinho', 'devagarinho', 'baixinho', 'pertinho', 'lonjinho', 'linho', 'pergaminho', 'burburinho',
+      'menina', 'sina', 'divina', 'cristalina', 'neblina', 'colina', 'cortina', 'esquina', 'ruína', 'ferina',
+      'serpentina', 'bailarina', 'peregrina', 'clandestina', 'matutina', 'vespertina', 'ensina', 'ilumina',
+      'destino', 'menino', 'divino', 'cristalino', 'hino', 'sino', 'pino', 'fino', 'tino', 'desatino',
+      'peregrino', 'clandestino', 'matutino', 'vespertino', 'violino', 'assassino', 'ensino', 'terreno',
+      // -ente / -ante / -inte
+      'amante', 'instante', 'distante', 'constante', 'errante', 'brilhante', 'caminhante', 'navegante',
+      'viajante', 'semblante', 'diamante', 'elegante', 'radiante', 'triunfante', 'agonizante', 'soluçante',
+      'ouvinte', 'seguinte', 'pedinte', 'vinte', 'tilinte', 'pressentimento',
+      // -ombra / -onda / -onde / -onte / -ombo
+      'sombra', 'assombra', 'penumbra', 'vislumbra', 'deslumbra', 'alfombra', 'escombro', 'ombro', 'assombro',
+      'onda', 'ronda', 'sonda', 'redonda', 'profunda', 'inunda', 'segunda', 'fecunda', 'iracunda', 'moribunda',
+      // -arte / -arde / -arço / -arco
+      'arte', 'parte', 'marte', 'baluarte', 'estandarte', 'reparte', 'aparte', 'tarde', 'arde', 'covarde',
+      'alarde', 'aguarde', 'retarde', 'barco', 'arco', 'marco', 'charco', 'desembarco', 'encharco',
+      // -ema / -emo / -ena / -eno
+      'poema', 'tema', 'lema', 'extrema', 'suprema', 'diadema', 'algema', 'problema', 'esquema', 'sistema',
+      'remo', 'extremo', 'supremo', 'tremo', 'gemo', 'temo', 'blasfemo',
+      'pena', 'cena', 'serena', 'morena', 'pequena', 'acena', 'condena', 'ordena', 'arena', 'sirena',
+      'aceno', 'sereno', 'moreno', 'pequeno', 'veneno', 'terreno', 'pleno', 'ameno', 'obsceno', 'nazareno',
+      // -ago / -aga / -arco / -aço / -aça
+      'abraço', 'laço', 'espaço', 'passo', 'cansaço', 'pedaço', 'traço', 'braço', 'aço', 'faço', 'desfaço',
+      'embaraço', 'regaço', 'terraço', 'palácio', 'fumaça', 'praça', 'graça', 'desgraça', 'taça', 'raça',
+      'caça', 'passa', 'massa', 'abraça', 'enlaça', 'ameaça', 'vidraça', 'carcaça', 'argamassa',
+      // -eto / -eta / -eito / -eita
+      'soneto', 'secreto', 'quieto', 'inquieto', 'afeto', 'objeto', 'completo', 'discreto', 'poeta', 'profeta',
+      'planeta', 'cometa', 'gaveta', 'luneta', 'violeta', 'borboleta', 'silhueta', 'seta', 'meta', 'reta',
+      'peito', 'jeito', 'leito', 'feito', 'perfeito', 'imperfeito', 'desfeito', 'direito', 'estreito', 'efeito',
+      'respeito', 'suspeito', 'preceito', 'conceito', 'aceito', 'deito', 'espreito', 'rejeito',
+      // -oto / -ota / -ogo / -oga / -ol / -óis
+      'sol', 'farol', 'lençol', 'rouxinol', 'arrebol', 'girassol', 'anzol', 'espanhol', 'caracol', 'cachecol',
+      'voz', 'nós', 'sós', 'após', 'algoz', 'veloz', 'feroz', 'atroz', 'noz', 'arroz', 'pós', 'avós',
+      'fogo', 'jogo', 'logo', 'rogo', 'afogo', 'desafogo', 'sopro', 'corpo', 'porto', 'morto', 'torto', 'horto',
+      'porta', 'morta', 'torta', 'corta', 'importa', 'suporta', 'conforta', 'transporta', 'escolta', 'volta', 'solta', 'revolta'
+    ];
+
     const RHYME_DICTIONARY = {
       'saudade': {
-        consonant: ['cidade', 'liberdade', 'eternidade', 'verdade', 'vontade', 'idade', 'metade', 'tempestade', 'claridade', 'serenidade', 'felicidade', 'solidão', 'ansiedade', 'vaidade', 'piedade', 'humanidade'],
+        consonant: ['cidade', 'liberdade', 'eternidade', 'verdade', 'vontade', 'idade', 'metade', 'tempestade', 'claridade', 'serenidade', 'felicidade', 'ansiedade', 'vaidade', 'piedade', 'humanidade'],
         assonant: ['tarde', 'arde', 'covarde', 'alarde', 'baluarte', 'arte', 'parte', 'marte']
       },
       'mar': {
-        consonant: ['amar', 'luar', 'olhar', 'sonhar', 'cantar', 'chorar', 'voltar', 'ficar', 'andar', 'voar', 'brilhar', 'esperar', 'chegar', 'partir', 'abrigar', 'vagar', 'cais', 'altar'],
+        consonant: ['amar', 'luar', 'olhar', 'sonhar', 'cantar', 'chorar', 'voltar', 'ficar', 'andar', 'voar', 'brilhar', 'esperar', 'chegar', 'partir', 'abrigar', 'vagar', 'altar', 'lugar'],
         assonant: ['sal', 'cristal', 'astral', 'final', 'sinal', 'mortal', 'real', 'vendaval']
       },
       'noite': {
         consonant: ['açoite', 'pernoite', 'foice'],
-        assonant: ['longe', 'monte', 'fonte', 'horizonte', 'ponte', 'ontem', 'onde', 'esconde', 'responde', 'doce', 'fosse', 'trouxe']
+        assonant: ['longe', 'monte', 'fonte', 'horizonte', 'ponte', 'onde', 'esconde', 'responde', 'doce', 'fosse', 'trouxe']
       },
       'silêncio': {
         consonant: ['ausência', 'essência', 'paciência', 'presença', 'cadência', 'inocência', 'existência', 'consciência', 'clemência', 'prudência'],
@@ -535,23 +674,23 @@
       },
       'amor': {
         consonant: ['dor', 'flor', 'calor', 'ardor', 'favor', 'sabor', 'esplendor', 'temor', 'clamor', 'senhor', 'cantor', 'pintor', 'rumor', 'vigor', 'valor', 'pudor'],
-        assonant: ['sol', 'farol', 'lençol', 'rouxinól', 'voz', 'nós', 'sós', 'após']
+        assonant: ['sol', 'farol', 'lençol', 'rouxinol', 'voz', 'nós', 'sós', 'após']
       },
       'dor': {
         consonant: ['amor', 'flor', 'calor', 'ardor', 'temor', 'clamor', 'sabor', 'esplendor', 'rumor', 'vigor', 'valor', 'rigor', 'pavor', 'suor'],
-        assonant: ['sol', 'farol', 'voz', 'nós', 'sós', 'pó', 'só', 'nó']
+        assonant: ['sol', 'farol', 'voz', 'nós', 'sós']
       },
       'coração': {
-        consonant: ['paixão', 'solidão', 'canção', 'ilusão', 'mão', 'chão', 'razão', 'emoção', 'perdão', 'estação', 'imensidão', 'escuridão', 'clarão', 'verão', 'inverno', 'irmão'],
+        consonant: ['paixão', 'solidão', 'canção', 'ilusão', 'mão', 'chão', 'razão', 'emoção', 'perdão', 'estação', 'imensidão', 'escuridão', 'clarão', 'verão', 'irmão'],
         assonant: ['mar', 'luar', 'olhar', 'sonhar', 'calma', 'alma']
       },
       'vida': {
         consonant: ['ferida', 'partida', 'despedida', 'perdida', 'querida', 'guarida', 'medida', 'saída', 'acolhida', 'avenida', 'lida', 'sentida'],
-        assonant: ['brisa', 'sorrisa', 'poesia', 'dia', 'alegria', 'melancolia', 'fria', 'vazia', 'guia', 'harmonia']
+        assonant: ['brisa', 'poesia', 'dia', 'alegria', 'melancolia', 'fria', 'vazia', 'guia', 'harmonia']
       },
       'tempo': {
         consonant: ['vento', 'lamento', 'momento', 'pensamento', 'sentimento', 'alento', 'tormento', 'firmamento', 'esquecimento', 'juramento', 'encanto', 'acento'],
-        assonant: ['silêncio', 'dentro', 'centro', 'encontro', 'lenço', 'intenso', 'imenso']
+        assonant: ['silêncio', 'dentro', 'centro', 'lenço', 'intenso', 'imenso']
       },
       'luz': {
         consonant: ['cruz', 'conduz', 'seduz', 'reluz', 'traduz', 'produz', 'capuz', 'avestruz'],
@@ -559,7 +698,7 @@
       },
       'céu': {
         consonant: ['véu', 'léu', 'réu', 'troféu', 'chapéu', 'fiel', 'cruel', 'mel', 'papel', 'anel'],
-        assonant: ['luz', 'azul', 'sul', 'adeus', 'teus', 'meus', 'deus']
+        assonant: ['luz', 'azul', 'sul']
       },
       'alma': {
         consonant: ['calma', 'palma', 'acalma', 'ensalma'],
@@ -635,15 +774,9 @@
       }
 
       if (!Array.isArray(appState.poems) || appState.poems.length === 0) {
-        const initialPoem = createBlankPoem(
-          '',
-          'Saudade que chega mansa\nno meio da noite calada\nguardando cada lembrança\nnuma margem iluminada.'
-        );
-        appState.poems = [initialPoem];
-        appState.currentPoemId = initialPoem.id;
-      }
-
-      if (!appState.poems.some(p => p.id === appState.currentPoemId)) {
+        appState.poems = [];
+        appState.currentPoemId = null;
+      } else if (!appState.poems.some(p => p.id === appState.currentPoemId)) {
         appState.currentPoemId = appState.poems[0].id;
       }
 
@@ -651,15 +784,24 @@
     }
 
     function getCurrentPoem() {
+      if (appState.poems.length === 0) {
+        return null;
+      }
       let poem = appState.poems.find(p => p.id === appState.currentPoemId);
       if (!poem) {
-        if (appState.poems.length === 0) {
-          poem = createBlankPoem();
-          appState.poems.push(poem);
-        } else {
-          poem = appState.poems[0];
-        }
+        poem = appState.poems[0];
         appState.currentPoemId = poem.id;
+      }
+      return poem;
+    }
+
+    function ensureActivePoem() {
+      let poem = getCurrentPoem();
+      if (!poem) {
+        poem = createBlankPoem();
+        appState.poems.push(poem);
+        appState.currentPoemId = poem.id;
+        renderPoemsList();
       }
       return poem;
     }
@@ -740,9 +882,7 @@
       confirmBtn.onclick = () => {
         appState.poems = appState.poems.filter(p => p.id !== id);
         if (appState.poems.length === 0) {
-          const fallback = createBlankPoem();
-          appState.poems = [fallback];
-          appState.currentPoemId = fallback.id;
+          appState.currentPoemId = null;
         } else if (appState.currentPoemId === id) {
           appState.currentPoemId = appState.poems[0].id;
         }
@@ -804,27 +944,48 @@
         return { primary: [], secondary: [] };
       }
 
-      // Extrai o núcleo sonoro a partir da sílaba tônica até o fim da palavra
+      // Normaliza acentos para comparar timbre e terminação fonética da rima em português
+      function stripAccents(str) {
+        return str.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      }
+
+      // Extrai a terminação a partir da vogal tônica (regras de acentuação e tonicidade do português)
       function getRhymeTail(w) {
         const clean = normalizeWord(w);
         if (!clean) return '';
 
-        const accentedMatch = clean.match(/([áàâãéêíóôõúü][^áàâãéêíóôõúü]*)$/);
+        // 1. Se tem acento gráfico (agudo ou circunflexo), a sílaba tônica é exatamente essa
+        const accentedMatch = clean.match(/([áéíóúâêô][^áéíóúâêô]*)$/);
         if (accentedMatch) {
-          return accentedMatch[1];
+          return stripAccents(accentedMatch[1]);
         }
 
+        // 2. Se termina em ditongo nasal (-ão, -ãos, -õe, -ões, -ãe, -ães)
+        const nasalMatch = clean.match(/([ãõ][eo]?s?)$/);
+        if (nasalMatch) {
+          return stripAccents(nasalMatch[1]);
+        }
+
+        // 3. Oxítonas naturais do português (terminadas em r, l, z, i, is, u, us, im, ins, um, uns)
+        if (/(r|l|z|i|is|u|us|im|ins|um|uns)$/.test(clean)) {
+          const oxytoneMatch = clean.match(/([aeiou][bcdfghjklmnpqrstvwxyz]*)$/);
+          if (oxytoneMatch) {
+            return stripAccents(oxytoneMatch[1]);
+          }
+        }
+
+        // 4. Regra geral das paroxítonas em português: penúltima vogal até o fim da palavra
         const vowelMatches = [...clean.matchAll(/[aeiouáàâãéêíóôõúü]/g)];
         if (vowelMatches.length >= 2) {
           const idx = vowelMatches[vowelMatches.length - 2].index;
-          return clean.slice(idx);
+          return stripAccents(clean.slice(idx));
         }
 
-        return clean;
+        return stripAccents(clean);
       }
 
-      // Verifica se duas palavras possuem rima real (mesma terminação tônica/sonora)
-      function hasRealRhyme(baseWord, candidateWord) {
+      // Verifica rima consoante perfeita (identidade sonora a partir da vogal tônica)
+      function hasExactConsonantRhyme(baseWord, candidateWord) {
         const a = normalizeWord(baseWord);
         const b = normalizeWord(candidateWord);
         if (!a || !b || a === b) return false;
@@ -836,25 +997,15 @@
           return true;
         }
 
-        const endA3 = a.slice(-3);
-        const endB3 = b.slice(-3);
-        if (endA3.length === 3 && endA3 === endB3) {
-          return true;
-        }
-
-        const endA2 = a.slice(-2);
-        const endB2 = b.slice(-2);
-        if (endA2.length === 2 && endA2 === endB2 && tailA.slice(-1) === tailB.slice(-1)) {
-          return true;
-        }
-
         return false;
       }
 
-      const vowels = norm.replace(/[^aeiouáàâãéêíóôõúü]/g, '');
-      const lastVowels = vowels.slice(-2);
+      // Extrai apenas as vogais da terminação tônica para detectar rimas toantes (assonantes)
+      function getAssonantSignature(w) {
+        return getRhymeTail(w).replace(/[^aeiou]/g, '');
+      }
 
-      const allDictionaryWords = new Set();
+      const allDictionaryWords = new Set(PORTUGUESE_LEXICON);
       Object.entries(RHYME_DICTIONARY).forEach(([key, data]) => {
         allDictionaryWords.add(key);
         data.consonant.forEach(w => allDictionaryWords.add(w));
@@ -874,15 +1025,15 @@
         });
       }
 
-      // 2. Qualquer palavra do dicionário que rime de fato com a palavra digitada também entra em primeiro lugar
+      // 2. Varre todo o léxico em português buscando todas as palavras com a mesma terminação tônica
       allDictionaryWords.forEach(candidate => {
         if (!candidate || normalizeWord(candidate) === norm) return;
-        if (hasRealRhyme(norm, candidate)) {
+        if (hasExactConsonantRhyme(norm, candidate)) {
           primarySet.add(candidate);
         }
       });
 
-      // 3. Toantes, sinônimos e palavras de campo próximo ficam apenas nas sugestões secundárias
+      // 3. Rimas toantes (mesmas vogais tônicas e postônicas) e sinônimos ficam em "Outras sugestões"
       if (RHYME_DICTIONARY[norm]) {
         RHYME_DICTIONARY[norm].assonant.forEach(w => {
           if (w && !primarySet.has(w)) {
@@ -891,30 +1042,24 @@
         });
       }
 
-      allDictionaryWords.forEach(candidate => {
-        if (!candidate || normalizeWord(candidate) === norm || primarySet.has(candidate)) return;
-        if (lastVowels.length === 2) {
-          const candVowels = normalizeWord(candidate).replace(/[^aeiouáàâãéêíóôõúü]/g, '');
-          if (candVowels.endsWith(lastVowels)) {
+      const baseAssonance = getAssonantSignature(norm);
+      if (baseAssonance.length >= 1) {
+        allDictionaryWords.forEach(candidate => {
+          if (!candidate || normalizeWord(candidate) === norm || primarySet.has(candidate)) return;
+          if (getAssonantSignature(candidate) === baseAssonance) {
             secondarySet.add(candidate);
           }
-        }
-      });
+        });
+      }
 
       const synonyms = POETIC_SYNONYMS[norm] || [];
       synonyms.forEach(syn => {
         if (normalizeWord(syn) !== norm && !primarySet.has(syn)) {
-          if (hasRealRhyme(norm, syn)) {
+          if (hasExactConsonantRhyme(norm, syn)) {
             primarySet.add(syn);
           } else {
             secondarySet.add(syn);
           }
-        }
-      });
-
-      ['verso', 'canto', 'brisa', 'eco', 'sombra', 'aurora', 'maré', 'caminho', 'trilha', 'lembrança'].forEach(extra => {
-        if (normalizeWord(extra) !== norm && !primarySet.has(extra) && hasRealRhyme(norm, extra)) {
-          primarySet.add(extra);
         }
       });
 
@@ -934,8 +1079,8 @@
       const titleInput = document.getElementById('poem-title-input');
       const editor = document.getElementById('poem-editor');
 
-      if (titleInput) titleInput.value = poem.title || '';
-      if (editor) editor.value = poem.content || '';
+      if (titleInput) titleInput.value = poem ? (poem.title || '') : '';
+      if (editor) editor.value = poem ? (poem.content || '') : '';
 
       updateEditorMetricsAndRhymes();
     }
@@ -1101,7 +1246,7 @@
       editor.focus();
       editor.setSelectionRange(newPos, newPos);
 
-      const poem = getCurrentPoem();
+      const poem = ensureActivePoem();
       poem.content = editor.value;
       poem.updatedAt = Date.now();
       saveState();
@@ -1116,7 +1261,7 @@
       editor.focus();
       editor.setSelectionRange(word.length, word.length);
 
-      const poem = getCurrentPoem();
+      const poem = ensureActivePoem();
       poem.content = word;
       poem.updatedAt = Date.now();
       saveState();
@@ -1154,6 +1299,11 @@
 
       if (!listEl) return;
 
+      if (appState.poems.length === 0) {
+        listEl.innerHTML = '';
+        return;
+      }
+
       const sortedPoems = [...appState.poems].sort((a, b) => {
         if (Boolean(a.favorite) === Boolean(b.favorite)) return 0;
         return a.favorite ? -1 : 1;
@@ -1170,7 +1320,7 @@
             onclick="selectPoem('${p.id}')"
             class="poem-menu-wrapper relative group flex items-center justify-between px-4 py-2.5 rounded-full text-xs transition cursor-pointer ${
               isActive
-                ? 'bg-gray-200/90 dark:bg-zinc-900 font-medium text-ink-light dark:text-ink-dark'
+                ? 'bg-gray-200/90 dark:bg-[#111110] font-medium text-ink-light dark:text-ink-dark'
                 : 'text-ink-muted dark:text-ink-darkMuted hover:bg-gray-200/50 dark:hover:bg-zinc-800/50'
             }"
           >
@@ -1285,10 +1435,10 @@
         btnFree.textContent = appState.plan === 'free' ? 'Plano atual' : 'Voltar ao Gratuito';
       }
       if (btnMonthly) {
-        btnMonthly.textContent = appState.plan === 'monthly' ? 'Plano ativo' : 'Assinar Mensal';
+        btnMonthly.textContent = appState.plan === 'monthly' ? 'Plano ativo' : 'Tenha o Plano Mensal';
       }
       if (btnYearly) {
-        btnYearly.textContent = appState.plan === 'yearly' ? 'Plano ativo' : 'Assinar Anual';
+        btnYearly.textContent = appState.plan === 'yearly' ? 'Plano ativo' : 'Tenha o plano Anual';
       }
     }
 
@@ -1297,6 +1447,10 @@
     // =========================================================================
     function copyCurrentPoem() {
       const poem = getCurrentPoem();
+      if (!poem) {
+        showToast('A folha está vazia');
+        return;
+      }
       const fullText = [poem.title, poem.content].filter(Boolean).join('\n\n').trim();
       if (!fullText) {
         showToast('A folha está vazia');
@@ -1314,6 +1468,10 @@
 
     function downloadCurrentPoem() {
       const poem = getCurrentPoem();
+      if (!poem) {
+        showToast('Escreva algo antes de baixar');
+        return;
+      }
       const fullText = [poem.title, poem.content].filter(Boolean).join('\n\n').trim();
       if (!fullText) {
         showToast('Escreva algo antes de baixar');
@@ -1355,10 +1513,12 @@
 
       confirmBtn.onclick = () => {
         const poem = getCurrentPoem();
-        poem.title = '';
-        poem.content = '';
-        poem.updatedAt = Date.now();
-        saveState();
+        if (poem) {
+          poem.title = '';
+          poem.content = '';
+          poem.updatedAt = Date.now();
+          saveState();
+        }
         renderEditor();
         renderPoemsList();
         modal.classList.add('hidden');
@@ -1503,7 +1663,7 @@
 
       if (titleInput) {
         titleInput.addEventListener('input', () => {
-          const poem = getCurrentPoem();
+          const poem = ensureActivePoem();
           poem.title = titleInput.value;
           poem.updatedAt = Date.now();
           saveState();
@@ -1513,7 +1673,7 @@
 
       if (editor) {
         editor.addEventListener('input', () => {
-          const poem = getCurrentPoem();
+          const poem = ensureActivePoem();
           poem.content = editor.value;
           poem.updatedAt = Date.now();
           saveState();
