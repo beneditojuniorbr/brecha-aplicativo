@@ -524,11 +524,11 @@
               </div>
               <div class="min-h-[3.25rem] flex flex-col justify-start">
                 <div class="flex items-baseline gap-1">
-                  <span id="plan-sublime-price" class="font-serif text-3xl font-medium">R$ 129,00</span>
+                  <span id="plan-sublime-price" class="font-serif text-3xl font-medium">R$ 60</span>
                   <span id="plan-sublime-period" class="text-xs text-ink-muted dark:text-ink-darkMuted">/ mês</span>
                 </div>
                 <p id="plan-ultra-savings" class="hidden text-[11px] font-medium text-accent dark:text-accent-light mt-1">
-                  Você economizou R$468,00
+                  Economize R$216,00
                 </p>
               </div>
               <ul class="space-y-2.5 text-xs text-ink-muted dark:text-ink-darkMuted pt-3 border-t border-gray-200 dark:border-zinc-800">
@@ -769,9 +769,9 @@
     const HOUR_REFRESH_MS = 15 * 60 * 1000;
     const MERCADO_PAGO_CHECKOUT_URLS = {
       monthly: 'https://mpago.la/1ZFZe44',
-      yearly: 'https://mpago.li/24b3zRM',
-      sublime_monthly: 'https://mpago.li/1iWSnES',
-      sublime_yearly: 'https://mpago.la/2pVyZS1'
+      yearly: 'https://mpago.li/2qXvB4z',
+      sublime_monthly: 'https://mpago.li/1QDwLUu',
+      sublime_yearly: 'https://mpago.li/1KxyB4a'
     };
 
     let plansBillingCycle = 'monthly';
@@ -1063,11 +1063,11 @@
       }
 
       if (freePeriod) freePeriod.textContent = isYearly ? '/ ano' : '/ mês';
-      if (proPrice) proPrice.textContent = isYearly ? 'R$ 300' : 'R$ 12,90';
-      if (proPeriod) proPeriod.textContent = isYearly ? '/ ano (R$ 25/mês)' : '/ mês';
+      if (proPrice) proPrice.textContent = isYearly ? 'R$ 108,36' : 'R$ 12,90';
+      if (proPeriod) proPeriod.textContent = isYearly ? '/ ano' : '/ mês';
       if (proBadge) proBadge.classList.toggle('hidden', !isYearly);
 
-      if (sublimePrice) sublimePrice.textContent = isYearly ? 'R$ 1.080' : 'R$ 129,00';
+      if (sublimePrice) sublimePrice.textContent = isYearly ? 'R$ 504,00' : 'R$ 60';
       if (sublimePeriod) sublimePeriod.textContent = isYearly ? '/ ano' : '/ mês';
       if (ultraSavings) ultraSavings.classList.toggle('hidden', !isYearly);
 
@@ -1982,8 +1982,8 @@
       }
 
       const label = isSublime
-        ? (isYearly ? 'Brecha Ultra Anual (R$ 1.080,00)' : 'Brecha Ultra Mensal (R$ 129,00)')
-        : (isYearly ? 'Brecha Pro Anual (R$ 300,00)' : 'Brecha Pro Mensal (R$ 12,90)');
+        ? (isYearly ? 'Brecha Ultra Anual (R$ 504,00)' : 'Brecha Ultra Mensal (R$ 60,00)')
+        : (isYearly ? 'Brecha Pro Anual (R$ 108,36)' : 'Brecha Pro Mensal (R$ 12,90)');
       recordPendingCheckout(normalizedPlan);
 
       showToast(`Redirecionando para o pagamento do ${label}...`);
