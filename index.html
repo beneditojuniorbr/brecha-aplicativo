@@ -235,6 +235,12 @@
               <path stroke-linecap="round" d="M12 1v2m0 18v2M4.22 4.22l1.42 1.42m12.72 12.72l1.42 1.42M1 12h2m18 0h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" />
             </svg>
           </button>
+
+          <button id="left-hourglass-btn" onclick="handleLeftHourglassClick()" class="flex-1 h-8 rounded-full flex items-center justify-center text-ink-muted dark:text-ink-darkMuted hover:bg-paper-subtle dark:hover:bg-paper-darkSubtle hover:text-ink-light dark:hover:text-ink-dark transition cursor-pointer" title="Limite de uso: quando atingido, será refrescado em 15 minutos">
+            <svg id="left-hourglass-icon" class="w-4 h-4 transition-transform duration-300" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6.5 3h11M6.5 21h11M8 3v4.5a4 4 0 001.4 3.04L12 12.5l2.6-1.96A4 4 0 0016 7.5V3M8 21v-4.5a4 4 0 011.4-3.04L12 11.5l2.6 1.96A4 4 0 0116 16.5V21" />
+            </svg>
+          </button>
         </div>
 
         <div id="poems-list" class="mt-4 flex-1 overflow-y-auto space-y-1.5 pr-1"></div>
@@ -702,6 +708,8 @@
     const ACTIVATION_CHANNEL_NAME = 'brecha_plan_activation_channel';
     const MAX_FREE_POEMS = 6;
     const MAX_FREE_RHYMES = 9;
+    const DAILY_WORD_USAGE_LIMIT = 120;
+    const HOUR_REFRESH_MS = 15 * 60 * 1000;
     const MERCADO_PAGO_CHECKOUT_URLS = {
       monthly: 'https://mpago.la/1ZFZe44',
       yearly: 'https://mpago.la/1NGtm1m'
@@ -711,7 +719,11 @@
       plan: 'free',
       theme: 'dark',
       currentPoemId: null,
-      poems: []
+      poems: [],
+      wordUsageCount: 0,
+      lastUsageWindowStart: Date.now(),
+      lastCountedWord: '',
+      lastMilestoneShown: 0
     };
 
     function createBlankPoem() {
@@ -793,115 +805,156 @@
     }
 
     function recordPendingCheckout(planType) {
-      const nonce = 'pay_' + Date.now() + '_' + Math.random().toString(36).slice(2, 10);
-      const payload = {
-        plan: planType === 'yearly' ? 'yearly' : 'monthly',
-        startedAt: Date.now(),
-        nonce
-      };
+      const normalizedPlan = planType === 'yearly' ? 'yearly' : 'monthly';
       try {
-        localStorage.setItem(PENDING_CHECKOUT_KEY, JSON.stringify(payload));
+        localStorage.setItem(PENDING_CHECKOUT_KEY, JSON.stringify({
+          plan: normalizedPlan,
+          startedAt: Date.now(),
+          nonce: Math.random().toString(36).slice(2, 10)
+        }));
       } catch (err) {
-        console.error('Erro ao salvar checkout pendente:', err);
+        console.error('Erro ao registrar checkout pendente:', err);
       }
-
-      try {
-        if (typeof BroadcastChannel !== 'undefined') {
-          const bc = new BroadcastChannel(ACTIVATION_CHANNEL_NAME);
-          bc.postMessage({ type: 'checkout_started', ...payload });
-          bc.close();
-        }
-      } catch (err) {
-        console.error('Erro ao notificar canal de ativação:', err);
-      }
-
-      return payload;
     }
 
     function broadcastPlanActivated(planType) {
       try {
         if (typeof BroadcastChannel !== 'undefined') {
-          const bc = new BroadcastChannel(ACTIVATION_CHANNEL_NAME);
-          bc.postMessage({ type: 'plan_activated', plan: planType, at: Date.now() });
-          bc.close();
+          const ch = new BroadcastChannel(ACTIVATION_CHANNEL_NAME);
+          ch.postMessage({ type: 'plan_activated', plan: planType, ts: Date.now() });
+          ch.close();
         }
       } catch (err) {
-        console.error('Erro ao transmitir ativação do plano:', err);
+        console.error('Erro ao notificar canais de ativação:', err);
       }
-    }
-
-    function confirmCompletedPayment(planType) {
-      const normalizedPlan = planType === 'yearly' ? 'yearly' : 'monthly';
-      const label = normalizedPlan === 'yearly'
-        ? 'Plano Pro Anual (R$ 108,00)'
-        : 'Plano Pro Mensal (R$ 12,90)';
-
-      if (!hasValidPaymentConfirmation(normalizedPlan)) {
-        showToast('Abra o checkout do Mercado Pago primeiro para realizar o pagamento.');
-        return;
-      }
-
-      const modal = document.getElementById('custom-modal');
-      const title = document.getElementById('modal-title');
-      const body = document.getElementById('modal-body');
-      const cancelBtn = document.getElementById('modal-cancel');
-      const confirmBtn = document.getElementById('modal-confirm');
-
-      if (!modal) return;
-
-      title.textContent = 'Confirmar pagamento realizado?';
-      body.textContent = `Confirme apenas se o pagamento do ${label} foi concluído e aprovado no Mercado Pago.`;
-      cancelBtn.textContent = 'Ainda não paguei';
-      confirmBtn.textContent = 'Sim, pagamento confirmado';
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-
-      cancelBtn.onclick = () => {
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
-      };
-
-      confirmBtn.onclick = () => {
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
-        const activated = activatePlanAutomatically(normalizedPlan, true);
-        if (activated) {
-          broadcastPlanActivated(normalizedPlan);
-        }
-      };
     }
 
     function setupAutoPlanActivationListeners() {
-      window.addEventListener('storage', (event) => {
-        if (event.key === STORAGE_KEY && event.newValue) {
-          try {
-            const updated = JSON.parse(event.newValue);
-            if (updated && ['monthly', 'yearly'].includes(updated.plan) && appState.plan !== updated.plan) {
-              appState.plan = updated.plan;
-              updatePlanUI();
-              renderPoemsList();
-              updateEditorMetricsAndRhymes();
-              closePlansView();
-            }
-          } catch (err) {
-            console.error('Erro ao sincronizar estado entre abas:', err);
-          }
-        }
-      });
-
       try {
         if (typeof BroadcastChannel !== 'undefined') {
-          const bc = new BroadcastChannel(ACTIVATION_CHANNEL_NAME);
-          bc.onmessage = (event) => {
-            const data = event.data || {};
-            if (data.type === 'plan_activated' && ['monthly', 'yearly'].includes(data.plan)) {
-              activatePlanAutomatically(data.plan, true);
+          const ch = new BroadcastChannel(ACTIVATION_CHANNEL_NAME);
+          ch.onmessage = (event) => {
+            if (event && event.data && event.data.type === 'plan_activated') {
+              activatePlanAutomatically(event.data.plan, true);
             }
           };
         }
       } catch (err) {
-        console.error('Erro ao escutar BroadcastChannel:', err);
+        console.error('Erro ao configurar listener de ativação:', err);
       }
+    }
+
+    function getRemainingRefreshMinutes() {
+      const elapsed = Date.now() - Number(appState.lastUsageWindowStart || Date.now());
+      const remainingMs = Math.max(0, HOUR_REFRESH_MS - elapsed);
+      return Math.max(1, Math.ceil(remainingMs / 60000));
+    }
+
+    function checkAndRefreshHourlyLimit() {
+      const now = Date.now();
+      const windowStart = Number(appState.lastUsageWindowStart || now);
+      if (now - windowStart >= HOUR_REFRESH_MS) {
+        appState.lastUsageWindowStart = now;
+        appState.wordUsageCount = 0;
+        appState.lastMilestoneShown = 0;
+        saveState();
+        updateHourglassUI();
+        return true;
+      }
+      return false;
+    }
+
+    function getWrittenWordsCount() {
+      const editor = document.getElementById('poem-editor');
+      const sourceText = editor
+        ? editor.value
+        : (getCurrentPoem()?.content || '');
+      const matches = sourceText.match(/[\p{L}\-]+/gu);
+      return matches ? matches.length : 0;
+    }
+
+    function isDailyUsageLimitReached() {
+      if (appState.plan !== 'free') return false;
+      checkAndRefreshHourlyLimit();
+      return Number(appState.wordUsageCount || 0) >= DAILY_WORD_USAGE_LIMIT;
+    }
+
+    function recordWrittenWordsUsage(text) {
+      if (appState.plan !== 'free') return;
+      checkAndRefreshHourlyLimit();
+      const matches = (text || '').match(/[\p{L}\-]+/gu) || [];
+      const currentWords = matches.length;
+      if (currentWords <= 0) return;
+
+      const nextCount = Math.min(DAILY_WORD_USAGE_LIMIT, Math.max(Number(appState.wordUsageCount || 0), currentWords));
+      if (nextCount === Number(appState.wordUsageCount || 0)) return;
+
+      appState.wordUsageCount = nextCount;
+
+      if (appState.wordUsageCount >= 15 && appState.lastMilestoneShown < 15) {
+        appState.lastMilestoneShown = 15;
+        showToast(`Seu fluxo está ganhando ritmo — ${appState.wordUsageCount} palavras escritas.`);
+      } else if (appState.wordUsageCount >= 60 && appState.lastMilestoneShown < 60) {
+        appState.lastMilestoneShown = 60;
+        showToast(`Que boa sintonia com os versos — já são ${appState.wordUsageCount} palavras escritas no Brecha.`);
+      }
+
+      saveState();
+      updateHourglassUI();
+    }
+
+    function updateHourglassUI() {
+      const btn = document.getElementById('left-hourglass-btn');
+      const icon = document.getElementById('left-hourglass-icon');
+      if (!btn || !icon) return;
+
+      checkAndRefreshHourlyLimit();
+
+      if (appState.plan !== 'free') {
+        btn.classList.remove('text-amber-500', 'text-red-500');
+        btn.classList.add('text-accent', 'dark:text-accent-light');
+        icon.style.transform = 'rotate(0deg)';
+        btn.title = 'Brecha Pro ativo • Palavras e rimas ilimitadas';
+        return;
+      }
+
+      const used = Number(appState.wordUsageCount || 0);
+      const reached = used >= DAILY_WORD_USAGE_LIMIT;
+      const minsLeft = getRemainingRefreshMinutes();
+      const ratio = Math.min(1, used / DAILY_WORD_USAGE_LIMIT);
+
+      icon.style.transform = `rotate(${Math.round(ratio * 180)}deg)`;
+      btn.classList.remove('text-accent', 'dark:text-accent-light', 'text-amber-500', 'text-red-500');
+
+      if (reached) {
+        btn.classList.add('text-red-500');
+        btn.title = `Limite por palavras escritas atingido (${used}/${DAILY_WORD_USAGE_LIMIT}) • Rimas limitadas e serão refrescadas em ${minsLeft} min (de 15 em 15 min)`;
+      } else if (ratio >= 0.75) {
+        btn.classList.add('text-amber-500');
+        btn.title = `Limite por palavras escritas: ${used}/${DAILY_WORD_USAGE_LIMIT} • Quando atingido, refresca em ${minsLeft} min (15 min)`;
+      } else {
+        btn.title = `Limite por palavras escritas: ${used}/${DAILY_WORD_USAGE_LIMIT} • Quando atingido, refresca em 15 minutos`;
+      }
+    }
+
+    function handleLeftHourglassClick() {
+      checkAndRefreshHourlyLimit();
+
+      if (appState.plan !== 'free') {
+        showToast('Você está criando no Brecha Pro com palavras e rimas ilimitadas.');
+        return;
+      }
+
+      const used = Number(appState.wordUsageCount || 0);
+      const minsLeft = getRemainingRefreshMinutes();
+
+      if (isDailyUsageLimitReached()) {
+        showToast(`Limite por palavras escritas atingido (${used}/${DAILY_WORD_USAGE_LIMIT}). Rimas limitadas; refresca em ${minsLeft} min.`);
+      } else {
+        const flowNote = used >= 10 ? ' Você está indo muito bem na escrita!' : '';
+        showToast(`Limite por palavras escritas: ${used}/${DAILY_WORD_USAGE_LIMIT}. Se atingir o limite, refresca em ${minsLeft} min.${flowNote}`);
+      }
+      updateHourglassUI();
     }
 
     function loadState() {
@@ -909,12 +962,18 @@
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
+          const now = Date.now();
           appState = {
             plan: ['free', 'monthly', 'yearly'].includes(parsed.plan) ? parsed.plan : 'free',
             theme: parsed.theme === 'light' ? 'light' : 'dark',
             currentPoemId: parsed.currentPoemId || null,
-            poems: Array.isArray(parsed.poems) ? parsed.poems : []
+            poems: Array.isArray(parsed.poems) ? parsed.poems : [],
+            wordUsageCount: Number(parsed.wordUsageCount) || 0,
+            lastUsageWindowStart: Number(parsed.lastUsageWindowStart) || now,
+            lastCountedWord: parsed.lastCountedWord || '',
+            lastMilestoneShown: Number(parsed.lastMilestoneShown) || 0
           };
+          checkAndRefreshHourlyLimit();
         }
       } catch (err) {
         console.error('Erro ao carregar estado:', err);
@@ -1238,11 +1297,20 @@
         activeSyllablesEl.classList.remove('hidden');
       }
 
+      recordWrittenWordsUsage(text);
+      const limitReached = isDailyUsageLimitReached();
+
       const { primary, secondary } = findRhymesForWord(activeWord);
       const isFree = appState.plan === 'free';
-      const visiblePrimary = isFree ? primary.slice(0, MAX_FREE_RHYMES) : primary;
-      const remainingFreeSlots = isFree ? Math.max(0, MAX_FREE_RHYMES - visiblePrimary.length) : secondary.length;
-      const visibleSecondary = isFree ? secondary.slice(0, remainingFreeSlots) : secondary;
+      const visiblePrimary = limitReached
+        ? primary.slice(0, 2)
+        : (isFree ? primary.slice(0, MAX_FREE_RHYMES) : primary);
+      const remainingFreeSlots = limitReached
+        ? Math.max(0, 2 - visiblePrimary.length)
+        : (isFree ? Math.max(0, MAX_FREE_RHYMES - visiblePrimary.length) : secondary.length);
+      const visibleSecondary = limitReached
+        ? secondary.slice(0, remainingFreeSlots)
+        : (isFree ? secondary.slice(0, remainingFreeSlots) : secondary);
 
       if (emptyState) emptyState.classList.add('hidden');
 
@@ -1302,7 +1370,20 @@
 
       const totalAvailable = primary.length + secondary.length;
       if (freeBanner) {
-        freeBanner.classList.add('hidden');
+        if (limitReached) {
+          const minsLeft = getRemainingRefreshMinutes();
+          freeBanner.innerHTML = `
+            <div class="text-xs text-ink-muted dark:text-ink-darkMuted">
+              <span class="font-medium text-ink-light dark:text-ink-dark">Limite diário de uso atingido:</span> sugestão de rimas limitada. Será refrescado em <span class="font-medium text-ink-light dark:text-ink-dark">${minsLeft} min</span> (de 15 em 15 min) ou libere agora no <span class="text-accent dark:text-accent-light font-medium">Brecha Pro</span>.
+            </div>
+            <button onclick="openPlansView()" class="shrink-0 px-3 py-1.5 rounded-lg bg-accent text-white text-xs font-medium hover:opacity-90 transition cursor-pointer">
+              Atualizar
+            </button>
+          `;
+          freeBanner.classList.remove('hidden');
+        } else {
+          freeBanner.classList.add('hidden');
+        }
       }
     }
 
@@ -1526,6 +1607,7 @@
       if (btnYearly) {
         btnYearly.textContent = appState.plan === 'yearly' ? 'Plano ativo' : 'Tenha o plano Anual';
       }
+      updateHourglassUI();
     }
 
     // =========================================================================
@@ -1790,22 +1872,25 @@
     // 9. INICIALIZAÇÃO E EVENTOS
     // =========================================================================
     window.addEventListener('DOMContentLoaded', () => {
+      const titleInput = document.getElementById('poem-title-input');
+      const editor = document.getElementById('poem-editor');
+
       loadState();
       applyTheme();
       updatePlanUI();
+      updateHourglassUI();
       setupAutoPlanActivationListeners();
       consumePlanActivationFromUrl();
       renderEditor();
       renderPoemsList();
 
-      const titleInput = document.getElementById('poem-title-input');
-      const editor = document.getElementById('poem-editor');
-
-      // Garante que os campos iniciem vazios e prontos para digitar quando não há poema salvo
-      if (!getCurrentPoem()) {
-        if (titleInput) titleInput.value = '';
-        if (editor) editor.value = '';
-      }
+      setInterval(() => {
+        const refreshed = checkAndRefreshHourlyLimit();
+        updateHourglassUI();
+        if (refreshed) {
+          updateEditorMetricsAndRhymes();
+        }
+      }, 30000);
 
       if (titleInput) {
         titleInput.addEventListener('input', () => {
