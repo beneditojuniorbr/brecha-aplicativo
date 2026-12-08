@@ -1,1601 +1,1329 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" class="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Brecha — Oficina Poética em Tempo Real</title>
-
-  <!-- Fontes literárias e de interface -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Lora:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
-
-  <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Lora:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet" />
+
   <script>
     tailwind.config = {
       darkMode: 'class',
       theme: {
         extend: {
           fontFamily: {
-            sans: ['Inter', 'system-ui', 'sans-serif'],
+            sans: ['Inter', 'sans-serif'],
             serif: ['Lora', 'Georgia', 'serif'],
           },
           colors: {
             paper: {
               light: '#FFFFFF',
-              elevatedLight: '#F3F4F6',
-              borderLight: '#E5E7EB',
+              subtle: '#F3F4F6',
               dark: '#141413',
-              elevatedDark: '#1E1E1C',
-              borderDark: '#2E2E2B',
+              darkSubtle: '#1C1C1A',
             },
             ink: {
               light: '#000000',
-              mutedLight: '#4B5563',
-              dark: '#F2EFE9',
-              mutedDark: '#9A968E',
+              muted: '#4B5563',
+              dark: '#F3F4F6',
+              darkMuted: '#9CA3AF',
             },
             accent: {
-              light: '#2563EB',
-              hoverLight: '#1D4ED8',
-              dark: '#3B82F6',
-              hoverDark: '#60A5FA',
+              DEFAULT: '#2563EB',
+              light: '#3B82F6',
+              soft: 'rgba(37, 99, 235, 0.12)',
             }
           }
         }
       }
-    };
+    }
   </script>
 
   <style>
-    html, body {
-      height: 100%;
-      margin: 0;
-      padding: 0;
-      overflow: hidden;
+    * {
+      box-sizing: border-box;
       -webkit-tap-highlight-color: transparent;
     }
 
-    .poem-textarea {
-      resize: none;
-      line-height: 1.85;
-    }
-
-    .silent-meter-gutter {
-      line-height: 1.85;
-      user-select: none;
-    }
-
-    .rhyme-chip {
-      transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease;
-    }
-    .rhyme-chip:active {
-      transform: scale(0.96);
-    }
-
-    .custom-scroll::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
-    }
-    .custom-scroll::-webkit-scrollbar-track {
-      background: transparent;
-    }
-    .custom-scroll::-webkit-scrollbar-thumb {
-      background: rgba(130, 126, 118, 0.25);
+    button {
       border-radius: 9999px;
     }
 
-    .first-visit-empty::placeholder {
-      opacity: 1;
-      transition: opacity 0.2s ease;
-    }
-    .subsequent-visit-empty::placeholder {
-      opacity: 0;
+    body {
+      font-family: 'Inter', sans-serif;
+      transition: background-color 0.25s ease, color 0.25s ease;
     }
 
-    @keyframes splashPulse {
-      0%, 100% {
-        opacity: 0.92;
-        transform: scale(0.99);
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(120, 118, 112, 0.28);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(120, 118, 112, 0.45);
+    }
+
+    @keyframes fadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(6px);
       }
-      50% {
+      to {
         opacity: 1;
-        transform: scale(1.01);
+        transform: translateY(0);
       }
     }
-
-    .splash-brecha-word {
-      animation: splashPulse 1.5s ease-in-out infinite;
+    .animate-rhyme {
+      animation: fadeUp 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
 
-    .splash-fade-out {
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.26s ease;
+    @keyframes splashFadeOut {
+      0% { opacity: 1; transform: scale(1); }
+      100% { opacity: 0; transform: scale(1.02); visibility: hidden; }
+    }
+    .splash-exit {
+      animation: splashFadeOut 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    #poem-editor {
+      caret-color: #2563EB;
+      line-height: 1.85;
+    }
+    .dark #poem-editor {
+      caret-color: #3B82F6;
+    }
+
+    .sidebar-panel {
+      transition: width 0.25s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease, transform 0.25s ease;
     }
   </style>
 </head>
-<body class="bg-paper-light text-ink-light dark:bg-paper-dark dark:text-ink-dark font-sans transition-colors duration-200">
+<body class="bg-paper-light text-ink-light dark:bg-paper-dark dark:text-ink-dark h-screen w-screen overflow-hidden flex flex-col select-none">
 
-  <!-- Tela de abertura -->
-  <div id="splashScreen" class="fixed inset-0 z-[100] flex items-center justify-center bg-black text-white select-none">
-    <span class="splash-brecha-word font-serif text-4xl sm:text-5xl font-semibold tracking-tight">Brecha</span>
+  <!-- TELA DE ABERTURA (SPLASH SCREEN) -->
+  <div id="splash-screen" class="fixed inset-0 z-50 bg-paper-light dark:bg-paper-dark flex flex-col items-center justify-center px-6">
+    <div class="max-w-md text-center space-y-4">
+      <h1 class="font-serif text-4xl sm:text-5xl font-medium tracking-tight text-ink-light dark:text-ink-dark">
+        Brecha
+      </h1>
+    </div>
   </div>
 
-  <div id="app" class="h-screen w-screen flex overflow-hidden">
+  <!-- MODAL DE NOTIFICAÇÃO / CONFIRMAÇÃO -->
+  <div id="toast-container" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col items-center gap-2"></div>
 
-    <!-- =========================================================
-         COLUNA PRINCIPAL (CABEÇALHO + CORPO)
-    ========================================================== -->
-    <div class="flex-1 min-w-0 flex flex-col overflow-hidden">
+  <div id="custom-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/40 backdrop-blur-sm p-4">
+    <div class="bg-paper-light dark:bg-paper-darkSubtle border border-gray-200 dark:border-zinc-800 rounded-2xl max-w-sm w-full p-5 shadow-xl space-y-4">
+      <h3 id="modal-title" class="font-serif text-lg font-medium text-ink-light dark:text-ink-dark">Confirmar ação</h3>
+      <p id="modal-body" class="text-sm text-ink-muted dark:text-ink-darkMuted leading-relaxed">Tem certeza?</p>
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button id="modal-cancel" class="px-4 py-2 rounded-xl text-xs font-medium text-ink-muted dark:text-ink-darkMuted hover:bg-gray-100 dark:hover:bg-zinc-800 transition cursor-pointer">
+          Cancelar
+        </button>
+        <button id="modal-confirm" class="px-4 py-2 rounded-xl text-xs font-medium bg-accent text-white hover:opacity-90 transition cursor-pointer">
+          Confirmar
+        </button>
+      </div>
+    </div>
+  </div>
 
-      <!-- CABEÇALHO SUPERIOR -->
-      <header class="h-14 shrink-0 border-0 shadow-none bg-paper-light dark:bg-paper-dark px-4 flex items-center justify-between gap-2 z-30">
-        <div class="flex items-center gap-3 min-w-0">
-          <button id="brechaSidebarBtn" type="button" aria-expanded="false" aria-controls="leftPoemsSidebar" class="font-serif text-lg sm:text-xl font-semibold tracking-tight text-ink-light dark:text-ink-dark hover:opacity-80 transition cursor-pointer shrink-0">
-            Brecha
+  <!-- MODAL DE LIMITE DE CADERNO (QUANDO PREENCHE TODAS AS FOLHAS NO PLANO GRATUITO) -->
+  <div id="limit-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/40 backdrop-blur-sm p-4">
+    <div class="bg-paper-light dark:bg-paper-darkSubtle border border-gray-200 dark:border-zinc-800 rounded-2xl max-w-sm w-full p-6 shadow-xl space-y-4 text-center">
+      <div class="w-10 h-10 rounded-full bg-accent-soft text-accent dark:text-accent-light mx-auto flex items-center justify-center">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+        </svg>
+      </div>
+      <div class="space-y-1.5">
+        <h3 class="font-serif text-lg font-medium text-ink-light dark:text-ink-dark">Caderno cheio (6/6 folhas)</h3>
+        <p class="text-xs sm:text-sm text-ink-muted dark:text-ink-darkMuted leading-relaxed">
+          Você atingiu o limite de 6 folhas do plano gratuito. Exclua uma folha antiga no Caderno ou conheça o <strong>Brecha Pro</strong> para folhas ilimitadas.
+        </p>
+      </div>
+      <div class="flex items-center justify-center gap-2 pt-2">
+        <button onclick="closeLimitModal()" class="px-4 py-2 rounded-xl text-xs font-medium text-ink-muted dark:text-ink-darkMuted hover:bg-gray-100 dark:hover:bg-zinc-800 transition cursor-pointer">
+          Voltar ao caderno
+        </button>
+        <button onclick="closeLimitModal(); openPlansView();" class="px-4 py-2 rounded-xl text-xs font-medium bg-accent text-white hover:opacity-90 transition cursor-pointer">
+          Conhecer Pro
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DE DETALHES / SINÔNIMOS PRO -->
+  <div id="word-detail-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/45 backdrop-blur-sm p-4">
+    <div class="bg-paper-light dark:bg-paper-darkSubtle border border-gray-200 dark:border-zinc-800 rounded-2xl max-w-md w-full p-5 shadow-xl space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 id="detail-word" class="font-serif text-2xl font-medium text-ink-light dark:text-ink-dark">palavra</h3>
+          <p id="detail-syllables" class="text-xs text-ink-muted dark:text-ink-darkMuted">0 sílabas poéticas</p>
+        </div>
+        <span class="px-2.5 py-1 rounded-full text-[10px] font-medium bg-accent-soft text-accent dark:text-accent-light">
+          Sinônimos Poéticos
+        </span>
+      </div>
+
+      <div id="detail-synonyms-list" class="flex flex-wrap gap-2 pt-1"></div>
+
+      <div class="flex items-center justify-end gap-2 pt-3 border-t border-gray-200 dark:border-zinc-800">
+        <button onclick="closeWordDetailModal()" class="px-3.5 py-2 rounded-xl text-xs font-medium text-ink-muted dark:text-ink-darkMuted hover:bg-gray-100 dark:hover:bg-zinc-800 transition cursor-pointer">
+          Fechar
+        </button>
+        <button id="detail-insert-btn" class="px-4 py-2 rounded-xl text-xs font-medium bg-accent text-white hover:opacity-90 transition cursor-pointer">
+          Inserir palavra no verso
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- LAYOUT PRINCIPAL -->
+  <div class="flex-1 flex h-full w-full overflow-hidden relative">
+
+    <!-- 1. BARRA LATERAL ESQUERDA (INICIA FECHADA) -->
+    <aside id="left-sidebar" class="sidebar-panel hidden w-0 opacity-0 bg-paper-subtle dark:bg-paper-darkSubtle border-r border-gray-200 dark:border-zinc-800 flex-col justify-between overflow-hidden shrink-0 z-30">
+      <div class="p-4 flex flex-col h-full w-64">
+        <div class="flex items-center justify-between pb-3 border-b border-gray-200 dark:border-zinc-800">
+          <div class="flex items-center gap-2">
+            <span class="font-serif text-lg font-medium text-ink-light dark:text-ink-dark">Caderno</span>
+            <span id="poem-count-badge" class="text-[11px] px-2 py-0.5 rounded-full bg-gray-200/80 dark:bg-zinc-800 text-ink-muted dark:text-ink-darkMuted">0/6</span>
+          </div>
+          <button onclick="toggleLeftSidebar()" class="p-1.5 rounded-lg text-ink-muted hover:text-ink-light dark:hover:text-ink-dark transition cursor-pointer" title="Recolher caderno">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+            </svg>
           </button>
-          <span id="saveStatus" class="text-[11px] text-ink-mutedLight dark:text-ink-mutedDark truncate">Pronto</span>
+        </div>
+
+        <button onclick="createNewPoem()" class="mt-3 w-full flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-accent text-white text-xs font-medium hover:opacity-95 transition shadow-xs cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+          </svg>
+          Nova folha em branco
+        </button>
+
+        <!-- ÍCONES DE AÇÃO DA FOLHA (MOVIDOS PARA A ESQUERDA) -->
+        <div class="mt-2.5 flex items-center justify-between gap-1 px-1">
+          <button onclick="copyCurrentPoem()" class="flex-1 h-8 rounded-full flex items-center justify-center text-ink-muted dark:text-ink-darkMuted hover:bg-paper-subtle dark:hover:bg-paper-darkSubtle hover:text-ink-light dark:hover:text-ink-dark transition cursor-pointer" title="Copiar poema">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+            </svg>
+          </button>
+
+          <button onclick="downloadCurrentPoem()" class="flex-1 h-8 rounded-full flex items-center justify-center text-ink-muted dark:text-ink-darkMuted hover:bg-paper-subtle dark:hover:bg-paper-darkSubtle hover:text-ink-light dark:hover:text-ink-dark transition cursor-pointer" title="Baixar (.txt)">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3" />
+            </svg>
+          </button>
+
+          <button onclick="toggleTheme()" class="flex-1 h-8 rounded-full flex items-center justify-center text-ink-muted dark:text-ink-darkMuted hover:bg-paper-subtle dark:hover:bg-paper-darkSubtle hover:text-ink-light dark:hover:text-ink-dark transition cursor-pointer" title="Alternar tema claro/escuro">
+            <svg id="theme-icon-moon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" />
+            </svg>
+            <svg id="theme-icon-sun" class="w-4 h-4 hidden" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="5" />
+              <path stroke-linecap="round" d="M12 1v2m0 18v2M4.22 4.22l1.42 1.42m12.72 12.72l1.42 1.42M1 12h2m18 0h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" />
+            </svg>
+          </button>
+        </div>
+
+        <div id="poems-list" class="mt-4 flex-1 overflow-y-auto space-y-1.5 pr-1"></div>
+
+        <div class="pt-3 border-t border-gray-200 dark:border-zinc-800 flex items-center justify-between text-[11px] text-ink-muted dark:text-ink-darkMuted">
+          <span id="sidebar-plan-label">Plano Gratuito</span>
+          <button onclick="openPlansView()" class="text-accent dark:text-accent-light font-medium hover:underline cursor-pointer">
+            Ver planos
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- 2. ÁREA CENTRAL DE TRABALHO -->
+    <main class="flex-1 flex flex-col h-full min-w-0 relative">
+
+      <!-- CABEÇALHO MINIMALISTA SUPERIOR (MESMA COR DO PAINEL INFERIOR DE RIMAS) -->
+      <header class="h-14 px-4 sm:px-8 flex items-center justify-between bg-paper-subtle dark:bg-paper-darkSubtle border-b border-gray-200 dark:border-zinc-800/80 shrink-0">
+        <div class="flex items-center gap-3">
+          <button onclick="toggleLeftSidebar()" class="group flex items-center gap-2 py-1.5 px-2.5 -ml-2.5 rounded-xl hover:bg-paper-light/70 dark:hover:bg-paper-dark/70 transition cursor-pointer" title="Abrir ou fechar Caderno">
+            <svg class="w-4 h-4 text-ink-muted dark:text-ink-darkMuted group-hover:text-accent transition" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h10M4 18h14" />
+            </svg>
+            <span class="font-serif text-lg font-medium tracking-tight text-ink-light dark:text-ink-dark">Brecha</span>
+          </button>
+
+          <span id="plan-pill" class="hidden sm:inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-paper-light dark:bg-paper-dark text-ink-muted dark:text-ink-darkMuted border border-gray-200 dark:border-zinc-800">
+            Grátis
+        <div class="flex items-center gap-3 pr-24 sm:pr-28 text-xs text-ink-muted dark:text-ink-darkMuted">
+          <span id="save-status" class="hidden sm:inline opacity-75">Salvo automaticamente</span>
         </div>
       </header>
 
-      <!-- CORPO PRINCIPAL (BARRA LATERAL ESQUERDA + OFICINA) -->
-      <div class="flex-1 min-h-0 flex relative overflow-hidden">
+      <!-- BOTÃO DE TEMA DESLOCADO PARA A ESQUERDA + BOTÃO ATUALIZAR EM CÁPSULA NO CANTO SUPERIOR DIREITO -->
+      <div class="fixed top-2 right-3 z-20 flex items-center gap-2">
+        <button onclick="toggleTheme()" class="p-2 rounded-full bg-paper-light/90 dark:bg-paper-dark/90 border border-gray-200 dark:border-zinc-800 text-ink-muted dark:text-ink-darkMuted hover:text-ink-light dark:hover:text-ink-dark shadow-xs transition cursor-pointer" title="Alternar tema claro/escuro">
+          <svg class="theme-icon-moon w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" />
+          </svg>
+          <svg class="theme-icon-sun w-4 h-4 hidden" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="5" />
+            <path stroke-linecap="round" d="M12 1v2m0 18v2M4.22 4.22l1.42 1.42m12.72 12.72l1.42 1.42M1 12h2m18 0h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" />
+          </svg>
+        </button>
 
-        <!-- Backdrop mobile para barra lateral esquerda -->
-        <div id="leftSidebarBackdrop" class="fixed inset-0 top-14 bg-black/40 z-20 hidden md:hidden"></div>
+        <button onclick="openPlansView()" class="px-4 py-1.5 rounded-full bg-accent text-white text-xs font-medium hover:opacity-90 shadow-xs transition cursor-pointer" title="Ver planos e atualizar">
+          Atualizar
+        </button>
+      </div>
 
-        <!-- Barra lateral esquerda com textos já escritos (inicia fechada) -->
-        <aside id="leftPoemsSidebar" class="w-0 opacity-0 pointer-events-none shrink-0 border-r border-paper-borderLight dark:border-paper-borderDark bg-paper-elevatedLight dark:bg-paper-elevatedDark transition-all duration-200 flex flex-col z-20 fixed md:static top-14 bottom-0 left-0 overflow-hidden">
-          <div id="leftPoemsList" class="flex-1 overflow-y-auto custom-scroll p-3 space-y-2">
-            <!-- Poemas listados dinamicamente -->
-          </div>
-        </aside>
+      <!-- VISUALIZAÇÃO DO EDITOR POÉTICO -->
+      <div id="editor-view" class="flex-1 flex flex-col overflow-hidden">
 
-        <!-- Área da folha + rimas -->
-        <main class="flex-1 min-w-0 flex flex-col overflow-hidden border-0">
-
-          <!-- Metade superior: Folha de escrita -->
-          <section class="flex-1 min-h-[45%] flex flex-col border-0 shadow-none bg-paper-light dark:bg-paper-dark px-4 sm:px-8 pt-4 pb-3 overflow-hidden">
-            <div class="w-full max-w-3xl mx-auto flex-1 min-h-0 flex flex-col">
+        <!-- FOLHA SUPERIOR DE ESCRITA -->
+        <section class="flex-1 flex flex-col min-h-0 px-4 sm:px-10 pt-5 pb-3 overflow-hidden">
+          <div class="max-w-3xl w-full mx-auto flex-1 flex flex-col min-h-0">
+            <div class="flex items-center justify-between mb-2">
               <input
-                id="poemTitle"
+                id="poem-title-input"
                 type="text"
                 placeholder="Título do poema (opcional)..."
-                class="w-full bg-transparent border-0 outline-none shadow-none font-serif text-xl sm:text-2xl font-semibold text-ink-light dark:text-ink-dark placeholder:text-ink-mutedLight/55 dark:placeholder:text-ink-mutedDark/55 mb-2 shrink-0 first-visit-empty"
+                class="w-full bg-transparent font-serif text-base sm:text-lg font-medium text-ink-light dark:text-ink-dark placeholder:text-gray-400 dark:placeholder:text-zinc-600 focus:outline-none select-text"
               />
-
-              <div class="flex-1 min-h-0 flex gap-2 overflow-hidden">
-                <textarea
-                  id="poemEditor"
-                  placeholder="Escreva seus versos aqui..."
-                  class="poem-textarea flex-1 h-full bg-transparent border-none outline-none font-serif text-base sm:text-lg text-ink-light dark:text-ink-dark placeholder:text-ink-mutedLight/55 dark:placeholder:text-ink-mutedDark/55 overflow-y-auto custom-scroll first-visit-empty"
-                ></textarea>
-                <div
-                  id="silentMeterGutter"
-                  aria-hidden="true"
-                  class="silent-meter-gutter w-6 shrink-0 text-right text-[11px] font-sans overflow-hidden pt-0.5"
-                ></div>
+              <div class="flex items-center gap-3 shrink-0 ml-4 text-[11px] text-ink-muted dark:text-ink-darkMuted">
+                <span id="verse-count">0 versos</span>
+                <span>•</span>
+                <span id="word-count">0 palavras</span>
               </div>
             </div>
-          </section>
 
-          <!-- Metade inferior: Rimas e sinônimos em cinza neutro -->
-          <section class="h-[46%] sm:h-[44%] shrink-0 bg-paper-elevatedLight dark:bg-paper-elevatedDark px-4 sm:px-8 py-3.5 flex flex-col overflow-hidden">
-            <div class="w-full max-w-3xl mx-auto flex-1 min-h-0 flex flex-col gap-3 overflow-y-auto custom-scroll">
+            <!-- CONTAINER DO TEXTAREA + MÉTRICA SILENCIOSA -->
+            <div class="relative flex-1 flex min-h-0">
+              <textarea
+                id="poem-editor"
+                placeholder="Comece a escrever seu verso aqui...&#10;A última palavra que você digitar abrirá caminhos de rima logo abaixo."
+                class="w-full h-full resize-none bg-transparent font-serif text-lg sm:text-xl text-ink-light dark:text-ink-dark placeholder:text-gray-400 dark:placeholder:text-zinc-600 focus:outline-none pr-12 select-text"
+                spellcheck="false"
+              ></textarea>
 
-              <div class="flex flex-wrap items-center justify-between gap-2 shrink-0">
-                <div class="flex items-center gap-2 min-w-0">
-                  <span class="text-xs text-ink-mutedLight dark:text-ink-mutedDark">Rimas para:</span>
-                  <span id="targetWordDisplay" class="font-serif text-sm font-semibold text-accent-light dark:text-ink-dark">—</span>
+              <!-- Régua lateral discreta de sílabas poéticas -->
+              <div id="meter-gutter" class="w-10 shrink-0 pt-1 text-right font-sans text-[11px] text-ink-muted/70 dark:text-ink-darkMuted/60 overflow-hidden pointer-events-none select-none space-y-[15px]"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- PAINEL INFERIOR DE RIMAS EM TEMPO REAL (PREENCHE TODA A HORIZONTAL E SOBREPÕE A BARRA DIREITA) -->
+        <section class="relative z-30 h-[42%] min-h-[210px] max-h-[340px] w-full px-4 sm:px-8 py-4 bg-paper-subtle dark:bg-paper-darkSubtle flex flex-col overflow-hidden shrink-0">
+          <div class="w-full flex-1 flex flex-col min-h-0">
+
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-medium text-ink-muted dark:text-ink-darkMuted">Rimas para:</span>
+                <span id="active-word-display" class="font-serif italic text-base font-medium text-accent dark:text-accent-light">
+                  aguardando palavra...
+                </span>
+                <span id="active-word-syllables" class="text-[11px] px-2 py-0.5 rounded-full bg-paper-light dark:bg-paper-dark border border-gray-200 dark:border-zinc-800 text-ink-muted dark:text-ink-darkMuted hidden">
+                  0 sílabas
+                </span>
+              </div>
+            </div>
+
+            <!-- GRADE DE SUGESTÕES DE RIMAS -->
+            <div id="rhymes-container" class="flex-1 overflow-y-auto pr-1 space-y-4">
+              <div id="empty-rhymes-state" class="h-full flex flex-col items-center justify-center text-center py-4">
+                <p class="text-xs sm:text-sm text-ink-muted dark:text-ink-darkMuted max-w-md">
+                  Escreva uma palavra acima ou toque em uma palavra de partida para ver rimas ricas e toantes instantaneamente:
+                </p>
+                <div class="flex flex-wrap items-center justify-center gap-2 mt-3">
+                  <button onclick="tryStarterWord('saudade')" class="px-4 py-1.5 rounded-full text-xs font-serif bg-paper-light dark:bg-paper-dark border border-gray-200 dark:border-zinc-800 hover:border-accent transition cursor-pointer">saudade</button>
+                  <button onclick="tryStarterWord('mar')" class="px-4 py-1.5 rounded-full text-xs font-serif bg-paper-light dark:bg-paper-dark border border-gray-200 dark:border-zinc-800 hover:border-accent transition cursor-pointer">mar</button>
+                  <button onclick="tryStarterWord('noite')" class="px-4 py-1.5 rounded-full text-xs font-serif bg-paper-light dark:bg-paper-dark border border-gray-200 dark:border-zinc-800 hover:border-accent transition cursor-pointer">noite</button>
+                  <button onclick="tryStarterWord('silêncio')" class="px-4 py-1.5 rounded-full text-xs font-serif bg-paper-light dark:bg-paper-dark border border-gray-200 dark:border-zinc-800 hover:border-accent transition cursor-pointer">silêncio</button>
+                  <button onclick="tryStarterWord('amor')" class="px-4 py-1.5 rounded-full text-xs font-serif bg-paper-light dark:bg-paper-dark border border-gray-200 dark:border-zinc-800 hover:border-accent transition cursor-pointer">amor</button>
                 </div>
               </div>
 
-              <div id="emptyRhymeState" class="text-xs text-ink-mutedLight dark:text-ink-mutedDark font-serif italic py-1">
-                Digite uma palavra nos versos acima para ver sugestões de rima.
-              </div>
+              <!-- PRIMEIRO BLOCO: RIMAS DIRETAS DA PALAVRA DIGITADA -->
+              <div id="rhymes-grid" class="hidden grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2"></div>
 
-              <div id="rhymeChipsContainer" class="flex flex-wrap gap-2"></div>
-
-              <p id="rhymeDisclaimer" class="hidden text-[11px] text-ink-mutedLight/75 dark:text-ink-mutedDark/75 font-serif italic">
-                O Brecha pode cometer erros nas sugestões de rima.
-              </p>
-
-              <div id="synonymsSection" class="hidden pt-2 border-t border-paper-borderLight dark:border-paper-borderDark space-y-2">
-                <div class="flex items-center justify-between gap-2">
-                  <span class="text-[11px] font-medium text-ink-mutedLight dark:text-ink-mutedDark">Sinônimos poéticos</span>
-                  <span id="synonymHint" class="text-[11px] text-ink-mutedLight dark:text-ink-mutedDark"></span>
+              <!-- SEGUNDO BLOCO: OUTRAS SUGESTÕES (TOANTES, SINÔNIMOS E CAMPO POÉTICO) -->
+              <div id="secondary-suggestions-section" class="hidden pt-2 border-t border-gray-200/80 dark:border-zinc-800/80 space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="text-[11px] font-medium text-ink-muted dark:text-ink-darkMuted">
+                    Outras sugestões (toantes, sinônimos e campos próximos)
+                  </span>
                 </div>
-                <div id="synonymsChipsContainer" class="flex flex-wrap gap-2"></div>
+                <div id="secondary-suggestions-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2"></div>
               </div>
 
+              <!-- BANNER SUTIL DE UPGRADE -->
+              <div id="free-limit-banner" class="hidden mt-3 p-3 rounded-xl bg-paper-light dark:bg-paper-dark border border-gray-200 dark:border-zinc-800 flex items-center justify-between gap-3">
+                <div class="text-xs text-ink-muted dark:text-ink-darkMuted">
+                  <span class="font-medium text-ink-light dark:text-ink-dark">Modo Gratuito:</span> exibindo as 9 primeiras sugestões. Desbloqueie dezenas de rimas raras e sinônimos no <span class="text-accent dark:text-accent-light font-medium">Brecha Pro</span>.
+                </div>
+                <button onclick="openPlansView()" class="shrink-0 px-3 py-1.5 rounded-lg bg-accent text-white text-xs font-medium hover:opacity-90 transition cursor-pointer">
+                  Desbloquear
+                </button>
+              </div>
             </div>
-          </section>
-
-        </main>
+          </div>
+        </section>
       </div>
-    </div>
-
-    <!-- Barra lateral direita fixa encostada no topo e na borda direita da tela -->
-    <aside aria-label="Ações principais" class="w-11 shrink-0 bg-paper-light dark:bg-paper-dark pt-2 pb-3 pr-1 pl-0.5 flex flex-col justify-start items-end gap-2 z-30 overflow-y-auto custom-scroll">
-      <!-- Criar novo poema -->
-      <button id="newPoemBtn" type="button" title="Criar novo poema" aria-label="Criar novo poema" class="w-9 h-9 rounded-full flex items-center justify-center text-ink-light dark:text-ink-dark hover:bg-paper-elevatedLight dark:hover:bg-paper-elevatedDark transition cursor-pointer shrink-0">
-        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <line x1="12" y1="5" x2="12" y2="19"></line>
-          <line x1="5" y1="12" x2="19" y2="12"></line>
-        </svg>
-      </button>
-
-      <!-- Caderno de poemas -->
-      <button id="openNotebookBtn" type="button" title="Caderno de poemas" aria-label="Caderno de poemas" class="relative w-9 h-9 rounded-full flex items-center justify-center text-ink-light dark:text-ink-dark hover:bg-paper-elevatedLight dark:hover:bg-paper-elevatedDark transition cursor-pointer shrink-0">
-        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
-          <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
-        </svg>
-        <span id="notebookCountBadge" class="absolute -top-0.5 -right-0.5 text-[9px] min-w-[16px] h-4 px-1 rounded-full bg-paper-elevatedLight dark:bg-paper-elevatedDark border border-paper-borderLight dark:border-paper-borderDark flex items-center justify-center font-medium">0</span>
-      </button>
-
-      <!-- Baixar .txt -->
-      <button id="downloadTxtBtn" type="button" title="Baixar .txt" aria-label="Baixar .txt" class="w-9 h-9 rounded-full flex items-center justify-center text-ink-light dark:text-ink-dark hover:bg-paper-elevatedLight dark:hover:bg-paper-elevatedDark transition cursor-pointer shrink-0">
-        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-          <polyline points="7 10 12 15 17 10"></polyline>
-          <line x1="12" y1="15" x2="12" y2="3"></line>
-        </svg>
-      </button>
-
-      <!-- Tema claro / escuro -->
-      <button id="themeToggleBtn" type="button" title="Alternar tema" aria-label="Alternar tema" class="w-9 h-9 rounded-full flex items-center justify-center text-ink-light dark:text-ink-dark hover:bg-paper-elevatedLight dark:hover:bg-paper-elevatedDark transition cursor-pointer shrink-0">
-        <!-- Sol limpo (visível no tema escuro) -->
-        <svg class="w-4 h-4 hidden dark:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-          <circle cx="12" cy="12" r="4.5"></circle>
-          <line x1="12" y1="2.5" x2="12" y2="5.5"></line>
-          <line x1="12" y1="18.5" x2="12" y2="21.5"></line>
-          <line x1="2.5" y1="12" x2="5.5" y2="12"></line>
-          <line x1="18.5" y1="12" x2="21.5" y2="12"></line>
-          <line x1="5.28" y1="5.28" x2="7.4" y2="7.4"></line>
-          <line x1="16.6" y1="16.6" x2="18.72" y2="18.72"></line>
-          <line x1="18.72" y1="5.28" x2="16.6" y2="7.4"></line>
-          <line x1="7.4" y1="16.6" x2="5.28" y2="18.72"></line>
-        </svg>
-        <!-- Lua (visível no tema claro) -->
-        <svg class="w-4 h-4 block dark:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
-        </svg>
-      </button>
-
-      <!-- Fazer upgrade -->
-      <button id="planBadgeBtn" type="button" title="Fazer upgrade" aria-label="Fazer upgrade" class="w-9 h-9 rounded-full flex items-center justify-center bg-accent-light hover:bg-accent-hoverLight dark:bg-accent-dark dark:hover:bg-accent-hoverDark text-white transition cursor-pointer shrink-0">
-        <span class="text-[10px] font-semibold tracking-tight leading-none">Pro</span>
-      </button>
-    </aside>
+    </main>
   </div>
 
-  <!-- =========================================================
-       JANELA DO CADERNO DE POEMAS SALVOS
-  ========================================================== -->
-  <div id="notebookDrawer" class="fixed inset-0 z-40 hidden items-center justify-center p-4">
-    <div id="notebookBackdrop" class="fixed inset-0 bg-black/55 backdrop-blur-[2px]"></div>
-    <div role="dialog" aria-modal="true" aria-labelledby="notebookModalTitle" class="relative z-50 w-full max-w-xl max-h-[85vh] rounded-2xl bg-paper-light dark:bg-paper-elevatedDark border border-paper-borderLight dark:border-paper-borderDark shadow-2xl flex flex-col overflow-hidden">
-      <div class="px-5 py-4 border-b border-paper-borderLight dark:border-paper-borderDark flex items-center justify-between gap-3 shrink-0">
-        <div>
-          <h2 id="notebookModalTitle" class="font-serif text-lg font-semibold text-ink-light dark:text-ink-dark">Caderno de Poemas</h2>
-          <p id="notebookLimitText" class="text-xs text-ink-mutedLight dark:text-ink-mutedDark">0 de 6 poemas salvos no plano Gratuito</p>
+  <!-- VISUALIZAÇÃO DE PLANOS (ABA EM TELA CHEIA) -->
+  <div id="plans-view" class="hidden fixed inset-0 z-40 bg-paper-light dark:bg-paper-dark overflow-y-auto px-4 sm:px-10 py-8">
+    <div class="max-w-4xl mx-auto space-y-8 pb-10">
+      <div class="flex items-center justify-between">
+        <button onclick="closePlansView()" class="inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-medium bg-paper-subtle dark:bg-paper-darkSubtle border border-gray-200 dark:border-zinc-800 text-ink-light dark:text-ink-dark hover:border-accent transition cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+          </svg>
+          Voltar à folha
+        </button>
+        <div class="flex items-center gap-3">
+          <span class="text-xs font-medium text-ink-muted dark:text-ink-darkMuted">Brecha</span>
+          <button onclick="closePlansView()" class="w-8 h-8 rounded-full flex items-center justify-center bg-paper-subtle dark:bg-paper-darkSubtle border border-gray-200 dark:border-zinc-800 text-ink-muted dark:text-ink-darkMuted hover:text-ink-light dark:hover:text-ink-dark hover:border-accent transition cursor-pointer" title="Fechar planos e voltar ao Brecha" aria-label="Fechar planos">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
         </div>
-        <button id="closeNotebookBtn" type="button" class="p-2 rounded-full text-ink-mutedLight dark:text-ink-mutedDark hover:text-ink-light dark:hover:text-ink-dark hover:bg-paper-elevatedLight dark:hover:bg-paper-dark transition cursor-pointer" title="Fechar janela">
-          ✕
-        </button>
       </div>
 
-      <div id="savedPoemsList" class="flex-1 overflow-y-auto custom-scroll p-4 space-y-2.5"></div>
+      <div class="text-center space-y-2 max-w-xl mx-auto">
+            <h2 class="font-serif text-2xl sm:text-3xl font-medium text-ink-light dark:text-ink-dark">
+              Atualize para ter mais acesso ao Brecha
+            </h2>
+            <p class="text-xs sm:text-sm text-ink-muted dark:text-ink-darkMuted">
+              Escreva sem limites de caderno, explore o dicionário completo de rimas e encontre sinônimos com a métrica exata para cada verso.
+            </p>
+          </div>
 
-      <div class="px-5 py-3.5 border-t border-paper-borderLight dark:border-paper-borderDark bg-paper-elevatedLight/60 dark:bg-paper-dark/60 flex items-center justify-between gap-2 shrink-0">
-        <button id="drawerNewPoemBtn" type="button" class="px-3.5 py-2 rounded-full text-xs font-medium text-ink-light dark:text-ink-dark border border-paper-borderLight dark:border-paper-borderDark hover:bg-paper-light dark:hover:bg-paper-elevatedDark transition cursor-pointer">
-          + Novo poema
-        </button>
-        <button id="drawerUpgradeBtn" type="button" class="px-3.5 py-2 rounded-full text-xs font-medium bg-accent-light hover:bg-accent-hoverLight dark:bg-accent-dark dark:hover:bg-accent-hoverDark text-white transition cursor-pointer">
-          Fazer upgrade
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Janela de confirmação para remover poema do caderno -->
-  <div id="deletePoemModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4">
-    <div id="deletePoemBackdrop" class="fixed inset-0 bg-black/60 backdrop-blur-[2px]"></div>
-    <div role="dialog" aria-modal="true" aria-labelledby="deletePoemModalTitle" class="relative z-50 w-full max-w-sm rounded-2xl bg-paper-light dark:bg-paper-elevatedDark border border-paper-borderLight dark:border-paper-borderDark shadow-2xl p-5 space-y-4">
-      <div class="space-y-1.5">
-        <h3 id="deletePoemModalTitle" class="font-serif text-base font-semibold text-ink-light dark:text-ink-dark">Remover este poema?</h3>
-        <p id="deletePoemModalDesc" class="text-xs text-ink-mutedLight dark:text-ink-mutedDark leading-relaxed">
-          Tem certeza que deseja remover este poema do seu caderno?
-        </p>
-      </div>
-
-      <div class="flex items-center justify-end gap-2 pt-1">
-        <button id="cancelDeletePoemBtn" type="button" class="px-3.5 py-2 rounded-full text-xs font-medium text-ink-light dark:text-ink-dark border border-paper-borderLight dark:border-paper-borderDark hover:bg-paper-elevatedLight dark:hover:bg-paper-dark transition cursor-pointer">
-          Manter poema
-        </button>
-        <button id="confirmDeletePoemBtn" type="button" class="px-3.5 py-2 rounded-full text-xs font-medium bg-ink-light text-white dark:bg-white dark:text-ink-light hover:opacity-90 transition cursor-pointer">
-          Sim, remover
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- =========================================================
-       TELA DE PLANOS & CHECKOUT MERCADO PAGO
-  ========================================================== -->
-  <div id="pricingModal" class="fixed inset-0 z-50 hidden flex-col bg-paper-light dark:bg-paper-dark">
-    <div id="pricingBackdrop" class="hidden"></div>
-    <div class="relative z-10 w-full h-full bg-paper-light dark:bg-paper-dark overflow-hidden flex flex-col">
-
-      <div class="px-6 pt-5 pb-2 flex items-center justify-end shrink-0">
-        <button id="closePricingBtn" type="button" class="p-2 rounded-full text-ink-mutedLight dark:text-ink-mutedDark hover:text-ink-light dark:hover:text-ink-dark hover:bg-paper-elevatedLight dark:hover:bg-paper-elevatedDark transition cursor-pointer" aria-label="Fechar planos">
-          ✕
-        </button>
-      </div>
-
-      <div class="flex-1 px-6 sm:px-10 pb-10 overflow-y-auto custom-scroll flex flex-col justify-center">
-        <div class="w-full max-w-5xl mx-auto text-center mb-6">
-          <h3 id="pricingModalTitle" class="font-serif text-2xl sm:text-3xl font-semibold mt-1 text-ink-light dark:text-ink-dark">Atualize para ter mais acesso ao Brecha</h3>
-          <p id="pricingModalSubtitle" class="text-xs text-ink-mutedLight dark:text-ink-mutedDark mt-1.5">Cancele quando quiser. Ao assinar, você concorda com os termos do Brecha e das ofertas.</p>
-        </div>
-
-        <div id="limitNoticeBanner" class="hidden w-full max-w-5xl mx-auto mb-5 px-4 py-2.5 rounded-xl bg-accent-light/10 dark:bg-accent-dark/20 border border-accent-light/30 dark:border-accent-dark/40 text-xs text-center text-ink-light dark:text-ink-dark">
-          Você atingiu o limite do plano gratuito. Faça upgrade para continuar salvando poemas e acessar rimas e sinônimos ilimitados.
-        </div>
-
-        <div id="plansGrid" class="w-full max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-5">
-          <!-- Plano Gratuito -->
-          <div data-plan-card="free" class="plan-card rounded-xl border border-paper-borderLight dark:border-paper-borderDark hover:border-accent-light dark:hover:border-accent-dark p-5 flex flex-col justify-between bg-paper-light dark:bg-paper-dark/60 transition">
-            <div>
-              <div class="flex items-center justify-between">
-                <h4 class="font-serif font-semibold text-base text-ink-light dark:text-ink-dark">Gratuito</h4>
-                <span class="text-[11px] px-2.5 py-0.5 rounded-full bg-paper-elevatedLight dark:bg-paper-elevatedDark text-ink-mutedLight dark:text-ink-mutedDark">Atual</span>
+          <!-- CARDS DOS 3 PLANOS -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <!-- Plano Gratuito -->
+            <div class="rounded-2xl p-6 bg-paper-subtle dark:bg-paper-darkSubtle border border-gray-200 dark:border-zinc-800 hover:border-accent dark:hover:border-accent-light transition-colors flex flex-col justify-between space-y-6">
+              <div class="space-y-4">
+                <div>
+                  <h3 class="font-serif text-lg font-medium">Gratuito</h3>
+                  <p class="text-xs text-ink-muted dark:text-ink-darkMuted mt-1">Para escrever seus primeiros versos todos os dias.</p>
+                </div>
+                <div class="flex items-baseline gap-1">
+                  <span class="font-serif text-3xl font-medium">R$ 0</span>
+                  <span class="text-xs text-ink-muted dark:text-ink-darkMuted">/ sempre</span>
+                </div>
+                <ul class="space-y-2.5 text-xs text-ink-muted dark:text-ink-darkMuted pt-2 border-t border-gray-200 dark:border-zinc-800">
+                  <li class="flex items-center gap-2"><span class="text-accent">✓</span> Rimas em tempo real (até 9 por palavra)</li>
+                  <li class="flex items-center gap-2"><span class="text-accent">✓</span> Contagem silenciosa de sílabas</li>
+                  <li class="flex items-center gap-2"><span class="text-accent">✓</span> Até 6 poemas salvos no Caderno</li>
+                  <li class="flex items-center gap-2"><span class="text-accent">✓</span> Exportação em texto (.txt)</li>
+                </ul>
               </div>
-              <div class="mt-3 flex items-baseline gap-1">
-                <span class="text-2xl font-semibold text-ink-light dark:text-ink-dark">R$ 0</span>
-                <span class="text-xs text-ink-mutedLight dark:text-ink-mutedDark">/para sempre</span>
-              </div>
-              <ul class="mt-4 space-y-2 text-xs text-ink-mutedLight dark:text-ink-mutedDark">
-                <li>• Até 9 sugestões de rima por palavra</li>
-                <li>• Até 6 poemas no caderno</li>
-                <li>• Métrica silenciosa & exportação .txt</li>
-              </ul>
+              <button id="btn-plan-free" onclick="selectPlan('free')" class="w-full py-2.5 px-5 rounded-full text-xs font-medium bg-accent text-white hover:opacity-95 transition cursor-pointer">
+                Plano atual
+              </button>
             </div>
-            <button id="selectFreeBtn" type="button" class="mt-6 w-full py-2 rounded-full text-xs font-medium text-ink-light dark:text-ink-dark border border-paper-borderLight dark:border-paper-borderDark hover:bg-paper-elevatedLight dark:hover:bg-paper-elevatedDark transition cursor-pointer">
-              Usar plano Gratuito
-            </button>
-          </div>
 
-          <!-- Plano Mensal -->
-          <div data-plan-card="monthly" class="plan-card rounded-xl border border-paper-borderLight dark:border-paper-borderDark hover:border-accent-light dark:hover:border-accent-dark p-5 flex flex-col justify-between bg-paper-light dark:bg-paper-dark/60 transition">
-            <div>
-              <div class="flex items-center justify-between">
-                <h4 class="font-serif font-semibold text-base text-ink-light dark:text-ink-dark">Mensal</h4>
+            <!-- Plano Mensal -->
+            <div class="rounded-2xl p-6 bg-paper-subtle dark:bg-paper-darkSubtle border border-gray-200 dark:border-zinc-800 hover:border-accent dark:hover:border-accent-light transition-colors flex flex-col justify-between space-y-6 relative">
+              <div class="space-y-4">
+                <div>
+                  <h3 class="font-serif text-lg font-medium">Pro Mensal</h3>
+                  <p class="text-xs text-ink-muted dark:text-ink-darkMuted mt-1">Liberdade total para poetas e compositores.</p>
+                </div>
+                <div class="flex items-baseline gap-1">
+                  <span class="font-serif text-3xl font-medium">R$ 12,90</span>
+                  <span class="text-xs text-ink-muted dark:text-ink-darkMuted">/ mês</span>
+                </div>
+                <ul class="space-y-2.5 text-xs text-ink-muted dark:text-ink-darkMuted pt-2 border-t border-gray-200 dark:border-zinc-800">
+                  <li class="flex items-center gap-2"><span class="text-accent">✓</span> <strong>Rimas ilimitadas</strong> (consoantes e toantes)</li>
+                  <li class="flex items-center gap-2"><span class="text-accent">✓</span> <strong>Sinônimos poéticos</strong> ao tocar na rima</li>
+                  <li class="flex items-center gap-2"><span class="text-accent">✓</span> <strong>Caderno ilimitado</strong> de poemas</li>
+                  <li class="flex items-center gap-2"><span class="text-accent">✓</span> Exportação completa do caderno</li>
+                </ul>
               </div>
-              <div class="mt-3 flex items-baseline gap-1">
-                <span class="text-2xl font-semibold text-ink-light dark:text-ink-dark">R$ 12,90</span>
-                <span class="text-xs text-ink-mutedLight dark:text-ink-mutedDark">/mês</span>
-              </div>
-              <ul class="mt-4 space-y-2 text-xs text-ink-mutedLight dark:text-ink-mutedDark">
-                <li>• Poemas ilimitados no caderno</li>
-                <li>• Todas as rimas ricas e toantes</li>
-                <li>• Sinônimos poéticos ilimitados</li>
-              </ul>
+              <button id="btn-plan-monthly" onclick="openPixCheckout('monthly')" class="w-full py-2.5 px-5 rounded-full text-xs font-medium bg-accent text-white hover:opacity-95 transition cursor-pointer">
+                Assinar Mensal
+              </button>
             </div>
-            <button id="chooseMonthlyBtn" type="button" class="mt-6 w-full py-2 rounded-full text-xs font-medium bg-accent-light hover:bg-accent-hoverLight dark:bg-accent-dark dark:hover:bg-accent-hoverDark text-white transition cursor-pointer">
-              Assinar Mensal
-            </button>
-          </div>
 
-          <!-- Plano Anual -->
-          <div data-plan-card="annual" class="plan-card rounded-xl border border-paper-borderLight dark:border-paper-borderDark hover:border-accent-light dark:hover:border-accent-dark p-5 flex flex-col justify-between bg-paper-light dark:bg-paper-dark/60 transition">
-            <div>
-              <div class="flex items-center justify-between">
-                <h4 class="font-serif font-semibold text-base text-ink-light dark:text-ink-dark">Anual</h4>
-                <span class="text-[11px] px-2.5 py-0.5 rounded-full bg-accent-light/15 dark:bg-accent-dark/30 text-accent-light dark:text-ink-dark font-semibold">Economize 30%</span>
+            <!-- Plano Anual -->
+            <div class="rounded-2xl p-6 bg-paper-subtle dark:bg-paper-darkSubtle border border-gray-200 dark:border-zinc-800 hover:border-accent dark:hover:border-accent-light transition-colors flex flex-col justify-between space-y-6 relative">
+              <span class="absolute -top-3 right-5 px-2.5 py-0.5 rounded-full text-[10px] font-medium bg-accent text-white">
+                Economize 30%
+              </span>
+              <div class="space-y-4">
+                <div>
+                  <h3 class="font-serif text-lg font-medium">Pro Anual</h3>
+                  <p class="text-xs text-ink-muted dark:text-ink-darkMuted mt-1">Um ano inteiro de oficina poética sem pausas.</p>
+                </div>
+                <div class="flex items-baseline gap-1">
+                  <span class="font-serif text-3xl font-medium">R$ 108</span>
+                  <span class="text-xs text-ink-muted dark:text-ink-darkMuted">/ ano (R$ 9/mês)</span>
+                </div>
+                <ul class="space-y-2.5 text-xs text-ink-muted dark:text-ink-darkMuted pt-2 border-t border-gray-200 dark:border-zinc-800">
+                  <li class="flex items-center gap-2"><span class="text-accent">✓</span> Todos os recursos do <strong>Pro Mensal</strong></li>
+                  <li class="flex items-center gap-2"><span class="text-accent">✓</span> Rimas e sinônimos ilimitados</li>
+                  <li class="flex items-center gap-2"><span class="text-accent">✓</span> Poemas ilimitados no Caderno</li>
+                  <li class="flex items-center gap-2"><span class="text-accent">✓</span> Acesso antecipado a novos recursos</li>
+                </ul>
               </div>
-              <div class="mt-3 flex items-baseline gap-1">
-                <span class="text-2xl font-semibold text-ink-light dark:text-ink-dark">R$ 108</span>
-                <span class="text-xs text-ink-mutedLight dark:text-ink-mutedDark">/ano</span>
+              <button id="btn-plan-yearly" onclick="openPixCheckout('yearly')" class="w-full py-2.5 px-5 rounded-full text-xs font-medium bg-accent text-white hover:opacity-95 transition cursor-pointer">
+                Assinar Anual
+              </button>
+            </div>
+          </div>
+
+          <!-- ÁREA DE CHECKOUT PIX -->
+          <div id="pix-checkout-box" class="hidden rounded-2xl p-6 bg-paper-subtle dark:bg-paper-darkSubtle border border-gray-200 dark:border-zinc-800 space-y-4">
+            <div class="flex items-start justify-between gap-4">
+              <div>
+                <h4 id="checkout-plan-title" class="font-serif text-lg font-medium">Pagamento via Pix — Plano Pro Mensal (R$ 12,90)</h4>
+                <p class="text-xs text-ink-muted dark:text-ink-darkMuted mt-1">
+                  Copie a chave Pix abaixo para concluir sua assinatura. Assim que o pagamento for confirmado pelo redirecionamento, o acesso Pro é ativado automaticamente.
+                </p>
               </div>
-              <p class="text-[11px] text-accent-light dark:text-ink-dark font-medium mt-0.5">Equivalente a R$ 9,00/mês</p>
-              <ul class="mt-3 space-y-2 text-xs text-ink-mutedLight dark:text-ink-mutedDark">
-                <li>• Tudo do plano Mensal</li>
-                <li>• 30% de economia no ano</li>
-                <li>• Apoio direto ao desenvolvimento do Brecha</li>
-              </ul>
+              <button onclick="closePixCheckout()" class="text-xs text-ink-muted hover:text-ink-light dark:hover:text-ink-dark cursor-pointer">Fechar</button>
             </div>
-            <button id="chooseAnnualBtn" type="button" class="mt-6 w-full py-2 rounded-full text-xs font-medium bg-accent-light hover:bg-accent-hoverLight dark:bg-accent-dark dark:hover:bg-accent-hoverDark text-white transition cursor-pointer">
-              Assinar Anual
+
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+            <input
+              id="pix-key-input"
+              type="text"
+              readonly
+              value="00020126580014br.gov.bcb.pix0136brecha-pro-assinatura@pagamentos.com.br5204000053039865802BR5913BRECHA POESIA6009SAO PAULO62070503***6304E2CA"
+              class="flex-1 px-3.5 py-2.5 rounded-xl bg-paper-light dark:bg-paper-dark border border-gray-200 dark:border-zinc-800 text-xs font-mono text-ink-muted dark:text-ink-darkMuted focus:outline-none select-all"
+            />
+            <button onclick="copyPixKey()" class="px-4 py-2.5 rounded-xl bg-accent text-white text-xs font-medium hover:opacity-90 transition shrink-0 cursor-pointer">
+              Copiar chave Pix
             </button>
-          </div>
-        </div>
-
-        <!-- Checkout Mercado Pago (somente redirecionamento oficial) -->
-        <div id="pixCheckoutBox" class="hidden w-full max-w-2xl mx-auto rounded-xl border border-paper-borderLight dark:border-paper-borderDark bg-paper-elevatedLight/70 dark:bg-paper-elevatedDark p-5 space-y-4">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <span class="text-[11px] uppercase tracking-wider font-semibold text-accent-light dark:text-ink-dark">Checkout Oficial • Mercado Pago</span>
-              <h4 id="pixPlanSummary" class="font-serif text-base font-semibold mt-0.5 text-ink-light dark:text-ink-dark">Plano Mensal — R$ 12,90</h4>
-            </div>
-            <button id="backToPlansBtn" type="button" class="px-3 py-1 rounded-full text-xs font-medium border border-paper-borderLight dark:border-paper-borderDark text-ink-light dark:text-ink-dark hover:bg-paper-light dark:hover:bg-paper-dark transition cursor-pointer">
-              ← Voltar aos planos
-            </button>
-          </div>
-
-          <div class="p-3.5 rounded-lg bg-paper-light dark:bg-paper-dark/60 border border-paper-borderLight dark:border-paper-borderDark text-xs text-ink-mutedLight dark:text-ink-mutedDark space-y-1.5">
-            <p>O pagamento via Pix ou Cartão é verificado automaticamente pelo <strong class="text-ink-light dark:text-ink-dark">Mercado Pago</strong>.</p>
-            <p>Após a aprovação do pagamento, o Mercado Pago redireciona você de volta para esta página com o <strong class="text-ink-light dark:text-ink-dark">Brecha Pro</strong> liberado.</p>
-          </div>
-
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
-            <a id="mercadoPagoCheckoutLink" href="https://mpago.la/1ZFZe44" target="_blank" rel="noopener noreferrer" class="w-full text-center px-5 py-2.5 rounded-full text-xs font-medium bg-accent-light hover:bg-accent-hoverLight dark:bg-accent-dark dark:hover:bg-accent-hoverDark text-white transition cursor-pointer">
-              Continuar para pagamento no Mercado Pago
-            </a>
           </div>
         </div>
       </div>
     </div>
-  </div>
-
-  <!-- Toast discreto -->
-  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[60] px-4 py-2 rounded-full text-xs font-medium bg-ink-light text-white dark:bg-white dark:text-ink-light shadow-lg opacity-0 pointer-events-none transition-opacity duration-200">
-    Mensagem
-  </div>
 
   <script>
-    const FREE_POEM_LIMIT = 6;
-    const FREE_RHYME_LIMIT = 9;
-
-    const MERCADO_PAGO_LINKS = {
-      monthly: 'https://mpago.la/1ZFZe44',
-      annual: 'https://mpago.la/1NGtm1m'
-    };
-
-    const STORAGE_KEYS = {
-      THEME: 'brecha_theme_v1',
-      PLAN: 'brecha_plan_v1',
-      ARCHIVE: 'brecha_archive_v1',
-      DRAFT: 'brecha_draft_v1',
-      HAS_USED: 'brecha_has_used_v1',
-      SPLASH_TOGGLE: 'brecha_splash_toggle_v1'
-    };
-
-    const RHYME_BANK = {
-      amor: {
-        rich: ['flor', 'dor', 'calor', 'ardor', 'clamor', 'pudor', 'fulgor', 'esplendor', 'rumor', 'favor', 'sabor', 'vigor'],
-        assonant: ['por', 'cor', 'ator', 'autor', 'doutor', 'editor', 'valor', 'suor', 'favor']
+    // =========================================================================
+    // 1. BANCO DE RIMAS E SINÔNIMOS POÉTICOS
+    // =========================================================================
+    const RHYME_DICTIONARY = {
+      'saudade': {
+        consonant: ['cidade', 'liberdade', 'eternidade', 'verdade', 'vontade', 'idade', 'metade', 'tempestade', 'claridade', 'serenidade', 'felicidade', 'solidão', 'ansiedade', 'vaidade', 'piedade', 'humanidade'],
+        assonant: ['tarde', 'arde', 'covarde', 'alarde', 'baluarte', 'arte', 'parte', 'marte']
       },
-      dor: {
-        rich: ['amor', 'flor', 'calor', 'ardor', 'clamor', 'pudor', 'fulgor', 'rumor', 'sabor', 'vigor', 'temor', 'furor'],
-        assonant: ['por', 'cor', 'ator', 'autor', 'valor', 'suor', 'favor']
+      'mar': {
+        consonant: ['amar', 'luar', 'olhar', 'sonhar', 'cantar', 'chorar', 'voltar', 'ficar', 'andar', 'voar', 'brilhar', 'esperar', 'chegar', 'partir', 'abrigar', 'vagar', 'cais', 'altar'],
+        assonant: ['sal', 'cristal', 'astral', 'final', 'sinal', 'mortal', 'real', 'vendaval']
       },
-      mar: {
-        rich: ['ar', 'olhar', 'andar', 'sonhar', 'ficar', 'voar', 'chorar', 'amar', 'buscar', 'deixar', 'chegar', 'brilhar'],
-        assonant: ['lar', 'par', 'bar', 'estar', 'pensar', 'cantar', 'chamar', 'tocar', 'lembrar', 'guardar']
+      'noite': {
+        consonant: ['açoite', 'pernoite', 'foice'],
+        assonant: ['longe', 'monte', 'fonte', 'horizonte', 'ponte', 'ontem', 'onde', 'esconde', 'responde', 'doce', 'fosse', 'trouxe']
       },
-      sol: {
-        rich: ['farol', 'lençol', 'anzol', 'arrebol', 'girassol', 'rouxinól', 'espanhol'],
-        assonant: ['rol', 'paiol', 'berçol']
+      'silêncio': {
+        consonant: ['ausência', 'essência', 'paciência', 'presença', 'cadência', 'inocência', 'existência', 'consciência', 'clemência', 'prudência'],
+        assonant: ['vento', 'tempo', 'lamento', 'momento', 'pensamento', 'sentimento', 'alento', 'dentro', 'centro']
       },
-      noite: {
-        rich: ['açoite', 'foice', 'dentre', 'mente', 'gente', 'sente', 'frente', 'ausente', 'dormente', 'quente'],
-        assonant: ['dente', 'semente', 'presente', 'contente', 'fonte', 'ponte', 'horizonte', 'monte']
+      'amor': {
+        consonant: ['dor', 'flor', 'calor', 'ardor', 'favor', 'sabor', 'esplendor', 'temor', 'clamor', 'senhor', 'cantor', 'pintor', 'rumor', 'vigor', 'valor', 'pudor'],
+        assonant: ['sol', 'farol', 'lençol', 'rouxinól', 'voz', 'nós', 'sós', 'após']
       },
-      vida: {
-        rich: ['ferida', 'partida', 'medida', 'perdida', 'contida', 'acolhida', 'despedida', 'batida', 'sentida', 'querida'],
-        assonant: ['escondida', 'colhida', 'subida', 'descida', 'corrida', 'lida', 'saída']
+      'dor': {
+        consonant: ['amor', 'flor', 'calor', 'ardor', 'temor', 'clamor', 'sabor', 'esplendor', 'rumor', 'vigor', 'valor', 'rigor', 'pavor', 'suor'],
+        assonant: ['sol', 'farol', 'voz', 'nós', 'sós', 'pó', 'só', 'nó']
       },
-      saudade: {
-        rich: ['cidade', 'liberdade', 'verdade', 'vaidade', 'vontade', 'bondade', 'claridade', 'soledade', 'eternidade', 'amizade', 'piedade'],
-        assonant: ['tarde', 'arde', 'guarde', 'parte', 'arte']
+      'coração': {
+        consonant: ['paixão', 'solidão', 'canção', 'ilusão', 'mão', 'chão', 'razão', 'emoção', 'perdão', 'estação', 'imensidão', 'escuridão', 'clarão', 'verão', 'inverno', 'irmão'],
+        assonant: ['mar', 'luar', 'olhar', 'sonhar', 'calma', 'alma']
       },
-      tempo: {
-        rich: ['passatempo', 'contratempo', 'vento', 'lento', 'momento', 'lamento', 'sustento', 'acento', 'alento', 'pressentimento'],
-        assonant: ['dentro', 'centro', 'encontro', 'verso', 'universo', 'certo', 'aberto']
+      'vida': {
+        consonant: ['ferida', 'partida', 'despedida', 'perdida', 'querida', 'guarida', 'medida', 'saída', 'acolhida', 'avenida', 'lida', 'sentida'],
+        assonant: ['brisa', 'sorrisa', 'poesia', 'dia', 'alegria', 'melancolia', 'fria', 'vazia', 'guia', 'harmonia']
       },
-      luz: {
-        rich: ['cruz', 'seduz', 'conduz', 'reluz', 'traduz', 'reduz', 'produz', 'capuz'],
-        assonant: ['sul', 'azul', 'baúl']
+      'tempo': {
+        consonant: ['vento', 'lamento', 'momento', 'pensamento', 'sentimento', 'alento', 'tormento', 'firmamento', 'esquecimento', 'juramento', 'encanto', 'acento'],
+        assonant: ['silêncio', 'dentro', 'centro', 'encontro', 'lenço', 'intenso', 'imenso']
       },
-      sonho: {
-        rich: ['risonho', 'medonho', 'tristonho', 'suponho', 'exponho', 'reponho'],
-        assonant: ['outono', 'sono', 'dono', 'abandono', 'tom', 'dom']
+      'luz': {
+        consonant: ['cruz', 'conduz', 'seduz', 'reluz', 'traduz', 'produz', 'capuz', 'avestruz'],
+        assonant: ['azul', 'sul', 'nu', 'cru', 'tu', 'céu', 'véu', 'mel']
       },
-      verso: {
-        rich: ['universo', 'diverso', 'perverso', 'adverso', 'reverso', 'imerso', 'disperso', 'conversa'],
-        assonant: ['sereno', 'pequeno', 'aceno', 'terreno']
+      'céu': {
+        consonant: ['véu', 'léu', 'réu', 'troféu', 'chapéu', 'fiel', 'cruel', 'mel', 'papel', 'anel'],
+        assonant: ['luz', 'azul', 'sul', 'adeus', 'teus', 'meus', 'deus']
       },
-      alma: {
-        rich: ['calma', 'palma', 'salma', 'enxalma'],
-        assonant: ['cama', 'chama', 'trama', 'drama', 'ama', 'fama']
-      },
-      ceu: {
-        rich: ['meu', 'seu', 'véu', 'réu', 'chapéu', 'troféu', 'céu'],
-        assonant: ['mel', 'fiel', 'cruel', 'papel', 'anel']
-      },
-      terra: {
-        rich: ['guerra', 'serra', 'encerra', 'desterra', 'ferra', 'erra'],
-        assonant: ['espera', 'fera', 'era', 'primavera', 'beira', 'estrela', 'vela']
-      },
-      chuva: {
-        rich: ['viúva', 'uva'],
-        assonant: ['bruma', 'espuma', 'pluma', 'rua', 'lua', 'nua', 'sua']
-      },
-      lua: {
-        rich: ['rua', 'nua', 'sua', 'continua', 'recua', 'atenua', 'flutua'],
-        assonant: ['chuva', 'bruma', 'espuma']
+      'alma': {
+        consonant: ['calma', 'palma', 'acalma', 'ensalma'],
+        assonant: ['água', 'mágoa', 'lágrima', 'pálida', 'cálida', 'asa', 'casa', 'brasa', 'chama', 'drama', 'lama']
       }
     };
 
-    const POETIC_RHYME_POOL = [
-      'amor', 'flor', 'dor', 'calor', 'ardor', 'clamor', 'pudor', 'fulgor', 'esplendor', 'rumor', 'favor', 'sabor', 'vigor', 'temor', 'furor', 'cor', 'por', 'ator', 'autor', 'valor', 'suor',
-      'mar', 'ar', 'olhar', 'andar', 'sonhar', 'ficar', 'voar', 'chorar', 'amar', 'buscar', 'deixar', 'chegar', 'brilhar', 'cantar', 'pensar', 'chamar', 'tocar', 'lembrar', 'lar', 'par', 'estar', 'guardar',
-      'sol', 'farol', 'lençol', 'anzol', 'arrebol', 'girassol', 'rouxinól', 'espanhol', 'rol', 'paiol',
-      'noite', 'açoite', 'foice', 'mente', 'gente', 'sente', 'frente', 'ausente', 'dormente', 'quente', 'dente', 'semente', 'presente', 'contente', 'fonte', 'ponte', 'horizonte', 'monte',
-      'vida', 'ferida', 'partida', 'medida', 'perdida', 'contida', 'acolhida', 'despedida', 'batida', 'sentida', 'querida', 'escondida', 'colhida', 'subida', 'descida', 'corrida', 'saída',
-      'saudade', 'cidade', 'liberdade', 'verdade', 'vaidade', 'vontade', 'bondade', 'claridade', 'soledade', 'eternidade', 'amizade', 'piedade', 'tarde', 'arde', 'guarde', 'parte', 'arte',
-      'tempo', 'passatempo', 'contratempo', 'vento', 'lento', 'momento', 'lamento', 'sustento', 'acento', 'alento', 'pressentimento', 'contentamento', 'dentro', 'centro', 'encontro', 'certo', 'aberto',
-      'luz', 'cruz', 'seduz', 'conduz', 'reluz', 'traduz', 'reduz', 'produz', 'capuz', 'sul', 'azul', 'baúl',
-      'sonho', 'risonho', 'medonho', 'tristonho', 'suponho', 'exponho', 'reponho', 'outono', 'sono', 'dono', 'abandono', 'tom', 'dom',
-      'verso', 'universo', 'diverso', 'perverso', 'adverso', 'reverso', 'imerso', 'disperso', 'conversa', 'sereno', 'pequeno', 'aceno', 'terreno',
-      'alma', 'calma', 'palma', 'salma', 'cama', 'chama', 'trama', 'drama', 'ama', 'fama', 'asa', 'casa', 'brasa',
-      'ceu', 'meu', 'seu', 'véu', 'réu', 'chapéu', 'troféu', 'anel', 'papel', 'céu', 'mel', 'fiel', 'cruel',
-      'terra', 'guerra', 'serra', 'encerra', 'desterra', 'ferra', 'erra', 'espera', 'fera', 'era', 'primavera', 'beira', 'estrela', 'vela',
-      'chuva', 'viúva', 'uva', 'bruma', 'espuma', 'pluma', 'neblina', 'rua', 'nua', 'sua', 'continua', 'recua', 'atenua', 'flutua',
-      'paz', 'cais', 'voz', 'vez', 'talvez', 'altivez', 'rapidez', 'lucidez', 'mudez', 'solidez', 'frio', 'vazio', 'rio', 'fio', 'desvio', 'sombrío',
-      'canto', 'pranto', 'encanto', 'manto', 'tanto', 'quanto', 'espanto', 'recanto', 'longe', 'esconde', 'responde',
-      'brisa', 'riso', 'ilha', 'trilha', 'cinza', 'fina', 'menina', 'sina', 'rotina', 'neblina'
-    ];
-
-    const EXTENDED_RHYME_WORDS = [
-      'amando', 'cantando', 'sonhando', 'olhando', 'andando', 'pensando', 'chorando', 'voando', 'ficando', 'deixando',
-      'chegando', 'buscando', 'chamando', 'tocando', 'lembrando', 'brilhando', 'passando', 'esperando', 'falando', 'caminhando',
-      'quando', 'bando', 'comando', 'formando', 'tornando', 'calando', 'soprando', 'mostrando', 'guardando', 'entrando',
-      'coração', 'paixão', 'canção', 'razão', 'emoção', 'ilusão', 'solidão', 'mão', 'chão', 'irmão', 'escuridão', 'imersão', 'perdição'
-    ];
-
-    const SYNONYM_BANK = {
-      amor: ['afeto', 'ternura', 'paixão', 'enlevo', 'ardor', 'cuidado'],
-      dor: ['mágoa', 'ferida', 'angústia', 'amargura', 'peso', 'lamento'],
-      mar: ['oceano', 'abismo', 'imenso', 'maresia', 'horizonte', 'onda'],
-      sol: ['astro', 'clarão', 'aurora', 'fulgor', 'manhã', 'calor'],
-      noite: ['madrugada', 'penumbra', 'ocaso', 'sombra', 'silêncio', 'crepúsculo'],
-      vida: ['existência', 'jornada', 'sopros', 'fôlego', 'travessia', 'dias'],
-      saudade: ['lembrança', 'ausência', 'falta', 'memória', 'nostalgia', 'eco'],
-      tempo: ['instante', 'agora', 'passagem', 'hora', 'demora', 'século'],
-      luz: ['claridade', 'brilho', 'centelha', 'facho', 'resplendor', 'raio'],
-      sonho: ['devaneio', 'miragem', 'desejo', 'utopia', 'visão', 'esperança'],
-      verso: ['linha', 'estrofe', 'canto', 'poema', 'ritmo', 'compasso'],
-      alma: ['essência', 'peito', 'ser', 'íntimo', 'espírito', 'voz'],
-      ceu: ['firmamento', 'alto', 'azul', 'espaço', 'abóbada', 'infinito'],
-      terra: ['chão', 'solo', 'mundo', 'morada', 'raiz', 'campo'],
-      chuva: ['garoa', 'aguaceiro', 'chuvisco', 'dilúvio', 'toró', 'água'],
-      lua: ['satélite', 'prata', 'claridade', 'luar', 'astro', 'noite']
+    const POETIC_SYNONYMS = {
+      'saudade': ['nostalgia', 'melancolia', 'lembrança', 'banzo', 'ausência', 'rememoração'],
+      'mar': ['oceano', 'abismo', 'onda', 'maré', 'horizonte', 'piélago'],
+      'noite': ['madrugada', 'escuridão', 'penumbra', 'treva', 'crepúsculo', 'sereno'],
+      'silêncio': ['quietude', 'mudez', 'calmaria', 'sossego', 'pausa', 'sigilo'],
+      'amor': ['afeto', 'paixão', 'ternura', 'querer', 'devoção', 'enlevo'],
+      'dor': ['mágoa', 'ferida', 'angústia', 'lamento', 'pesar', 'aflição'],
+      'coração': ['peito', 'âmago', 'essência', 'alma', 'sentimento', 'cerne'],
+      'vida': ['existência', 'jornada', 'respiro', 'travessia', 'sopro', 'destino'],
+      'tempo': ['instante', 'era', 'eternidade', 'relógio', 'estação', 'idade'],
+      'luz': ['claridade', 'brilho', 'fulgor', 'raio', 'chama', 'aurora'],
+      'céu': ['firmamento', 'infinito', 'azul', 'éter', 'altura', 'cosmos'],
+      'alma': ['espírito', 'essência', 'consciência', 'íntimo', 'ser', 'sopro']
     };
 
-    const state = {
+    // =========================================================================
+    // 2. ESTADO GLOBAL DA APLICAÇÃO
+    // =========================================================================
+    const STORAGE_KEY = 'brecha_poetic_state_v1';
+    const MAX_FREE_POEMS = 6;
+    const MAX_FREE_RHYMES = 9;
+
+    let appState = {
+      plan: 'free', // 'free' | 'monthly' | 'yearly'
+      theme: 'dark',
       currentPoemId: null,
-      targetWord: '',
-      activeFilter: 'all',
-      hasUsedBefore: false,
-      leftSidebarOpen: false,
-      pendingCheckoutPlan: 'monthly',
-      pendingDeletePoemId: null,
-      toastTimer: null,
-      saveTimer: null
+      poems: []
     };
 
-    const el = {
-      brechaSidebarBtn: document.getElementById('brechaSidebarBtn'),
-      leftPoemsSidebar: document.getElementById('leftPoemsSidebar'),
-      leftSidebarBackdrop: document.getElementById('leftSidebarBackdrop'),
-      leftPoemsList: document.getElementById('leftPoemsList'),
-      saveStatus: document.getElementById('saveStatus'),
-      newPoemBtn: document.getElementById('newPoemBtn'),
-      openNotebookBtn: document.getElementById('openNotebookBtn'),
-      notebookCountBadge: document.getElementById('notebookCountBadge'),
-      downloadTxtBtn: document.getElementById('downloadTxtBtn'),
-      themeToggleBtn: document.getElementById('themeToggleBtn'),
-      planBadgeBtn: document.getElementById('planBadgeBtn'),
-      poemTitle: document.getElementById('poemTitle'),
-      poemEditor: document.getElementById('poemEditor'),
-      silentMeterGutter: document.getElementById('silentMeterGutter'),
-      targetWordDisplay: document.getElementById('targetWordDisplay'),
-      rhymeChipsContainer: document.getElementById('rhymeChipsContainer'),
-      rhymeDisclaimer: document.getElementById('rhymeDisclaimer'),
-      synonymsSection: document.getElementById('synonymsSection'),
-      synonymHint: document.getElementById('synonymHint'),
-      synonymsChipsContainer: document.getElementById('synonymsChipsContainer'),
-      emptyRhymeState: document.getElementById('emptyRhymeState'),
-      notebookDrawer: document.getElementById('notebookDrawer'),
-      notebookBackdrop: document.getElementById('notebookBackdrop'),
-      closeNotebookBtn: document.getElementById('closeNotebookBtn'),
-      notebookLimitText: document.getElementById('notebookLimitText'),
-      savedPoemsList: document.getElementById('savedPoemsList'),
-      drawerNewPoemBtn: document.getElementById('drawerNewPoemBtn'),
-      drawerUpgradeBtn: document.getElementById('drawerUpgradeBtn'),
-      deletePoemModal: document.getElementById('deletePoemModal'),
-      deletePoemBackdrop: document.getElementById('deletePoemBackdrop'),
-      deletePoemModalDesc: document.getElementById('deletePoemModalDesc'),
-      cancelDeletePoemBtn: document.getElementById('cancelDeletePoemBtn'),
-      confirmDeletePoemBtn: document.getElementById('confirmDeletePoemBtn'),
-      pricingModal: document.getElementById('pricingModal'),
-      pricingBackdrop: document.getElementById('pricingBackdrop'),
-      closePricingBtn: document.getElementById('closePricingBtn'),
-      pricingModalTitle: document.getElementById('pricingModalTitle'),
-      limitNoticeBanner: document.getElementById('limitNoticeBanner'),
-      plansGrid: document.getElementById('plansGrid'),
-      selectFreeBtn: document.getElementById('selectFreeBtn'),
-      chooseMonthlyBtn: document.getElementById('chooseMonthlyBtn'),
-      chooseAnnualBtn: document.getElementById('chooseAnnualBtn'),
-      pixCheckoutBox: document.getElementById('pixCheckoutBox'),
-      pixPlanSummary: document.getElementById('pixPlanSummary'),
-      backToPlansBtn: document.getElementById('backToPlansBtn'),
-      mercadoPagoCheckoutLink: document.getElementById('mercadoPagoCheckoutLink'),
-      toast: document.getElementById('toast')
-    };
-
-    const splashEl = document.getElementById('splashScreen');
-
-    function isProPlan() {
-      const plan = localStorage.getItem(STORAGE_KEYS.PLAN) || 'free';
-      return plan === 'monthly' || plan === 'annual';
-    }
-
-    function runAlternatingSplash() {
-      if (!splashEl) return;
-
-      const prevWasLight = localStorage.getItem(STORAGE_KEYS.SPLASH_TOGGLE) === 'light';
-      const useLightSplash = !prevWasLight;
-      localStorage.setItem(STORAGE_KEYS.SPLASH_TOGGLE, useLightSplash ? 'light' : 'dark');
-
-      splashEl.classList.remove('bg-white', 'text-black', 'bg-black', 'text-white', 'splash-fade-out');
-      if (useLightSplash) {
-        splashEl.classList.add('bg-white', 'text-black');
-      } else {
-        splashEl.classList.add('bg-black', 'text-white');
-      }
-
-      setTimeout(() => {
-        splashEl.classList.add('splash-fade-out');
-        setTimeout(() => {
-          splashEl.style.display = 'none';
-        }, 270);
-      }, 1500);
-    }
-
-    function safeOn(target, eventName, handler, options) {
-      if (target && typeof target.addEventListener === 'function') {
-        target.addEventListener(eventName, handler, options);
-      }
-    }
-
-    function showToast(message) {
-      if (!el.toast) return;
-      el.toast.textContent = message;
-      el.toast.classList.remove('opacity-0', 'pointer-events-none');
-      el.toast.classList.add('opacity-100');
-      clearTimeout(state.toastTimer);
-      state.toastTimer = setTimeout(() => {
-        el.toast.classList.remove('opacity-100');
-        el.toast.classList.add('opacity-0', 'pointer-events-none');
-      }, 2200);
-    }
-
-    function normalizeWord(word) {
-      return (word || '')
-        .toLowerCase()
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .replace(/[^a-zç]/g, '');
-    }
-
-    function getEndingScore(targetNorm, candNorm) {
-      if (!targetNorm || !candNorm || targetNorm === candNorm) return 0;
-
-      let commonSuffixLen = 0;
-      const maxCheck = Math.min(targetNorm.length, candNorm.length);
-      while (
-        commonSuffixLen < maxCheck &&
-        targetNorm[targetNorm.length - 1 - commonSuffixLen] === candNorm[candNorm.length - 1 - commonSuffixLen]
-      ) {
-        commonSuffixLen++;
-      }
-
-      const targetTail4 = targetNorm.slice(-4);
-      const candTail4 = candNorm.slice(-4);
-      const targetTail3 = targetNorm.slice(-3);
-      const candTail3 = candNorm.slice(-3);
-      const targetTail2 = targetNorm.slice(-2);
-      const candTail2 = candNorm.slice(-2);
-      const targetTail1 = targetNorm.slice(-1);
-      const candTail1 = candNorm.slice(-1);
-
-      let score = 0;
-      if (commonSuffixLen >= 4 || (targetTail4.length >= 4 && targetTail4 === candTail4)) {
-        score += 120;
-      } else if (commonSuffixLen >= 3 || (targetTail3.length >= 3 && targetTail3 === candTail3)) {
-        score += 90;
-      } else if (commonSuffixLen >= 2 || (targetTail2.length >= 2 && targetTail2 === candTail2)) {
-        score += 65;
-      } else if (targetTail1 && targetTail1 === candTail1) {
-        score += 20;
-      }
-
-      const targetVowelTail = (targetNorm.match(/[aeiou]+[^aeiou]*$/i) || [''])[0];
-      const candVowelTail = (candNorm.match(/[aeiou]+[^aeiou]*$/i) || [''])[0];
-      if (targetVowelTail && candVowelTail && targetVowelTail === candVowelTail) {
-        score += 45;
-      }
-
-      const targetVowels = (targetNorm.match(/[aeiou]/g) || []).slice(-2).join('');
-      const candVowels = (candNorm.match(/[aeiou]/g) || []).slice(-2).join('');
-      if (targetVowels.length >= 2 && targetVowels === candVowels) {
-        score += 25;
-      }
-
-      return score;
-    }
-
-    function getPlanName() {
-      const plan = localStorage.getItem(STORAGE_KEYS.PLAN) || 'free';
-      if (plan === 'monthly') return 'Pro Mensal';
-      if (plan === 'annual') return 'Pro Anual';
-      return 'Gratuito';
-    }
-
-    function getArchive() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEYS.ARCHIVE);
-        const parsed = raw ? JSON.parse(raw) : [];
-        return Array.isArray(parsed) ? parsed : [];
-      } catch {
-        return [];
-      }
-    }
-
-    function saveArchive(list) {
-      localStorage.setItem(STORAGE_KEYS.ARCHIVE, JSON.stringify(list));
-      updateArchiveBadge();
-      renderLeftPoemsSidebar();
-      renderNotebookList();
-    }
-
-    function toggleFavoritePoem(poemId) {
-      if (!poemId) return;
-      const archive = getArchive();
-      let nowFavorite = false;
-      const updated = archive.map((poem) => {
-        if (poem.id === poemId) {
-          nowFavorite = !Boolean(poem.favorite);
-          return { ...poem, favorite: nowFavorite, updatedAt: Date.now() };
-        }
-        return poem;
-      });
-      saveArchive(updated);
-      showToast(nowFavorite ? 'Salvo nos favoritos' : 'Removido dos favoritos');
-    }
-
-    function getPoemTitleDisplay(poem) {
-      const customTitle = (poem.title || '').trim();
-      if (customTitle) return customTitle;
-      const firstLine = (poem.content || '').split('\n').map(l => l.trim()).find(Boolean) || '';
-      return firstLine ? firstLine.slice(0, 44) : 'Sem título';
-    }
-
-    function escapeHtml(str) {
-      return String(str || '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
-    }
-
-    function renderLeftPoemsSidebar() {
-      if (!el.leftPoemsList) return;
-      const archive = getArchive();
-
-      if (archive.length === 0) {
-        el.leftPoemsList.innerHTML = '';
-        return;
-      }
-
-      const orderedArchive = [...archive].sort((a, b) => {
-        const favDiff = (b.favorite ? 1 : 0) - (a.favorite ? 1 : 0);
-        if (favDiff !== 0) return favDiff;
-        return (b.createdAt || 0) - (a.createdAt || 0);
-      });
-
-      el.leftPoemsList.innerHTML = orderedArchive.map((poem) => {
-        const titleText = getPoemTitleDisplay(poem);
-        const isActive = poem.id === state.currentPoemId;
-        const isFav = Boolean(poem.favorite);
-        const activeClasses = isActive
-          ? 'bg-paper-elevatedLight dark:bg-paper-dark text-ink-light dark:text-ink-dark border border-ink-light dark:border-ink-dark font-medium'
-          : 'bg-paper-light dark:bg-paper-dark text-ink-light dark:text-ink-dark border border-transparent hover:bg-paper-elevatedLight dark:hover:bg-paper-elevatedDark';
-
-        return `
-          <div class="relative flex items-center justify-between gap-1 px-3.5 py-1.5 rounded-full ${activeClasses} transition group">
-            <button type="button" data-open-poem="${poem.id}" class="flex-1 min-w-0 text-left flex items-center gap-1.5 py-0.5 cursor-pointer">
-              ${isFav ? `
-                <svg class="w-3.5 h-3.5 shrink-0 text-ink-light dark:text-ink-dark" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                  <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
-                </svg>
-              ` : ''}
-              <span class="font-serif text-xs sm:text-sm truncate">${escapeHtml(titleText)}</span>
-            </button>
-
-            <button type="button" data-poem-menu-toggle="${poem.id}" aria-label="Opções do poema" class="w-6 h-6 rounded-full flex items-center justify-center text-ink-light dark:text-ink-dark hover:bg-black/10 dark:hover:bg-white/15 transition shrink-0 cursor-pointer">
-              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                <circle cx="12" cy="5" r="2"></circle>
-                <circle cx="12" cy="12" r="2"></circle>
-                <circle cx="12" cy="19" r="2"></circle>
-              </svg>
-            </button>
-
-            <div data-poem-menu-popover="${poem.id}" class="hidden absolute right-2 top-9 z-30 w-40 rounded-2xl border border-paper-borderLight dark:border-paper-borderDark bg-paper-light dark:bg-paper-elevatedDark shadow-xl py-1.5 px-1.5 space-y-0.5">
-              <button type="button" data-poem-favorite="${poem.id}" class="w-full px-2.5 py-1.5 rounded-full text-left text-xs text-ink-light dark:text-ink-dark hover:bg-paper-elevatedLight dark:hover:bg-paper-dark transition flex items-center gap-2 cursor-pointer">
-                <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="${isFav ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
-                </svg>
-                <span>${isFav ? 'Desfavoritar' : 'Favoritar'}</span>
-              </button>
-              <button type="button" data-poem-delete="${poem.id}" class="w-full px-2.5 py-1.5 rounded-full text-left text-xs text-ink-light dark:text-ink-dark hover:bg-paper-elevatedLight dark:hover:bg-paper-dark transition flex items-center gap-2 cursor-pointer">
-                <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <polyline points="3 6 5 6 21 6"></polyline>
-                  <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
-                  <path d="M10 11v6"></path>
-                  <path d="M14 11v6"></path>
-                  <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
-                </svg>
-                <span>Excluir</span>
-              </button>
-            </div>
-          </div>
-        `;
-      }).join('');
-    }
-
-    function setLeftSidebarOpen(open) {
-      state.leftSidebarOpen = Boolean(open);
-      if (el.leftPoemsSidebar) {
-        el.leftPoemsSidebar.classList.toggle('w-0', !state.leftSidebarOpen);
-        el.leftPoemsSidebar.classList.toggle('opacity-0', !state.leftSidebarOpen);
-        el.leftPoemsSidebar.classList.toggle('pointer-events-none', !state.leftSidebarOpen);
-        el.leftPoemsSidebar.classList.toggle('w-64', state.leftSidebarOpen);
-        el.leftPoemsSidebar.classList.toggle('sm:w-72', state.leftSidebarOpen);
-        el.leftPoemsSidebar.classList.toggle('opacity-100', state.leftSidebarOpen);
-        el.leftPoemsSidebar.classList.toggle('pointer-events-auto', state.leftSidebarOpen);
-      }
-      if (el.leftSidebarBackdrop) {
-        el.leftSidebarBackdrop.classList.toggle('hidden', !state.leftSidebarOpen);
-      }
-      if (el.brechaSidebarBtn) {
-        el.brechaSidebarBtn.setAttribute('aria-expanded', state.leftSidebarOpen ? 'true' : 'false');
-      }
-      if (state.leftSidebarOpen) {
-        syncCurrentPoemToArchive(false);
-        renderLeftPoemsSidebar();
-      }
-      setTimeout(updateSilentMeterGutter, 220);
-    }
-
-    function updateArchiveBadge() {
-      const archive = getArchive();
-      if (el.notebookCountBadge) {
-        el.notebookCountBadge.textContent = String(archive.length);
-      }
-      if (el.notebookLimitText) {
-        if (isProPlan()) {
-          el.notebookLimitText.textContent = `${archive.length} poemas salvos • ${getPlanName()} (ilimitado)`;
-        } else {
-          el.notebookLimitText.textContent = `${archive.length} de ${FREE_POEM_LIMIT} poemas salvos no plano Gratuito`;
-        }
-      }
-    }
-
-    function updatePlanButtonLabel() {
-      if (!el.planBadgeBtn) return;
-      const label = isProPlan() ? getPlanName() : 'Fazer upgrade';
-      el.planBadgeBtn.title = label;
-      el.planBadgeBtn.setAttribute('aria-label', label);
-    }
-
-    function updateOnboardingPlaceholders() {
-      const hasContent = Boolean(
-        (el.poemTitle && el.poemTitle.value.trim()) ||
-        (el.poemEditor && el.poemEditor.value.trim())
-      );
-      const shouldShowPlaceholder = !state.hasUsedBefore && !hasContent;
-
-      [el.poemTitle, el.poemEditor].forEach((input) => {
-        if (!input) return;
-        input.classList.toggle('first-visit-empty', shouldShowPlaceholder);
-        input.classList.toggle('subsequent-visit-empty', !shouldShowPlaceholder);
-      });
-    }
-
-    function markUserAsExperienced() {
-      if (!state.hasUsedBefore) {
-        state.hasUsedBefore = true;
-        localStorage.setItem(STORAGE_KEYS.HAS_USED, '1');
-      }
-      updateOnboardingPlaceholders();
-    }
-
-    function syncCurrentPoemToArchive(enforceLimit = true) {
-      const title = (el.poemTitle ? el.poemTitle.value : '').trim();
-      const content = el.poemEditor ? el.poemEditor.value : '';
-      const hasAnyText = Boolean(title || content.trim());
-
-      const draftPayload = {
-        id: state.currentPoemId,
-        title,
-        content,
-        updatedAt: Date.now()
-      };
-      localStorage.setItem(STORAGE_KEYS.DRAFT, JSON.stringify(draftPayload));
-
-      if (!hasAnyText) {
-        if (el.saveStatus) el.saveStatus.textContent = 'Pronto';
-        return;
-      }
-
-      const archive = getArchive();
-      const existingIdx = archive.findIndex(item => item.id === state.currentPoemId);
-
-      if (existingIdx >= 0) {
-        archive[existingIdx] = {
-          ...archive[existingIdx],
-          title,
-          content,
-          updatedAt: Date.now()
-        };
-        saveArchive(archive);
-        if (el.saveStatus) el.saveStatus.textContent = 'Salvo';
-        return;
-      }
-
-      if (!isProPlan() && archive.length >= FREE_POEM_LIMIT) {
-        if (el.saveStatus) el.saveStatus.textContent = 'Limite atingido';
-        if (enforceLimit) {
-          openPricingModal(true);
-        }
-        return;
-      }
-
-      const newId = 'poem_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
-      state.currentPoemId = newId;
-      archive.unshift({
-        id: newId,
-        title,
-        content,
-        createdAt: Date.now(),
-        updatedAt: Date.now()
-      });
-      saveArchive(archive);
-      renderLeftPoemsSidebar();
-      if (el.saveStatus) el.saveStatus.textContent = 'Salvo';
-      showToast('Salvo');
-    }
-
-    function countPoeticSyllables(line) {
-      const clean = (line || '')
-        .toLowerCase()
-        .replace(/[^a-zà-ú\s-]/gi, ' ')
-        .trim();
-      if (!clean) return 0;
-
-      const words = clean.split(/\s+/).filter(Boolean);
-      const lastWord = words[words.length - 1] || '';
-      const vowelGroupsInText = clean.match(/[aeiouáàâãéêíóôõúü]+/gi) || [];
-      let count = vowelGroupsInText.length;
-
-      const elisions = clean.match(/[aeiouáàâãéêíóôõúü]\s+[aeiouáàâãéêíóôõúü]/gi) || [];
-      count -= elisions.length;
-
-      if (!/[áéíóúâêôãõ]$/.test(lastWord) && /[aeo]s?$/.test(lastWord) && vowelGroupsInText.length > 1) {
-        count = Math.max(1, count - 1);
-      }
-
-      return Math.max(1, Math.min(24, count));
-    }
-
-    function updateSilentMeterGutter() {
-      if (!el.poemEditor || !el.silentMeterGutter) return;
-      const lines = (el.poemEditor.value || '').split('\n');
-      const isPro = isProPlan();
-      const maxShownLines = isPro ? lines.length : Math.min(lines.length, 16);
-
-      const syllables = lines.slice(0, maxShownLines).map(line => {
-        if (!line.trim()) return '';
-        return String(countPoeticSyllables(line));
-      });
-
-      el.silentMeterGutter.innerHTML = syllables.map((num, idx) => {
-        if (!num) return `<div class="h-[1.85em]">&nbsp;</div>`;
-        const prevNum = idx > 0 ? syllables[idx - 1] : '';
-        const matchedCadence = prevNum && prevNum === num;
-        const colorClass = matchedCadence
-          ? 'text-accent-light dark:text-ink-dark font-semibold'
-          : 'text-ink-mutedLight/55 dark:text-ink-mutedDark/55';
-        return `<div class="h-[1.85em] ${colorClass}">${num}</div>`;
-      }).join('');
-
-      el.silentMeterGutter.scrollTop = el.poemEditor.scrollTop;
-    }
-
-    function detectTargetWord() {
-      if (!el.poemEditor) return '';
-      const text = el.poemEditor.value || '';
-      const caret = typeof el.poemEditor.selectionStart === 'number' ? el.poemEditor.selectionStart : text.length;
-      const beforeCaret = text.slice(0, caret);
-      const tokens = beforeCaret.split(/[\s\n.,!?;:()"""''—–-]+/).filter(Boolean);
-      const rawWord = tokens[tokens.length - 1] || '';
-      return normalizeWord(rawWord);
-    }
-
-    function findRhymesForWord(word) {
-      const key = normalizeWord(word);
-      if (!key || key.length < 2) return { rich: [], assonant: [] };
-
-      const candidates = new Set([...POETIC_RHYME_POOL, ...EXTENDED_RHYME_WORDS]);
-      if (RHYME_BANK[key]) {
-        RHYME_BANK[key].rich.forEach(w => candidates.add(w));
-        RHYME_BANK[key].assonant.forEach(w => candidates.add(w));
-      }
-      Object.values(RHYME_BANK).forEach((group) => {
-        group.rich.forEach(w => candidates.add(w));
-        group.assonant.forEach(w => candidates.add(w));
-      });
-
-      const scored = [];
-      candidates.forEach((cand) => {
-        const normCand = normalizeWord(cand);
-        if (!normCand || normCand === key) return;
-
-        const score = getEndingScore(key, normCand);
-        if (score >= 65) {
-          scored.push({
-            word: cand,
-            score,
-            type: score >= 90 ? 'rich' : 'assonant'
-          });
-        }
-      });
-
-      scored.sort((a, b) => {
-        if (b.score !== a.score) return b.score - a.score;
-        return a.word.localeCompare(b.word, 'pt-BR');
-      });
-
+    function createBlankPoem(title = '', content = '') {
       return {
-        rich: scored.filter(item => item.type === 'rich').map(item => item.word),
-        assonant: scored.filter(item => item.type === 'assonant').map(item => item.word)
+        id: 'poem_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+        title,
+        content,
+        favorite: false,
+        updatedAt: Date.now()
       };
     }
 
-    function findSynonymsForWord(word) {
-      const key = normalizeWord(word);
-      if (!key) return [];
-      if (SYNONYM_BANK[key]) return [...SYNONYM_BANK[key]];
-      return ['sentir', 'olhar', 'caminho', 'instante', 'silêncio', 'brilho'];
-    }
-
-    function insertWordIntoEditor(word) {
-      if (!el.poemEditor || !word) return;
-      markUserAsExperienced();
-
-      const textarea = el.poemEditor;
-      const value = textarea.value;
-      const start = typeof textarea.selectionStart === 'number' ? textarea.selectionStart : value.length;
-      const end = typeof textarea.selectionEnd === 'number' ? textarea.selectionEnd : value.length;
-
-      const before = value.slice(0, start);
-      const after = value.slice(end);
-      const needsLeadingSpace = before.length > 0 && !/[\s\n]$/.test(before);
-      const insertion = (needsLeadingSpace ? ' ' : '') + word + ' ';
-
-      textarea.value = before + insertion + after;
-      const newCursorPos = before.length + insertion.length;
-      textarea.focus();
-      textarea.setSelectionRange(newCursorPos, newCursorPos);
-
-      handleEditorUpdate();
-    }
-
-    function renderRhymes(word) {
-      state.targetWord = word;
-      if (el.targetWordDisplay) {
-        el.targetWordDisplay.textContent = word ? word : '—';
-      }
-
-      if (!word) {
-        if (el.rhymeChipsContainer) el.rhymeChipsContainer.innerHTML = '';
-        if (el.rhymeDisclaimer) el.rhymeDisclaimer.classList.add('hidden');
-        if (el.synonymsSection) el.synonymsSection.classList.add('hidden');
-        if (el.emptyRhymeState) el.emptyRhymeState.classList.remove('hidden');
-        return;
-      }
-
-      if (el.emptyRhymeState) el.emptyRhymeState.classList.add('hidden');
-      if (el.rhymeDisclaimer) el.rhymeDisclaimer.classList.remove('hidden');
-
-      const { rich, assonant } = findRhymesForWord(word);
-      const combined = [
-        ...rich.map(w => ({ word: w, type: 'rich' })),
-        ...assonant.map(w => ({ word: w, type: 'assonant' }))
-      ];
-
-      const isPro = isProPlan();
-      const visibleItems = isPro ? combined : combined.slice(0, FREE_RHYME_LIMIT);
-      const hiddenCount = Math.max(0, combined.length - visibleItems.length);
-
-      let chipsHtml = visibleItems.map((item) => {
-        const isRich = item.type === 'rich';
-        const styleClass = isRich
-          ? 'bg-paper-light dark:bg-paper-dark border-paper-borderLight dark:border-paper-borderDark text-ink-light dark:text-ink-dark hover:border-accent-light dark:hover:border-accent-dark hover:text-accent-light dark:hover:text-white'
-          : 'bg-paper-light/70 dark:bg-paper-dark/50 border-dashed border-paper-borderLight dark:border-paper-borderDark text-ink-mutedLight dark:text-ink-mutedDark hover:border-accent-light dark:hover:border-accent-dark hover:text-accent-light dark:hover:text-white';
-
-        return `
-          <button type="button" data-insert-word="${escapeHtml(item.word)}" class="rhyme-chip px-3 py-1.5 rounded-full border text-xs sm:text-sm font-serif cursor-pointer ${styleClass}">
-            ${escapeHtml(item.word)}
-          </button>
-        `;
-      }).join('');
-
-      if (!isPro && hiddenCount > 0) {
-        chipsHtml += `
-          <button type="button" data-open-upgrade="rhymes" class="rhyme-chip px-3 py-1.5 rounded-full bg-accent-light hover:bg-accent-hoverLight dark:bg-accent-dark dark:hover:bg-accent-hoverDark text-white text-xs font-medium cursor-pointer transition">
-            +${hiddenCount} rimas no Pro
-          </button>
-        `;
-      }
-
-      if (el.rhymeChipsContainer) {
-        el.rhymeChipsContainer.innerHTML = chipsHtml;
-      }
-
-      if (el.synonymsSection && el.synonymsChipsContainer) {
-        el.synonymsSection.classList.remove('hidden');
-        const allSynonyms = findSynonymsForWord(word);
-
-        if (isPro) {
-          if (el.synonymHint) el.synonymHint.textContent = 'Toque para inserir';
-          el.synonymsChipsContainer.innerHTML = allSynonyms.map((syn) => `
-            <button type="button" data-insert-word="${escapeHtml(syn)}" class="rhyme-chip px-2.5 py-1 rounded-full border border-paper-borderLight dark:border-paper-borderDark bg-paper-light dark:bg-paper-dark text-xs font-serif text-ink-light dark:text-ink-dark hover:border-accent-light dark:hover:border-accent-dark hover:text-accent-light dark:hover:text-white cursor-pointer">
-              ${escapeHtml(syn)}
-            </button>
-          `).join('');
-        } else {
-          if (el.synonymHint) el.synonymHint.textContent = '';
-          el.synonymsChipsContainer.innerHTML = `
-            <button type="button" data-open-upgrade="synonyms" class="rhyme-chip px-3 py-1.5 rounded-full bg-accent-light hover:bg-accent-hoverLight dark:bg-accent-dark dark:hover:bg-accent-hoverDark text-white text-xs font-medium cursor-pointer transition">
-              Liberar Sinônimos no Pro
-            </button>
-          `;
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+        const statusEl = document.getElementById('save-status');
+        if (statusEl) {
+          statusEl.textContent = 'Salvo automaticamente';
         }
+      } catch (err) {
+        console.error('Erro ao salvar estado:', err);
       }
     }
 
-    function handleEditorUpdate() {
-      markUserAsExperienced();
-      updateSilentMeterGutter();
-      const targetWord = detectTargetWord();
-      renderRhymes(targetWord);
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') {
+            appState.plan = ['free', 'monthly', 'yearly'].includes(parsed.plan) ? parsed.plan : 'free';
+            appState.theme = 'dark';
+            appState.poems = Array.isArray(parsed.poems) ? parsed.poems : [];
+            appState.currentPoemId = parsed.currentPoemId || null;
+          }
+        }
+      } catch (err) {
+        console.error('Erro ao carregar estado:', err);
+      }
 
-      if (el.saveStatus) el.saveStatus.textContent = 'Escrevendo...';
-      clearTimeout(state.saveTimer);
-      state.saveTimer = setTimeout(() => {
-        syncCurrentPoemToArchive(true);
-      }, 350);
+      if (!Array.isArray(appState.poems) || appState.poems.length === 0) {
+        const initialPoem = createBlankPoem(
+          '',
+          'Saudade que chega mansa\nno meio da noite calada\nguardando cada lembrança\nnuma margem iluminada.'
+        );
+        appState.poems = [initialPoem];
+        appState.currentPoemId = initialPoem.id;
+      }
+
+      if (!appState.poems.some(p => p.id === appState.currentPoemId)) {
+        appState.currentPoemId = appState.poems[0].id;
+      }
+
+      saveState();
+    }
+
+    function getCurrentPoem() {
+      let poem = appState.poems.find(p => p.id === appState.currentPoemId);
+      if (!poem) {
+        if (appState.poems.length === 0) {
+          poem = createBlankPoem();
+          appState.poems.push(poem);
+        } else {
+          poem = appState.poems[0];
+        }
+        appState.currentPoemId = poem.id;
+      }
+      return poem;
     }
 
     function createNewPoem() {
-      syncCurrentPoemToArchive(false);
-      state.currentPoemId = null;
-      if (el.poemTitle) el.poemTitle.value = '';
-      if (el.poemEditor) {
-        el.poemEditor.value = '';
-        el.poemEditor.focus();
-      }
-      localStorage.removeItem(STORAGE_KEYS.DRAFT);
-      updateOnboardingPlaceholders();
-      updateSilentMeterGutter();
-      renderRhymes('');
-      renderLeftPoemsSidebar();
-      if (el.saveStatus) el.saveStatus.textContent = 'Novo poema';
-      showToast('Nova folha aberta');
-    }
-
-    function renderNotebookList() {
-      if (!el.savedPoemsList) return;
-      const archive = getArchive();
-
-      if (archive.length === 0) {
-        el.savedPoemsList.innerHTML = `
-          <div class="py-10 text-center text-xs text-ink-mutedLight dark:text-ink-mutedDark font-serif italic">
-            Seus poemas salvos aparecerão aqui automaticamente.
-          </div>
-        `;
+      const isPro = appState.plan !== 'free';
+      if (!isPro && appState.poems.length >= MAX_FREE_POEMS) {
+        openLimitModal();
         return;
       }
 
-      el.savedPoemsList.innerHTML = archive.map((poem) => {
-        const titleText = getPoemTitleDisplay(poem);
-        const excerpt = (poem.content || '').replace(/\n+/g, ' / ').trim().slice(0, 90);
+      const newPoem = createBlankPoem();
+      appState.poems.unshift(newPoem);
+      appState.currentPoemId = newPoem.id;
+      openPoemMenuId = null;
+      saveState();
+      renderEditor();
+      renderPoemsList();
+      closePlansView();
+      document.getElementById('poem-editor')?.focus();
+      showToast('Nova folha criada');
+    }
+
+    function selectPoem(id) {
+      if (!id) return;
+      appState.currentPoemId = id;
+      openPoemMenuId = null;
+      saveState();
+      renderEditor();
+      renderPoemsList();
+      closePlansView();
+    }
+
+    function toggleFavoritePoem(id, event) {
+      if (event) event.stopPropagation();
+      const poem = appState.poems.find(p => p.id === id);
+      if (!poem) return;
+      poem.favorite = !Boolean(poem.favorite);
+      poem.updatedAt = Date.now();
+      openPoemMenuId = null;
+      saveState();
+      renderPoemsList();
+      showToast(poem.favorite ? 'Poema favoritado' : 'Removido dos favoritos');
+    }
+
+    function deletePoem(id, event) {
+      if (event) event.stopPropagation();
+      const poem = appState.poems.find(p => p.id === id);
+      if (!poem) return;
+
+      openPoemMenuId = null;
+      renderPoemsList();
+
+      const modal = document.getElementById('custom-modal');
+      const title = document.getElementById('modal-title');
+      const body = document.getElementById('modal-body');
+      const cancelBtn = document.getElementById('modal-cancel');
+      const confirmBtn = document.getElementById('modal-confirm');
+
+      if (!modal) return;
+
+      const poemLabel = (poem.title && poem.title.trim())
+        ? `"${poem.title.trim()}"`
+        : 'este poema';
+
+      title.textContent = 'Excluir poema?';
+      body.textContent = `Deseja realmente excluir ${poemLabel} do seu caderno?`;
+      cancelBtn.textContent = 'Manter poema';
+      confirmBtn.textContent = 'Sim, excluir';
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      cancelBtn.onclick = () => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      };
+
+      confirmBtn.onclick = () => {
+        appState.poems = appState.poems.filter(p => p.id !== id);
+        if (appState.poems.length === 0) {
+          const fallback = createBlankPoem();
+          appState.poems = [fallback];
+          appState.currentPoemId = fallback.id;
+        } else if (appState.currentPoemId === id) {
+          appState.currentPoemId = appState.poems[0].id;
+        }
+
+        saveState();
+        renderEditor();
+        renderPoemsList();
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        showToast('Poema excluído');
+      };
+    }
+
+    // =========================================================================
+    // 3. UTILITÁRIOS DE TEXTO E ESCANSÃO POÉTICA
+    // =========================================================================
+    function normalizeWord(word) {
+      return word
+        .toLowerCase()
+        .replace(/[.,\/#!$%\^&\*;:{}=\-_`~()?"'“”«»…—–]/g, '')
+        .trim();
+    }
+
+    function countPoeticSyllables(text) {
+      const clean = text.toLowerCase().replace(/[^a-záàâãéêíóôõúüç\s-]/g, ' ').trim();
+      if (!clean) return 0;
+
+      // Aproximação poética: conta grupos vocálicos e aplica elisão entre vogais de palavras vizinhas
+      const words = clean.split(/\s+/).filter(Boolean);
+      let total = 0;
+
+      for (let i = 0; i < words.length; i++) {
+        const w = words[i];
+        const vowelGroups = w.match(/[aeiouáàâãéêíóôõúü]+/g);
+        let count = vowelGroups ? vowelGroups.length : 0;
+
+        // Elisão poética simples quando uma palavra termina em vogal átona e a próxima começa com vogal
+        if (i > 0) {
+          const prev = words[i - 1];
+          if (/[aeo]$/.test(prev) && /^[aeiouáàâãéêíóôõúü]/.test(w)) {
+            count = Math.max(0, count - 1);
+          }
+        }
+        total += count;
+      }
+
+      // Na métrica portuguesa, conta-se até a última sílaba tônica (desconta pós-tônica final em paroxítonas)
+      const lastWord = words[words.length - 1];
+      if (lastWord && lastWord.length > 2 && !/[áéíóúâêôãõ]$/.test(lastWord) && !/[rlz]$/.test(lastWord)) {
+        total = Math.max(1, total - 1);
+      }
+
+      return Math.max(1, total);
+    }
+
+    function generateDynamicRhymes(word) {
+      const norm = normalizeWord(word);
+      if (!norm) {
+        return { primary: [], secondary: [] };
+      }
+
+      // Extrai o núcleo sonoro a partir da sílaba tônica até o fim da palavra
+      function getRhymeTail(w) {
+        const clean = normalizeWord(w);
+        if (!clean) return '';
+
+        const accentedMatch = clean.match(/([áàâãéêíóôõúü][^áàâãéêíóôõúü]*)$/);
+        if (accentedMatch) {
+          return accentedMatch[1];
+        }
+
+        const vowelMatches = [...clean.matchAll(/[aeiouáàâãéêíóôõúü]/g)];
+        if (vowelMatches.length >= 2) {
+          const idx = vowelMatches[vowelMatches.length - 2].index;
+          return clean.slice(idx);
+        }
+
+        return clean;
+      }
+
+      // Verifica se duas palavras possuem rima real (mesma terminação tônica/sonora)
+      function hasRealRhyme(baseWord, candidateWord) {
+        const a = normalizeWord(baseWord);
+        const b = normalizeWord(candidateWord);
+        if (!a || !b || a === b) return false;
+
+        const tailA = getRhymeTail(a);
+        const tailB = getRhymeTail(b);
+
+        if (tailA.length >= 2 && tailA === tailB) {
+          return true;
+        }
+
+        const endA3 = a.slice(-3);
+        const endB3 = b.slice(-3);
+        if (endA3.length === 3 && endA3 === endB3) {
+          return true;
+        }
+
+        const endA2 = a.slice(-2);
+        const endB2 = b.slice(-2);
+        if (endA2.length === 2 && endA2 === endB2 && tailA.slice(-1) === tailB.slice(-1)) {
+          return true;
+        }
+
+        return false;
+      }
+
+      const vowels = norm.replace(/[^aeiouáàâãéêíóôõúü]/g, '');
+      const lastVowels = vowels.slice(-2);
+
+      const allDictionaryWords = new Set();
+      Object.entries(RHYME_DICTIONARY).forEach(([key, data]) => {
+        allDictionaryWords.add(key);
+        data.consonant.forEach(w => allDictionaryWords.add(w));
+        data.assonant.forEach(w => allDictionaryWords.add(w));
+      });
+      Object.values(POETIC_SYNONYMS).forEach(list => {
+        list.forEach(w => allDictionaryWords.add(w));
+      });
+
+      const primarySet = new Set();
+      const secondarySet = new Set();
+
+      // 1. Rimas diretas cadastradas para a palavra digitada vêm em primeiro lugar
+      if (RHYME_DICTIONARY[norm]) {
+        RHYME_DICTIONARY[norm].consonant.forEach(w => {
+          if (w && normalizeWord(w) !== norm) primarySet.add(w);
+        });
+      }
+
+      // 2. Qualquer palavra do dicionário que rime de fato com a palavra digitada também entra em primeiro lugar
+      allDictionaryWords.forEach(candidate => {
+        if (!candidate || normalizeWord(candidate) === norm) return;
+        if (hasRealRhyme(norm, candidate)) {
+          primarySet.add(candidate);
+        }
+      });
+
+      // 3. Toantes, sinônimos e palavras de campo próximo ficam apenas nas sugestões secundárias
+      if (RHYME_DICTIONARY[norm]) {
+        RHYME_DICTIONARY[norm].assonant.forEach(w => {
+          if (w && !primarySet.has(w)) {
+            secondarySet.add(w);
+          }
+        });
+      }
+
+      allDictionaryWords.forEach(candidate => {
+        if (!candidate || normalizeWord(candidate) === norm || primarySet.has(candidate)) return;
+        if (lastVowels.length === 2) {
+          const candVowels = normalizeWord(candidate).replace(/[^aeiouáàâãéêíóôõúü]/g, '');
+          if (candVowels.endsWith(lastVowels)) {
+            secondarySet.add(candidate);
+          }
+        }
+      });
+
+      const synonyms = POETIC_SYNONYMS[norm] || [];
+      synonyms.forEach(syn => {
+        if (normalizeWord(syn) !== norm && !primarySet.has(syn)) {
+          if (hasRealRhyme(norm, syn)) {
+            primarySet.add(syn);
+          } else {
+            secondarySet.add(syn);
+          }
+        }
+      });
+
+      ['verso', 'canto', 'brisa', 'eco', 'sombra', 'aurora', 'maré', 'caminho', 'trilha', 'lembrança'].forEach(extra => {
+        if (normalizeWord(extra) !== norm && !primarySet.has(extra) && hasRealRhyme(norm, extra)) {
+          primarySet.add(extra);
+        }
+      });
+
+      primarySet.forEach(w => secondarySet.delete(w));
+
+      return {
+        primary: Array.from(primarySet),
+        secondary: Array.from(secondarySet)
+      };
+    }
+
+    // =========================================================================
+    // 5. RENDERIZAÇÃO DO EDITOR E RIMAS EM TEMPO REAL
+    // =========================================================================
+    function renderEditor() {
+      const poem = getCurrentPoem();
+      const titleInput = document.getElementById('poem-title-input');
+      const editor = document.getElementById('poem-editor');
+
+      if (titleInput) titleInput.value = poem.title || '';
+      if (editor) editor.value = poem.content || '';
+
+      updateEditorMetricsAndRhymes();
+    }
+
+    function updateEditorMetricsAndRhymes() {
+      const editor = document.getElementById('poem-editor');
+      const text = editor ? editor.value : '';
+
+      // Contagem de versos e palavras
+      const lines = text.split('\n');
+      const nonEmptyLines = lines.filter(l => l.trim().length > 0);
+      const words = text.trim() ? text.trim().split(/\s+/).filter(Boolean) : [];
+
+      const verseCountEl = document.getElementById('verse-count');
+      const wordCountEl = document.getElementById('word-count');
+      if (verseCountEl) verseCountEl.textContent = `${nonEmptyLines.length} ${nonEmptyLines.length === 1 ? 'verso' : 'versos'}`;
+      if (wordCountEl) wordCountEl.textContent = `${words.length} ${words.length === 1 ? 'palavra' : 'palavras'}`;
+
+      // Régua lateral silenciosa de sílabas poéticas
+      const gutter = document.getElementById('meter-gutter');
+      if (gutter) {
+        let prevSyllables = null;
+        gutter.innerHTML = lines.map(line => {
+          if (!line.trim()) {
+            prevSyllables = null;
+            return '<div class="h-[18px]"></div>';
+          }
+          const syl = countPoeticSyllables(line);
+          const sameRhythm = prevSyllables !== null && prevSyllables === syl;
+          prevSyllables = syl;
+          return `<div class="h-[18px] leading-[18px] ${sameRhythm ? 'text-accent dark:text-accent-light font-semibold' : ''}">${syl}</div>`;
+        }).join('');
+      }
+
+      // Palavra ativa antes do cursor (ou última palavra do texto)
+      const cursorPos = editor ? editor.selectionStart : text.length;
+      const textBeforeCursor = text.slice(0, cursorPos);
+      const match = textBeforeCursor.match(/([a-zA-ZáàâãéêíóôõúüçÁÀÂÃÉÊÍÓÔÕÚÜÇ-]+)\s*$/);
+      const activeWord = match ? match[1] : '';
+
+      renderRhymesForWord(activeWord);
+    }
+
+    function renderRhymesForWord(rawWord) {
+      const displayEl = document.getElementById('active-word-display');
+      const sylEl = document.getElementById('active-word-syllables');
+      const emptyState = document.getElementById('empty-rhymes-state');
+      const grid = document.getElementById('rhymes-grid');
+      const secondarySection = document.getElementById('secondary-suggestions-section');
+      const secondaryGrid = document.getElementById('secondary-suggestions-grid');
+      const freeBanner = document.getElementById('free-limit-banner');
+
+      const norm = normalizeWord(rawWord);
+
+      if (!norm) {
+        if (displayEl) displayEl.textContent = 'aguardando palavra...';
+        if (sylEl) sylEl.classList.add('hidden');
+        if (emptyState) emptyState.classList.remove('hidden');
+        if (grid) grid.classList.add('hidden');
+        if (secondarySection) secondarySection.classList.add('hidden');
+        if (freeBanner) freeBanner.classList.add('hidden');
+        return;
+      }
+
+      const sylCount = countPoeticSyllables(norm);
+      if (displayEl) displayEl.textContent = norm;
+      if (sylEl) {
+        sylEl.textContent = `${sylCount} ${sylCount === 1 ? 'sílaba' : 'sílabas'}`;
+        sylEl.classList.remove('hidden');
+      }
+
+      const { primary, secondary } = generateDynamicRhymes(norm);
+
+      // Exibe sempre as rimas diretas da palavra digitada em primeiro lugar, sem corte por créditos/limite
+      const visiblePrimary = primary;
+      const visibleSecondary = secondary;
+
+      if (emptyState) emptyState.classList.add('hidden');
+
+      if (grid) {
+        grid.classList.remove('hidden');
+        if (visiblePrimary.length === 0) {
+          grid.innerHTML = `
+            <div class="col-span-full py-3 text-center text-xs text-ink-muted dark:text-ink-darkMuted">
+              Nenhuma rima direta imediata para "<span class="font-serif italic">${norm}</span>". Veja outras sugestões logo abaixo.
+            </div>
+          `;
+        } else {
+          grid.innerHTML = visiblePrimary.map((rhyme, idx) => {
+            const rSyl = countPoeticSyllables(rhyme);
+            return `
+              <button
+                onclick="handleRhymeClick('${rhyme.replace(/'/g, "\\'")}')"
+                style="animation-delay: ${Math.min(idx * 18, 180)}ms"
+                class="animate-rhyme opacity-0 group flex items-center justify-between px-4 py-2 rounded-full bg-paper-light dark:bg-paper-dark border border-gray-200 dark:border-zinc-800 hover:border-accent dark:hover:border-accent-light transition text-left cursor-pointer"
+              >
+                <span class="font-serif text-sm text-ink-light dark:text-ink-dark group-hover:text-accent dark:group-hover:text-accent-light truncate">
+                  ${rhyme}
+                </span>
+                <span class="text-[10px] text-ink-muted dark:text-ink-darkMuted ml-2 shrink-0">
+                  ${rSyl}s
+                </span>
+              </button>
+            `;
+          }).join('');
+        }
+      }
+
+      if (secondarySection && secondaryGrid) {
+        if (visibleSecondary.length > 0) {
+          secondarySection.classList.remove('hidden');
+          secondaryGrid.innerHTML = visibleSecondary.map((item, idx) => {
+            const itemSyl = countPoeticSyllables(item);
+            return `
+              <button
+                onclick="handleRhymeClick('${item.replace(/'/g, "\\'")}')"
+                style="animation-delay: ${Math.min((visiblePrimary.length + idx) * 18, 220)}ms"
+                class="animate-rhyme opacity-0 group flex items-center justify-between px-4 py-2 rounded-full bg-paper-light/80 dark:bg-paper-dark/80 border border-gray-200/80 dark:border-zinc-800/80 hover:border-accent dark:hover:border-accent-light transition text-left cursor-pointer"
+              >
+                <span class="font-serif text-sm text-ink-muted dark:text-ink-darkMuted group-hover:text-accent dark:group-hover:text-accent-light truncate">
+                  ${item}
+                </span>
+                <span class="text-[10px] text-ink-muted dark:text-ink-darkMuted ml-2 shrink-0">
+                  ${itemSyl}s
+                </span>
+              </button>
+            `;
+          }).join('');
+        } else {
+          secondarySection.classList.add('hidden');
+        }
+      }
+
+      const totalAvailable = primary.length + secondary.length;
+      if (freeBanner) {
+        freeBanner.classList.add('hidden');
+      }
+    }
+
+    function handleRhymeClick(word) {
+      if (appState.plan !== 'free') {
+        openWordDetailModal(word);
+      } else {
+        insertWordIntoEditor(word);
+      }
+    }
+
+    function insertWordIntoEditor(word) {
+      const editor = document.getElementById('poem-editor');
+      if (!editor) return;
+
+      const start = editor.selectionStart;
+      const end = editor.selectionEnd;
+      const text = editor.value;
+      const before = text.slice(0, start);
+      const after = text.slice(end);
+
+      const needsSpace = before.length > 0 && !/[\s\n]$/.test(before);
+      const insertText = (needsSpace ? ' ' : '') + word;
+
+      editor.value = before + insertText + after;
+      const newPos = start + insertText.length;
+      editor.focus();
+      editor.setSelectionRange(newPos, newPos);
+
+      const poem = getCurrentPoem();
+      poem.content = editor.value;
+      poem.updatedAt = Date.now();
+      saveState();
+      updateEditorMetricsAndRhymes();
+      renderPoemsList();
+    }
+
+    function tryStarterWord(word) {
+      const editor = document.getElementById('poem-editor');
+      if (!editor) return;
+      editor.value = word;
+      editor.focus();
+      editor.setSelectionRange(word.length, word.length);
+
+      const poem = getCurrentPoem();
+      poem.content = word;
+      poem.updatedAt = Date.now();
+      saveState();
+      updateEditorMetricsAndRhymes();
+      renderPoemsList();
+    }
+
+    // =========================================================================
+    // 6. LISTA DO CADERNO E UI GERAL
+    // =========================================================================
+    let openPoemMenuId = null;
+
+    function togglePoemMenu(id, event) {
+      if (event) event.stopPropagation();
+      openPoemMenuId = openPoemMenuId === id ? null : id;
+      renderPoemsList();
+    }
+
+    document.addEventListener('click', (event) => {
+      if (!openPoemMenuId) return;
+      if (!event.target.closest('.poem-menu-wrapper')) {
+        openPoemMenuId = null;
+        renderPoemsList();
+      }
+    });
+
+    function renderPoemsList() {
+      const listEl = document.getElementById('poems-list');
+      const badgeEl = document.getElementById('poem-count-badge');
+      const isPro = appState.plan !== 'free';
+
+      if (badgeEl) {
+        badgeEl.textContent = isPro ? `${appState.poems.length}` : `${appState.poems.length}/${MAX_FREE_POEMS}`;
+      }
+
+      if (!listEl) return;
+
+      const sortedPoems = [...appState.poems].sort((a, b) => {
+        if (Boolean(a.favorite) === Boolean(b.favorite)) return 0;
+        return a.favorite ? -1 : 1;
+      });
+
+      listEl.innerHTML = sortedPoems.map(p => {
+        const isActive = p.id === appState.currentPoemId;
+        const isMenuOpen = openPoemMenuId === p.id;
+        const firstLine = (p.content || '').split('\n').find(l => l.trim()) || 'Folha em branco';
+        const displayTitle = (p.title && p.title.trim()) ? p.title.trim() : firstLine.slice(0, 28);
 
         return `
-          <div class="p-3.5 rounded-xl border border-paper-borderLight dark:border-paper-borderDark bg-paper-elevatedLight/50 dark:bg-paper-dark/60 flex items-center justify-between gap-3 transition">
-            <button type="button" data-notebook-open="${poem.id}" class="flex-1 text-left min-w-0 cursor-pointer flex items-start gap-2.5">
-              <svg class="w-4 h-4 mt-0.5 shrink-0 text-ink-mutedLight dark:text-ink-mutedDark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-                <polyline points="14 2 14 8 20 8"></polyline>
+          <div
+            onclick="selectPoem('${p.id}')"
+            class="poem-menu-wrapper relative group flex items-center justify-between px-4 py-2.5 rounded-full text-xs transition cursor-pointer ${
+              isActive
+                ? 'bg-gray-200/90 dark:bg-zinc-900 font-medium text-ink-light dark:text-ink-dark'
+                : 'text-ink-muted dark:text-ink-darkMuted hover:bg-gray-200/50 dark:hover:bg-zinc-800/50'
+            }"
+          >
+            <div class="flex items-center gap-1.5 truncate pr-2 min-w-0">
+              ${p.favorite ? `<span class="text-accent dark:text-accent-light shrink-0" title="Favoritado">★</span>` : ''}
+              <span class="font-serif truncate">${displayTitle}</span>
+            </div>
+
+            <button
+              onclick="togglePoemMenu('${p.id}', event)"
+              class="p-1 rounded-full text-ink-muted dark:text-ink-darkMuted hover:bg-gray-200/80 dark:hover:bg-zinc-700/80 hover:text-ink-light dark:hover:text-ink-dark transition cursor-pointer shrink-0"
+              title="Opções do poema"
+              aria-label="Opções do poema"
+            >
+              <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                <circle cx="12" cy="5" r="1.8" />
+                <circle cx="12" cy="12" r="1.8" />
+                <circle cx="12" cy="19" r="1.8" />
               </svg>
-              <div class="min-w-0 flex-1">
-                <div class="font-serif font-medium text-sm truncate text-ink-light dark:text-ink-dark">${escapeHtml(titleText)}</div>
-                <div class="text-xs text-ink-mutedLight dark:text-ink-mutedDark truncate mt-1">${escapeHtml(excerpt || 'Sem versos')}</div>
+            </button>
+
+            ${isMenuOpen ? `
+              <div
+                onclick="event.stopPropagation()"
+                class="absolute right-2 top-10 z-40 w-36 rounded-2xl bg-paper-light dark:bg-paper-dark border border-gray-200 dark:border-zinc-700 shadow-lg py-1.5 text-xs"
+              >
+                <button
+                  onclick="toggleFavoritePoem('${p.id}', event)"
+                  class="w-full px-3.5 py-2 text-left flex items-center gap-2 text-ink-light dark:text-ink-dark hover:bg-paper-subtle dark:hover:bg-paper-darkSubtle transition cursor-pointer"
+                >
+                  <span>${p.favorite ? '★' : '☆'}</span>
+                  <span>${p.favorite ? 'Desfavoritar' : 'Favoritar'}</span>
+                </button>
+                <button
+                  onclick="deletePoem('${p.id}', event)"
+                  class="w-full px-3.5 py-2 text-left flex items-center gap-2 text-red-500 hover:bg-red-500/10 transition cursor-pointer"
+                >
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                  </svg>
+                  <span>Excluir</span>
+                </button>
               </div>
-            </button>
-            <button type="button" data-notebook-delete="${poem.id}" class="px-2.5 py-1 rounded-full text-xs text-ink-mutedLight dark:text-ink-mutedDark hover:text-ink-light dark:hover:text-ink-dark hover:bg-paper-elevatedLight dark:hover:bg-paper-elevatedDark transition shrink-0 cursor-pointer" title="Excluir poema">
-              Excluir
-            </button>
+            ` : ''}
           </div>
         `;
       }).join('');
     }
 
-    function openNotebookDrawer() {
-      syncCurrentPoemToArchive(false);
-      renderNotebookList();
-      if (el.notebookDrawer) {
-        el.notebookDrawer.classList.remove('hidden');
-        el.notebookDrawer.classList.add('flex');
+    function toggleLeftSidebar() {
+      const sidebar = document.getElementById('left-sidebar');
+      if (!sidebar) return;
+
+      const isClosed = sidebar.classList.contains('hidden');
+      if (isClosed) {
+        sidebar.classList.remove('hidden');
+        requestAnimationFrame(() => {
+          sidebar.classList.remove('w-0', 'opacity-0');
+          sidebar.classList.add('w-64', 'opacity-100');
+        });
+      } else {
+        sidebar.classList.remove('w-64', 'opacity-100');
+        sidebar.classList.add('w-0', 'opacity-0');
+        setTimeout(() => {
+          sidebar.classList.add('hidden');
+        }, 230);
       }
     }
 
-    function closeNotebookDrawer() {
-      if (el.notebookDrawer) {
-        el.notebookDrawer.classList.add('hidden');
-        el.notebookDrawer.classList.remove('flex');
-      }
-    }
+    function applyTheme() {
+      const html = document.documentElement;
+      const moons = document.querySelectorAll('.theme-icon-moon');
+      const suns = document.querySelectorAll('.theme-icon-sun');
 
-    function openDeletePoemModal(poemId) {
-      const poem = getArchive().find(p => p.id === poemId);
-      if (!poem || !el.deletePoemModal) return;
-
-      state.pendingDeletePoemId = poemId;
-      const titleText = getPoemTitleDisplay(poem);
-      if (el.deletePoemModalDesc) {
-        el.deletePoemModalDesc.textContent = `Tem certeza que deseja remover "${titleText}" do seu caderno?`;
-      }
-
-      el.deletePoemModal.classList.remove('hidden');
-      el.deletePoemModal.classList.add('flex');
-    }
-
-    function closeDeletePoemModal() {
-      state.pendingDeletePoemId = null;
-      if (el.deletePoemModal) {
-        el.deletePoemModal.classList.add('hidden');
-        el.deletePoemModal.classList.remove('flex');
-      }
-    }
-
-    function confirmDeletePendingPoem() {
-      const delId = state.pendingDeletePoemId;
-      if (!delId) {
-        closeDeletePoemModal();
-        return;
-      }
-
-      const nextList = getArchive().filter(p => p.id !== delId);
-      if (state.currentPoemId === delId) {
-        state.currentPoemId = null;
-      }
-      saveArchive(nextList);
-      closeDeletePoemModal();
-      showToast('Poema removido');
-    }
-
-    function clearPlanSelectionVisuals() {
-      document.querySelectorAll('.plan-card').forEach((card) => {
-        card.classList.remove('ring-2', 'ring-accent-light', 'dark:ring-accent-dark', 'border-accent-light', 'dark:border-accent-dark');
-      });
-    }
-
-    function showPlansGridView() {
-      if (el.plansGrid) el.plansGrid.classList.remove('hidden');
-      if (el.pixCheckoutBox) el.pixCheckoutBox.classList.add('hidden');
-      if (el.pricingModalTitle) el.pricingModalTitle.textContent = 'Atualize para ter mais acesso ao Brecha';
-      clearPlanSelectionVisuals();
-    }
-
-    function openPixCheckout(planType) {
-      state.pendingCheckoutPlan = planType;
-      const checkoutUrl = MERCADO_PAGO_LINKS[planType] || MERCADO_PAGO_LINKS.monthly;
-
-      if (el.plansGrid) el.plansGrid.classList.add('hidden');
-      if (el.pixCheckoutBox) el.pixCheckoutBox.classList.remove('hidden');
-      if (el.pricingModalTitle) el.pricingModalTitle.textContent = 'Finalizar assinatura';
-
-      if (el.pixPlanSummary) {
-        el.pixPlanSummary.textContent = planType === 'annual'
-          ? 'Plano Anual — R$ 108,00/ano (Economize 30%)'
-          : 'Plano Mensal — R$ 12,90/mês';
-      }
-
-      if (el.mercadoPagoCheckoutLink) {
-        el.mercadoPagoCheckoutLink.href = checkoutUrl;
-      }
-
-      window.open(checkoutUrl, '_blank', 'noopener,noreferrer');
-    }
-
-    function checkAutoProActivationFromUrl() {
-      try {
-        const params = new URLSearchParams(window.location.search);
-        const proParam = (params.get('brecha_pro') || params.get('ativar') || '').toLowerCase();
-
-        if (proParam === 'monthly' || proParam === 'mensal' || proParam === 'pro_mensal_ok') {
-          localStorage.setItem(STORAGE_KEYS.PLAN, 'monthly');
-          params.delete('brecha_pro');
-          params.delete('ativar');
-          const cleanQuery = params.toString();
-          const cleanUrl = window.location.pathname + (cleanQuery ? '?' + cleanQuery : '') + window.location.hash;
-          window.history.replaceState({}, document.title, cleanUrl);
-          return 'monthly';
-        }
-
-        if (proParam === 'annual' || proParam === 'anual' || proParam === 'pro_anual_ok') {
-          localStorage.setItem(STORAGE_KEYS.PLAN, 'annual');
-          params.delete('brecha_pro');
-          params.delete('ativar');
-          const cleanQuery = params.toString();
-          const cleanUrl = window.location.pathname + (cleanQuery ? '?' + cleanQuery : '') + window.location.hash;
-          window.history.replaceState({}, document.title, cleanUrl);
-          return 'annual';
-        }
-      } catch {
-        // Ignora falhas de leitura de URL
-      }
-      return null;
-    }
-
-    function openPricingModal(showLimitBanner = false) {
-      if (!el.pricingModal) return;
-      if (el.limitNoticeBanner) {
-        el.limitNoticeBanner.classList.toggle('hidden', !showLimitBanner);
-      }
-      showPlansGridView();
-      el.pricingModal.classList.remove('hidden');
-      el.pricingModal.classList.add('flex');
-    }
-
-    function closePricingModal() {
-      if (!el.pricingModal) return;
-      el.pricingModal.classList.add('hidden');
-      el.pricingModal.classList.remove('flex');
-      showPlansGridView();
-    }
-
-    function applyPlan(planName) {
-      localStorage.setItem(STORAGE_KEYS.PLAN, planName);
-      updatePlanButtonLabel();
-      updateArchiveBadge();
-      updateSilentMeterGutter();
-      renderRhymes(state.targetWord);
-      closePricingModal();
-      showToast(planName === 'free' ? 'Plano Gratuito ativo' : 'Brecha Pro ativado!');
-    }
-
-    function initTheme() {
-      const savedTheme = localStorage.getItem(STORAGE_KEYS.THEME);
-      if (savedTheme === 'dark') {
-        document.documentElement.classList.add('dark');
-      } else if (savedTheme === 'light') {
-        document.documentElement.classList.remove('dark');
-      } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
-        document.documentElement.classList.add('dark');
+      if (appState.theme === 'dark') {
+        html.classList.add('dark');
+        html.classList.remove('light');
+        moons.forEach(el => el.classList.add('hidden'));
+        suns.forEach(el => el.classList.remove('hidden'));
+      } else {
+        html.classList.remove('dark');
+        html.classList.add('light');
+        moons.forEach(el => el.classList.remove('hidden'));
+        suns.forEach(el => el.classList.add('hidden'));
       }
     }
 
     function toggleTheme() {
-      const isDark = document.documentElement.classList.toggle('dark');
-      localStorage.setItem(STORAGE_KEYS.THEME, isDark ? 'dark' : 'light');
+      appState.theme = appState.theme === 'dark' ? 'light' : 'dark';
+      saveState();
+      applyTheme();
     }
 
-    function handleRhymeAreaAction(e) {
-      const insertBtn = e.target.closest('[data-insert-word]');
-      if (insertBtn) {
-        const word = insertBtn.getAttribute('data-insert-word');
-        insertWordIntoEditor(word);
-        return;
-      }
+    function updatePlanUI() {
+      const isPro = appState.plan !== 'free';
+      const planPill = document.getElementById('plan-pill');
+      const sidebarPlanLabel = document.getElementById('sidebar-plan-label');
+      const btnFree = document.getElementById('btn-plan-free');
+      const btnMonthly = document.getElementById('btn-plan-monthly');
+      const btnYearly = document.getElementById('btn-plan-yearly');
 
-      const upgradeBtn = e.target.closest('[data-open-upgrade]');
-      if (upgradeBtn) {
-        openPricingModal(false);
-      }
-    }
-
-    function initApp() {
-      const activatedPlan = checkAutoProActivationFromUrl();
-      runAlternatingSplash();
-      initTheme();
-      state.hasUsedBefore = localStorage.getItem(STORAGE_KEYS.HAS_USED) === '1';
-
-      try {
-        const rawDraft = localStorage.getItem(STORAGE_KEYS.DRAFT);
-        if (rawDraft) {
-          const draft = JSON.parse(rawDraft);
-          state.currentPoemId = draft.id || null;
-          if (el.poemTitle && typeof draft.title === 'string') el.poemTitle.value = draft.title;
-          if (el.poemEditor && typeof draft.content === 'string') el.poemEditor.value = draft.content;
+      if (planPill) {
+        planPill.textContent = isPro ? 'Pro' : 'Grátis';
+        if (isPro) {
+          planPill.classList.add('text-accent', 'dark:text-accent-light', 'border-accent/30');
         }
-      } catch {
-        // Ignora rascunho corrompido
       }
-
-      updatePlanButtonLabel();
-      updateArchiveBadge();
-      renderLeftPoemsSidebar();
-      updateOnboardingPlaceholders();
-      updateSilentMeterGutter();
-      renderRhymes(detectTargetWord());
-
-      if (activatedPlan) {
-        setTimeout(() => {
-          showToast('Pagamento confirmado! Brecha Pro ativado.');
-        }, 1700);
+      if (sidebarPlanLabel) {
+        sidebarPlanLabel.textContent = isPro ? 'Brecha Pro Ativo' : 'Plano Gratuito';
+      }
+      if (btnFree) {
+        btnFree.textContent = appState.plan === 'free' ? 'Plano atual' : 'Voltar ao Gratuito';
+      }
+      if (btnMonthly) {
+        btnMonthly.textContent = appState.plan === 'monthly' ? 'Plano ativo' : 'Assinar Mensal';
+      }
+      if (btnYearly) {
+        btnYearly.textContent = appState.plan === 'yearly' ? 'Plano ativo' : 'Assinar Anual';
       }
     }
 
-    safeOn(el.brechaSidebarBtn, 'click', () => setLeftSidebarOpen(!state.leftSidebarOpen));
-    safeOn(el.leftSidebarBackdrop, 'click', () => setLeftSidebarOpen(false));
-
-    safeOn(el.leftPoemsList, 'click', (e) => {
-      const menuToggleBtn = e.target.closest('[data-poem-menu-toggle]');
-      if (menuToggleBtn) {
-        e.stopPropagation();
-        const poemId = menuToggleBtn.getAttribute('data-poem-menu-toggle');
-        const targetPopover = el.leftPoemsList.querySelector(`[data-poem-menu-popover="${poemId}"]`);
-        const isAlreadyOpen = targetPopover && !targetPopover.classList.contains('hidden');
-
-        el.leftPoemsList.querySelectorAll('[data-poem-menu-popover]').forEach((pop) => {
-          pop.classList.add('hidden');
-        });
-
-        if (targetPopover && !isAlreadyOpen) {
-          targetPopover.classList.remove('hidden');
-        }
+    // =========================================================================
+    // 7. AÇÕES DA FOLHA (COPIAR, BAIXAR, LIMPAR) E MODAIS
+    // =========================================================================
+    function copyCurrentPoem() {
+      const poem = getCurrentPoem();
+      const fullText = [poem.title, poem.content].filter(Boolean).join('\n\n').trim();
+      if (!fullText) {
+        showToast('A folha está vazia');
         return;
       }
 
-      const favBtn = e.target.closest('[data-poem-favorite]');
-      if (favBtn) {
-        e.stopPropagation();
-        const poemId = favBtn.getAttribute('data-poem-favorite');
-        toggleFavoritePoem(poemId);
-        return;
-      }
+      const temp = document.createElement('textarea');
+      temp.value = fullText;
+      document.body.appendChild(temp);
+      temp.select();
+      document.execCommand('copy');
+      document.body.removeChild(temp);
+      showToast('Poema copiado para a área de transferência');
+    }
 
-      const delBtn = e.target.closest('[data-poem-delete]');
-      if (delBtn) {
-        e.stopPropagation();
-        const poemId = delBtn.getAttribute('data-poem-delete');
-        el.leftPoemsList.querySelectorAll('[data-poem-menu-popover]').forEach((pop) => {
-          pop.classList.add('hidden');
-        });
-        openDeletePoemModal(poemId);
-        return;
-      }
-
-      const openBtn = e.target.closest('[data-open-poem]');
-      if (!openBtn) return;
-      const openId = openBtn.getAttribute('data-open-poem');
-      const poem = getArchive().find(p => p.id === openId);
-      if (poem) {
-        state.currentPoemId = poem.id;
-        if (el.poemTitle) el.poemTitle.value = poem.title || '';
-        if (el.poemEditor) el.poemEditor.value = poem.content || '';
-        localStorage.setItem(STORAGE_KEYS.DRAFT, JSON.stringify(poem));
-        markUserAsExperienced();
-        updateSilentMeterGutter();
-        renderRhymes(detectTargetWord());
-        renderLeftPoemsSidebar();
-        if (window.innerWidth < 768) {
-          setLeftSidebarOpen(false);
-        }
-        showToast('Poema carregado');
-      }
-    });
-
-    safeOn(document, 'click', (e) => {
-      if (!e.target.closest('[data-poem-menu-toggle]') && !e.target.closest('[data-poem-menu-popover]') && el.leftPoemsList) {
-        el.leftPoemsList.querySelectorAll('[data-poem-menu-popover]').forEach((pop) => {
-          pop.classList.add('hidden');
-        });
-      }
-    });
-
-    safeOn(el.poemTitle, 'input', handleEditorUpdate);
-    safeOn(el.poemEditor, 'input', handleEditorUpdate);
-    safeOn(el.poemEditor, 'click', () => renderRhymes(detectTargetWord()));
-    safeOn(el.poemEditor, 'keyup', () => renderRhymes(detectTargetWord()));
-    safeOn(el.poemEditor, 'scroll', () => {
-      if (el.silentMeterGutter && el.poemEditor) {
-        el.silentMeterGutter.scrollTop = el.poemEditor.scrollTop;
-      }
-    });
-
-    safeOn(el.rhymeChipsContainer, 'click', handleRhymeAreaAction);
-    safeOn(el.synonymsChipsContainer, 'click', handleRhymeAreaAction);
-
-    safeOn(el.newPoemBtn, 'click', createNewPoem);
-    safeOn(el.drawerNewPoemBtn, 'click', () => {
-      closeNotebookDrawer();
-      createNewPoem();
-    });
-
-    safeOn(el.openNotebookBtn, 'click', openNotebookDrawer);
-    safeOn(el.closeNotebookBtn, 'click', closeNotebookDrawer);
-    safeOn(el.notebookBackdrop, 'click', closeNotebookDrawer);
-
-    safeOn(el.savedPoemsList, 'click', (e) => {
-      const delBtn = e.target.closest('[data-notebook-delete]');
-      if (delBtn) {
-        const delId = delBtn.getAttribute('data-notebook-delete');
-        openDeletePoemModal(delId);
-        return;
-      }
-
-      const openBtn = e.target.closest('[data-notebook-open]');
-      if (openBtn) {
-        const openId = openBtn.getAttribute('data-notebook-open');
-        const poem = getArchive().find(p => p.id === openId);
-        if (poem) {
-          state.currentPoemId = poem.id;
-          if (el.poemTitle) el.poemTitle.value = poem.title || '';
-          if (el.poemEditor) el.poemEditor.value = poem.content || '';
-          localStorage.setItem(STORAGE_KEYS.DRAFT, JSON.stringify(poem));
-          markUserAsExperienced();
-          updateSilentMeterGutter();
-          renderRhymes(detectTargetWord());
-          renderLeftPoemsSidebar();
-          closeNotebookDrawer();
-          showToast('Poema carregado');
-        }
-      }
-    });
-
-    safeOn(el.cancelDeletePoemBtn, 'click', closeDeletePoemModal);
-    safeOn(el.deletePoemBackdrop, 'click', closeDeletePoemModal);
-    safeOn(el.confirmDeletePoemBtn, 'click', confirmDeletePendingPoem);
-
-    safeOn(el.downloadTxtBtn, 'click', () => {
-      const title = (el.poemTitle ? el.poemTitle.value : '').trim();
-      const body = el.poemEditor ? el.poemEditor.value : '';
-      const fullText = title ? `${title}\n\n${body}` : body;
-      if (!fullText.trim()) {
+    function downloadCurrentPoem() {
+      const poem = getCurrentPoem();
+      const fullText = [poem.title, poem.content].filter(Boolean).join('\n\n').trim();
+      if (!fullText) {
         showToast('Escreva algo antes de baixar');
         return;
       }
-      const safeName = (title || 'poema-brecha')
-        .toLowerCase()
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/^-|-$/g, '') || 'poema-brecha';
 
       const blob = new Blob([fullText], { type: 'text/plain;charset=utf-8' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
+      const safeName = (poem.title || 'poema-brecha').toLowerCase().replace(/[^a-z0-9-_]+/g, '-');
       a.href = url;
       a.download = `${safeName}.txt`;
       document.body.appendChild(a);
@@ -1603,33 +1331,214 @@
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
       showToast('Arquivo .txt baixado');
+    }
+
+    function confirmClearSheet() {
+      const modal = document.getElementById('custom-modal');
+      const title = document.getElementById('modal-title');
+      const body = document.getElementById('modal-body');
+      const cancelBtn = document.getElementById('modal-cancel');
+      const confirmBtn = document.getElementById('modal-confirm');
+
+      if (!modal) return;
+      title.textContent = 'Limpar folha atual?';
+      body.textContent = 'Todo o texto desta folha será apagado. Essa ação não pode ser desfeita.';
+      cancelBtn.textContent = 'Cancelar';
+      confirmBtn.textContent = 'Confirmar';
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      cancelBtn.onclick = () => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      };
+
+      confirmBtn.onclick = () => {
+        const poem = getCurrentPoem();
+        poem.title = '';
+        poem.content = '';
+        poem.updatedAt = Date.now();
+        saveState();
+        renderEditor();
+        renderPoemsList();
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        showToast('Folha limpa');
+      };
+    }
+
+    function openLimitModal() {
+      const modal = document.getElementById('limit-modal');
+      if (!modal) return;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeLimitModal() {
+      const modal = document.getElementById('limit-modal');
+      if (!modal) return;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function openWordDetailModal(word) {
+      const modal = document.getElementById('word-detail-modal');
+      const wordEl = document.getElementById('detail-word');
+      const sylEl = document.getElementById('detail-syllables');
+      const listEl = document.getElementById('detail-synonyms-list');
+      const insertBtn = document.getElementById('detail-insert-btn');
+
+      if (!modal) return;
+      const norm = normalizeWord(word);
+      const syl = countPoeticSyllables(norm);
+      const synonyms = POETIC_SYNONYMS[norm] || ['verso', 'canto', 'imagem', 'voz', 'ritmo'];
+
+      wordEl.textContent = word;
+      sylEl.textContent = `${syl} ${syl === 1 ? 'sílaba poética' : 'sílabas poéticas'}`;
+      listEl.innerHTML = synonyms.map(syn => `
+        <button
+          onclick="insertWordIntoEditor('${syn.replace(/'/g, "\\'")}'); closeWordDetailModal();"
+          class="px-3 py-1.5 rounded-xl text-xs font-serif bg-paper-light dark:bg-paper-dark border border-gray-200 dark:border-zinc-700 hover:border-accent transition cursor-pointer"
+        >
+          ${syn} (${countPoeticSyllables(syn)}s)
+        </button>
+      `).join('');
+
+      insertBtn.onclick = () => {
+        insertWordIntoEditor(word);
+        closeWordDetailModal();
+      };
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeWordDetailModal() {
+      const modal = document.getElementById('word-detail-modal');
+      if (!modal) return;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    // =========================================================================
+    // 8. NAVEGAÇÃO DE PLANOS E CHECKOUT
+    // =========================================================================
+    function openPlansView() {
+      document.getElementById('editor-view')?.classList.add('hidden');
+      document.getElementById('plans-view')?.classList.remove('hidden');
+      document.getElementById('back-to-editor-btn')?.classList.remove('hidden');
+    }
+
+    function closePlansView() {
+      document.getElementById('plans-view')?.classList.add('hidden');
+      document.getElementById('editor-view')?.classList.remove('hidden');
+      document.getElementById('back-to-editor-btn')?.classList.add('hidden');
+      closePixCheckout();
+    }
+
+    function selectPlan(plan) {
+      if (plan === 'free') {
+        appState.plan = 'free';
+        saveState();
+        updatePlanUI();
+        renderPoemsList();
+        updateEditorMetricsAndRhymes();
+        showToast('Plano Gratuito selecionado');
+      }
+    }
+
+    function openPixCheckout(planType) {
+      const box = document.getElementById('pix-checkout-box');
+      const title = document.getElementById('checkout-plan-title');
+      if (!box || !title) return;
+
+      title.textContent = planType === 'yearly'
+        ? 'Pagamento via Pix — Plano Pro Anual (R$ 108,00)'
+        : 'Pagamento via Pix — Plano Pro Mensal (R$ 12,90)';
+
+      box.classList.remove('hidden');
+      box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function closePixCheckout() {
+      document.getElementById('pix-checkout-box')?.classList.add('hidden');
+    }
+
+    function copyPixKey() {
+      const input = document.getElementById('pix-key-input');
+      if (!input) return;
+      input.select();
+      document.execCommand('copy');
+      showToast('Chave Pix copiada!');
+    }
+
+    function showToast(message) {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+
+      const toast = document.createElement('div');
+      toast.className = 'px-4 py-2 rounded-full bg-ink-light text-white dark:bg-ink-dark dark:text-ink-light text-xs font-medium shadow-lg animate-rhyme';
+      toast.textContent = message;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => toast.remove(), 260);
+      }, 2400);
+    }
+
+    // =========================================================================
+    // 9. INICIALIZAÇÃO E EVENTOS
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      applyTheme();
+      updatePlanUI();
+      renderEditor();
+      renderPoemsList();
+
+      const titleInput = document.getElementById('poem-title-input');
+      const editor = document.getElementById('poem-editor');
+
+      if (titleInput) {
+        titleInput.addEventListener('input', () => {
+          const poem = getCurrentPoem();
+          poem.title = titleInput.value;
+          poem.updatedAt = Date.now();
+          saveState();
+          renderPoemsList();
+        });
+      }
+
+      if (editor) {
+        editor.addEventListener('input', () => {
+          const poem = getCurrentPoem();
+          poem.content = editor.value;
+          poem.updatedAt = Date.now();
+          saveState();
+          updateEditorMetricsAndRhymes();
+          renderPoemsList();
+        });
+
+        editor.addEventListener('click', updateEditorMetricsAndRhymes);
+        editor.addEventListener('keyup', updateEditorMetricsAndRhymes);
+
+        editor.addEventListener('scroll', () => {
+          const gutter = document.getElementById('meter-gutter');
+          if (gutter) gutter.scrollTop = editor.scrollTop;
+        });
+      }
+
+      // Remove a tela de abertura (splash screen) suavemente
+      const splash = document.getElementById('splash-screen');
+      if (splash) {
+        setTimeout(() => {
+          splash.classList.add('splash-exit');
+          setTimeout(() => splash.remove(), 650);
+        }, 650);
+      }
     });
-
-    safeOn(el.themeToggleBtn, 'click', toggleTheme);
-
-    safeOn(el.planBadgeBtn, 'click', () => openPricingModal(false));
-    safeOn(el.drawerUpgradeBtn, 'click', () => {
-      closeNotebookDrawer();
-      openPricingModal(false);
-    });
-    safeOn(el.closePricingBtn, 'click', closePricingModal);
-    safeOn(el.pricingBackdrop, 'click', closePricingModal);
-
-    document.querySelectorAll('.plan-card').forEach((card) => {
-      safeOn(card, 'mouseenter', () => {
-        clearPlanSelectionVisuals();
-        card.classList.add('ring-2', 'ring-accent-light', 'dark:ring-accent-dark', 'border-accent-light', 'dark:border-accent-dark');
-      });
-    });
-
-    safeOn(el.selectFreeBtn, 'click', () => applyPlan('free'));
-    safeOn(el.chooseMonthlyBtn, 'click', () => openPixCheckout('monthly'));
-    safeOn(el.chooseAnnualBtn, 'click', () => openPixCheckout('annual'));
-    safeOn(el.backToPlansBtn, 'click', showPlansGridView);
-
-    safeOn(window, 'resize', updateSilentMeterGutter);
-
-    initApp();
   </script>
 </body>
 </html>
