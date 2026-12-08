@@ -765,7 +765,10 @@
           if (parsed && typeof parsed === 'object') {
             appState.plan = ['free', 'monthly', 'yearly'].includes(parsed.plan) ? parsed.plan : 'free';
             appState.theme = 'dark';
-            appState.poems = Array.isArray(parsed.poems) ? parsed.poems : [];
+            // Remove folhas vazias residuais para que o aplicativo abra sempre limpo
+            appState.poems = Array.isArray(parsed.poems)
+              ? parsed.poems.filter(p => p && ((p.title && p.title.trim()) || (p.content && p.content.trim())))
+              : [];
             appState.currentPoemId = parsed.currentPoemId || null;
           }
         }
@@ -1660,6 +1663,12 @@
 
       const titleInput = document.getElementById('poem-title-input');
       const editor = document.getElementById('poem-editor');
+
+      // Garante que os campos iniciem vazios e prontos para digitar quando não há poema salvo
+      if (!getCurrentPoem()) {
+        if (titleInput) titleInput.value = '';
+        if (editor) editor.value = '';
+      }
 
       if (titleInput) {
         titleInput.addEventListener('input', () => {
