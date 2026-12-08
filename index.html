@@ -389,7 +389,6 @@
           Voltar à folha
         </button>
         <div class="flex items-center gap-3">
-          <span class="text-xs font-medium text-ink-muted dark:text-ink-darkMuted">Brecha</span>
           <button onclick="closePlansView()" class="w-8 h-8 rounded-full flex items-center justify-center bg-paper-subtle dark:bg-paper-darkSubtle border border-gray-200 dark:border-zinc-800 text-ink-muted dark:text-ink-darkMuted hover:text-ink-light dark:hover:text-ink-dark hover:border-accent transition cursor-pointer" title="Fechar planos e voltar ao Brecha" aria-label="Fechar planos">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
@@ -481,32 +480,6 @@
               </button>
             </div>
           </div>
-
-          <!-- ÁREA DE CHECKOUT PIX -->
-          <div id="pix-checkout-box" class="hidden rounded-2xl p-6 bg-paper-subtle dark:bg-paper-darkSubtle border border-gray-200 dark:border-zinc-800 space-y-4">
-            <div class="flex items-start justify-between gap-4">
-              <div>
-                <h4 id="checkout-plan-title" class="font-serif text-lg font-medium">Pagamento via Pix — Plano Pro Mensal (R$ 12,90)</h4>
-                <p class="text-xs text-ink-muted dark:text-ink-darkMuted mt-1">
-                  Copie a chave Pix abaixo para concluir sua assinatura. Assim que o pagamento for confirmado pelo redirecionamento, o acesso Pro é ativado automaticamente.
-                </p>
-              </div>
-              <button onclick="closePixCheckout()" class="text-xs text-ink-muted hover:text-ink-light dark:hover:text-ink-dark cursor-pointer">Fechar</button>
-            </div>
-
-            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-            <input
-              id="pix-key-input"
-              type="text"
-              readonly
-              value="00020126580014br.gov.bcb.pix0136brecha-pro-assinatura@pagamentos.com.br5204000053039865802BR5913BRECHA POESIA6009SAO PAULO62070503***6304E2CA"
-              class="flex-1 px-3.5 py-2.5 rounded-xl bg-paper-light dark:bg-paper-dark border border-gray-200 dark:border-zinc-800 text-xs font-mono text-ink-muted dark:text-ink-darkMuted focus:outline-none select-all"
-            />
-            <button onclick="copyPixKey()" class="px-4 py-2.5 rounded-xl bg-accent text-white text-xs font-medium hover:opacity-90 transition shrink-0 cursor-pointer">
-              Copiar chave Pix
-            </button>
-          </div>
-        </div>
       </div>
     </div>
 
@@ -725,21 +698,27 @@
     // 2. ESTADO GLOBAL DA APLICAÇÃO
     // =========================================================================
     const STORAGE_KEY = 'brecha_poetic_state_v1';
+    const PENDING_CHECKOUT_KEY = 'brecha_pending_checkout_v1';
+    const ACTIVATION_CHANNEL_NAME = 'brecha_plan_activation_channel';
     const MAX_FREE_POEMS = 6;
     const MAX_FREE_RHYMES = 9;
+    const MERCADO_PAGO_CHECKOUT_URLS = {
+      monthly: 'https://mpago.la/1ZFZe44',
+      yearly: 'https://mpago.la/1NGtm1m'
+    };
 
     let appState = {
-      plan: 'free', // 'free' | 'monthly' | 'yearly'
+      plan: 'free',
       theme: 'dark',
       currentPoemId: null,
       poems: []
     };
 
-    function createBlankPoem(title = '', content = '') {
+    function createBlankPoem() {
       return {
         id: 'poem_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
-        title,
-        content,
+        title: '',
+        content: '',
         favorite: false,
         updatedAt: Date.now()
       };
@@ -757,106 +736,110 @@
       }
     }
 
-    function loadState() {
+    function hasValidPaymentConfirmation(planType, token = '') {
+      const normalizedPlan = planType === 'yearly' ? 'yearly' : 'monthly';
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (parsed && typeof parsed === 'object') {
-            appState.plan = ['free', 'monthly', 'yearly'].includes(parsed.plan) ? parsed.plan : 'free';
-            appState.theme = 'dark';
-            // Remove folhas vazias residuais para que o aplicativo abra sempre limpo
-            appState.poems = Array.isArray(parsed.poems)
-              ? parsed.poems.filter(p => p && ((p.title && p.title.trim()) || (p.content && p.content.trim())))
-              : [];
-            appState.currentPoemId = parsed.currentPoemId || null;
-          }
+        const raw = localStorage.getItem(PENDING_CHECKOUT_KEY);
+        if (!raw) return false;
+        const pending = JSON.parse(raw);
+        if (!pending || pending.plan !== normalizedPlan || !pending.startedAt) return false;
+
+        // Exige que o checkout tenha sido iniciado e não esteja expirado (máx. 24h)
+        const elapsedMs = Date.now() - Number(pending.startedAt);
+        if (elapsedMs < 0 || elapsedMs > 24 * 60 * 60 * 1000) return false;
+
+        if (token && pending.nonce && token !== pending.nonce) {
+          return false;
+        }
+        return true;
+      } catch (err) {
+        console.error('Erro ao validar confirmação de pagamento:', err);
+        return false;
+      }
+    }
+
+    function activatePlanAutomatically(planType, notify = true, token = '') {
+      const normalizedPlan = planType === 'yearly' ? 'yearly' : 'monthly';
+      if (!hasValidPaymentConfirmation(normalizedPlan, token)) {
+        if (notify) {
+          showToast('Aguardando confirmação de pagamento do Mercado Pago para atualizar o plano.');
+        }
+        return false;
+      }
+
+      const alreadyActiveSamePlan = appState.plan === normalizedPlan;
+
+      appState.plan = normalizedPlan;
+      try {
+        localStorage.removeItem(PENDING_CHECKOUT_KEY);
+      } catch (err) {
+        console.error('Erro ao limpar checkout pendente:', err);
+      }
+
+      saveState();
+      updatePlanUI();
+      renderPoemsList();
+      updateEditorMetricsAndRhymes();
+      closePlansView();
+
+      if (notify && !alreadyActiveSamePlan) {
+        showToast(
+          normalizedPlan === 'yearly'
+            ? 'Pagamento confirmado! Brecha Pro Anual ativado.'
+            : 'Pagamento confirmado! Brecha Pro Mensal ativado.'
+        );
+      }
+      return true;
+    }
+
+    function recordPendingCheckout(planType) {
+      const nonce = 'pay_' + Date.now() + '_' + Math.random().toString(36).slice(2, 10);
+      const payload = {
+        plan: planType === 'yearly' ? 'yearly' : 'monthly',
+        startedAt: Date.now(),
+        nonce
+      };
+      try {
+        localStorage.setItem(PENDING_CHECKOUT_KEY, JSON.stringify(payload));
+      } catch (err) {
+        console.error('Erro ao salvar checkout pendente:', err);
+      }
+
+      try {
+        if (typeof BroadcastChannel !== 'undefined') {
+          const bc = new BroadcastChannel(ACTIVATION_CHANNEL_NAME);
+          bc.postMessage({ type: 'checkout_started', ...payload });
+          bc.close();
         }
       } catch (err) {
-        console.error('Erro ao carregar estado:', err);
+        console.error('Erro ao notificar canal de ativação:', err);
       }
 
-      if (!Array.isArray(appState.poems) || appState.poems.length === 0) {
-        appState.poems = [];
-        appState.currentPoemId = null;
-      } else if (!appState.poems.some(p => p.id === appState.currentPoemId)) {
-        appState.currentPoemId = appState.poems[0].id;
-      }
-
-      saveState();
+      return payload;
     }
 
-    function getCurrentPoem() {
-      if (appState.poems.length === 0) {
-        return null;
+    function broadcastPlanActivated(planType) {
+      try {
+        if (typeof BroadcastChannel !== 'undefined') {
+          const bc = new BroadcastChannel(ACTIVATION_CHANNEL_NAME);
+          bc.postMessage({ type: 'plan_activated', plan: planType, at: Date.now() });
+          bc.close();
+        }
+      } catch (err) {
+        console.error('Erro ao transmitir ativação do plano:', err);
       }
-      let poem = appState.poems.find(p => p.id === appState.currentPoemId);
-      if (!poem) {
-        poem = appState.poems[0];
-        appState.currentPoemId = poem.id;
-      }
-      return poem;
     }
 
-    function ensureActivePoem() {
-      let poem = getCurrentPoem();
-      if (!poem) {
-        poem = createBlankPoem();
-        appState.poems.push(poem);
-        appState.currentPoemId = poem.id;
-        renderPoemsList();
-      }
-      return poem;
-    }
+    function confirmCompletedPayment(planType) {
+      const normalizedPlan = planType === 'yearly' ? 'yearly' : 'monthly';
+      const label = normalizedPlan === 'yearly'
+        ? 'Plano Pro Anual (R$ 108,00)'
+        : 'Plano Pro Mensal (R$ 12,90)';
 
-    function createNewPoem() {
-      const isPro = appState.plan !== 'free';
-      if (!isPro && appState.poems.length >= MAX_FREE_POEMS) {
-        openLimitModal();
+      if (!hasValidPaymentConfirmation(normalizedPlan)) {
+        showToast('Abra o checkout do Mercado Pago primeiro para realizar o pagamento.');
         return;
       }
-
-      const newPoem = createBlankPoem();
-      appState.poems.unshift(newPoem);
-      appState.currentPoemId = newPoem.id;
-      openPoemMenuId = null;
-      saveState();
-      renderEditor();
-      renderPoemsList();
-      closePlansView();
-      document.getElementById('poem-editor')?.focus();
-      showToast('Nova folha criada');
-    }
-
-    function selectPoem(id) {
-      if (!id) return;
-      appState.currentPoemId = id;
-      openPoemMenuId = null;
-      saveState();
-      renderEditor();
-      renderPoemsList();
-      closePlansView();
-    }
-
-    function toggleFavoritePoem(id, event) {
-      if (event) event.stopPropagation();
-      const poem = appState.poems.find(p => p.id === id);
-      if (!poem) return;
-      poem.favorite = !Boolean(poem.favorite);
-      poem.updatedAt = Date.now();
-      openPoemMenuId = null;
-      saveState();
-      renderPoemsList();
-      showToast(poem.favorite ? 'Poema favoritado' : 'Removido dos favoritos');
-    }
-
-    function deletePoem(id, event) {
-      if (event) event.stopPropagation();
-      const poem = appState.poems.find(p => p.id === id);
-      if (!poem) return;
-
-      openPoemMenuId = null;
-      renderPoemsList();
 
       const modal = document.getElementById('custom-modal');
       const title = document.getElementById('modal-title');
@@ -866,14 +849,143 @@
 
       if (!modal) return;
 
-      const poemLabel = (poem.title && poem.title.trim())
-        ? `"${poem.title.trim()}"`
-        : 'este poema';
+      title.textContent = 'Confirmar pagamento realizado?';
+      body.textContent = `Confirme apenas se o pagamento do ${label} foi concluído e aprovado no Mercado Pago.`;
+      cancelBtn.textContent = 'Ainda não paguei';
+      confirmBtn.textContent = 'Sim, pagamento confirmado';
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
 
+      cancelBtn.onclick = () => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      };
+
+      confirmBtn.onclick = () => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        const activated = activatePlanAutomatically(normalizedPlan, true);
+        if (activated) {
+          broadcastPlanActivated(normalizedPlan);
+        }
+      };
+    }
+
+    function setupAutoPlanActivationListeners() {
+      window.addEventListener('storage', (event) => {
+        if (event.key === STORAGE_KEY && event.newValue) {
+          try {
+            const updated = JSON.parse(event.newValue);
+            if (updated && ['monthly', 'yearly'].includes(updated.plan) && appState.plan !== updated.plan) {
+              appState.plan = updated.plan;
+              updatePlanUI();
+              renderPoemsList();
+              updateEditorMetricsAndRhymes();
+              closePlansView();
+            }
+          } catch (err) {
+            console.error('Erro ao sincronizar estado entre abas:', err);
+          }
+        }
+      });
+
+      try {
+        if (typeof BroadcastChannel !== 'undefined') {
+          const bc = new BroadcastChannel(ACTIVATION_CHANNEL_NAME);
+          bc.onmessage = (event) => {
+            const data = event.data || {};
+            if (data.type === 'plan_activated' && ['monthly', 'yearly'].includes(data.plan)) {
+              activatePlanAutomatically(data.plan, true);
+            }
+          };
+        }
+      } catch (err) {
+        console.error('Erro ao escutar BroadcastChannel:', err);
+      }
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          appState = {
+            plan: ['free', 'monthly', 'yearly'].includes(parsed.plan) ? parsed.plan : 'free',
+            theme: parsed.theme === 'light' ? 'light' : 'dark',
+            currentPoemId: parsed.currentPoemId || null,
+            poems: Array.isArray(parsed.poems) ? parsed.poems : []
+          };
+        }
+      } catch (err) {
+        console.error('Erro ao carregar estado:', err);
+      }
+    }
+
+    function getCurrentPoem() {
+      if (!appState.currentPoemId) return null;
+      return appState.poems.find(p => p.id === appState.currentPoemId) || null;
+    }
+
+    function ensureActivePoem() {
+      let poem = getCurrentPoem();
+      if (!poem) {
+        poem = createBlankPoem();
+        appState.poems.unshift(poem);
+        appState.currentPoemId = poem.id;
+      }
+      return poem;
+    }
+
+    function createNewPoem() {
+      if (appState.plan === 'free' && appState.poems.length >= MAX_FREE_POEMS) {
+        openLimitModal();
+        return;
+      }
+      const poem = createBlankPoem();
+      appState.poems.unshift(poem);
+      appState.currentPoemId = poem.id;
+      saveState();
+      renderEditor();
+      renderPoemsList();
+      const editor = document.getElementById('poem-editor');
+      if (editor) editor.focus();
+    }
+
+    function selectPoem(id) {
+      appState.currentPoemId = id;
+      openPoemMenuId = null;
+      saveState();
+      renderEditor();
+      renderPoemsList();
+    }
+
+    function toggleFavoritePoem(id, event) {
+      if (event) event.stopPropagation();
+      const poem = appState.poems.find(p => p.id === id);
+      if (!poem) return;
+      poem.favorite = !poem.favorite;
+      poem.updatedAt = Date.now();
+      openPoemMenuId = null;
+      saveState();
+      renderPoemsList();
+      showToast(poem.favorite ? 'Poema favoritado' : 'Removido dos favoritos');
+    }
+
+    function deletePoem(id, event) {
+      if (event) event.stopPropagation();
+      openPoemMenuId = null;
+
+      const modal = document.getElementById('custom-modal');
+      const title = document.getElementById('modal-title');
+      const body = document.getElementById('modal-body');
+      const cancelBtn = document.getElementById('modal-cancel');
+      const confirmBtn = document.getElementById('modal-confirm');
+
+      if (!modal) return;
       title.textContent = 'Excluir poema?';
-      body.textContent = `Deseja realmente excluir ${poemLabel} do seu caderno?`;
-      cancelBtn.textContent = 'Manter poema';
-      confirmBtn.textContent = 'Sim, excluir';
+      body.textContent = 'Esta folha será removida permanentemente do seu Caderno.';
+      cancelBtn.textContent = 'Cancelar';
+      confirmBtn.textContent = 'Excluir';
       modal.classList.remove('hidden');
       modal.classList.add('flex');
 
@@ -884,12 +996,9 @@
 
       confirmBtn.onclick = () => {
         appState.poems = appState.poems.filter(p => p.id !== id);
-        if (appState.poems.length === 0) {
-          appState.currentPoemId = null;
-        } else if (appState.currentPoemId === id) {
-          appState.currentPoemId = appState.poems[0].id;
+        if (appState.currentPoemId === id) {
+          appState.currentPoemId = appState.poems.length > 0 ? appState.poems[0].id : null;
         }
-
         saveState();
         renderEditor();
         renderPoemsList();
@@ -899,174 +1008,169 @@
       };
     }
 
-    // =========================================================================
-    // 3. UTILITÁRIOS DE TEXTO E ESCANSÃO POÉTICA
-    // =========================================================================
-    function normalizeWord(word) {
-      return word
-        .toLowerCase()
-        .replace(/[.,\/#!$%\^&\*;:{}=\-_`~()?"'“”«»…—–]/g, '')
-        .trim();
+    function renderEditor() {
+      const titleInput = document.getElementById('poem-title-input');
+      const editor = document.getElementById('poem-editor');
+      const poem = getCurrentPoem();
+
+      if (titleInput) {
+        titleInput.value = poem ? (poem.title || '') : '';
+      }
+      if (editor) {
+        editor.value = poem ? (poem.content || '') : '';
+      }
+      updateEditorMetricsAndRhymes();
     }
 
-    function countPoeticSyllables(text) {
-      const clean = text.toLowerCase().replace(/[^a-záàâãéêíóôõúüç\s-]/g, ' ').trim();
+    // =========================================================================
+    // 3. MÉTRICA POÉTICA E EXTRAÇÃO DE PALAVRAS
+    // =========================================================================
+    function normalizeWord(word) {
+      return (word || '')
+        .toLowerCase()
+        .trim()
+        .replace(/^[^\p{L}]+|[^\p{L}]+$/gu, '');
+    }
+
+    function stripAccents(str) {
+      return (str || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    }
+
+    function countPoeticSyllables(wordOrLine) {
+      const clean = stripAccents((wordOrLine || '').toLowerCase()).replace(/[^a-z\s-]/g, ' ').trim();
       if (!clean) return 0;
 
-      // Aproximação poética: conta grupos vocálicos e aplica elisão entre vogais de palavras vizinhas
-      const words = clean.split(/\s+/).filter(Boolean);
+      const tokens = clean.split(/[\s-]+/).filter(Boolean);
       let total = 0;
 
-      for (let i = 0; i < words.length; i++) {
-        const w = words[i];
-        const vowelGroups = w.match(/[aeiouáàâãéêíóôõúü]+/g);
-        let count = vowelGroups ? vowelGroups.length : 0;
-
-        // Elisão poética simples quando uma palavra termina em vogal átona e a próxima começa com vogal
-        if (i > 0) {
-          const prev = words[i - 1];
-          if (/[aeo]$/.test(prev) && /^[aeiouáàâãéêíóôõúü]/.test(w)) {
-            count = Math.max(0, count - 1);
-          }
+      for (const token of tokens) {
+        const groups = token.match(/[aeiouy]+/g);
+        if (groups) {
+          total += groups.length;
         }
-        total += count;
       }
-
-      // Na métrica portuguesa, conta-se até a última sílaba tônica (desconta pós-tônica final em paroxítonas)
-      const lastWord = words[words.length - 1];
-      if (lastWord && lastWord.length > 2 && !/[áéíóúâêôãõ]$/.test(lastWord) && !/[rlz]$/.test(lastWord)) {
-        total = Math.max(1, total - 1);
-      }
-
       return Math.max(1, total);
     }
 
-    function generateDynamicRhymes(word) {
-      const norm = normalizeWord(word);
-      if (!norm) {
+    function extractActiveWord(text, caretPos) {
+      if (!text) return '';
+      const beforeCaret = text.slice(0, caretPos);
+      const match = beforeCaret.match(/[\p{L}\-]+$/u);
+      if (match) {
+        const candidate = normalizeWord(match[0]);
+        if (candidate.length >= 2) return candidate;
+      }
+
+      const allWords = text.match(/[\p{L}\-]+/gu) || [];
+      for (let i = allWords.length - 1; i >= 0; i--) {
+        const norm = normalizeWord(allWords[i]);
+        if (norm.length >= 2) return norm;
+      }
+      return '';
+    }
+
+    // =========================================================================
+    // 4. MOTOR DE RIMAS EM PORTUGUÊS (RIMAS EXATAS PRIMEIRO)
+    // =========================================================================
+    function getStressVowelGroup(word) {
+      const clean = (word || '').toLowerCase().replace(/[^a-záàâãéêíóôõúüç]/g, '');
+      if (!clean) return '';
+
+      const accentedMatch = clean.match(/([áàâãéêíóôõúü][a-züç]*)$/i);
+      if (accentedMatch) {
+        return stripAccents(accentedMatch[1]);
+      }
+
+      if (/(r|l|z|x|is|us|im|om|um|ai|ei|oi|ui|au|eu|ou|ao|oe)$/i.test(clean)) {
+        const oxytoneMatch = clean.match(/([aeiou][a-z]*)$/i);
+        if (oxytoneMatch) return stripAccents(oxytoneMatch[1]);
+      }
+
+      const paroxytoneMatch = clean.match(/([aeiou][bcdfghjklmnpqrstvwxyzç]*[aeiou]?[a-z]*)$/i);
+      if (paroxytoneMatch) {
+        return stripAccents(paroxytoneMatch[1]);
+      }
+
+      return stripAccents(clean.slice(-3));
+    }
+
+    function getEndingSignature(word) {
+      const clean = stripAccents((word || '').toLowerCase().replace(/[^a-záàâãéêíóôõúüç]/g, ''));
+      if (clean.length <= 3) return clean;
+      return clean.slice(-3);
+    }
+
+    function findRhymesForWord(targetWord) {
+      const normalized = normalizeWord(targetWord);
+      if (!normalized || normalized.length < 2) {
         return { primary: [], secondary: [] };
       }
 
-      // Normaliza acentos para comparar timbre e terminação fonética da rima em português
-      function stripAccents(str) {
-        return str.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-      }
+      const targetPlain = stripAccents(normalized);
+      const targetStress = getStressVowelGroup(normalized);
+      const targetEnding3 = getEndingSignature(normalized);
+      const targetEnding2 = targetPlain.slice(-2);
 
-      // Extrai a terminação a partir da vogal tônica (regras de acentuação e tonicidade do português)
-      function getRhymeTail(w) {
-        const clean = normalizeWord(w);
-        if (!clean) return '';
-
-        // 1. Se tem acento gráfico (agudo ou circunflexo), a sílaba tônica é exatamente essa
-        const accentedMatch = clean.match(/([áéíóúâêô][^áéíóúâêô]*)$/);
-        if (accentedMatch) {
-          return stripAccents(accentedMatch[1]);
-        }
-
-        // 2. Se termina em ditongo nasal (-ão, -ãos, -õe, -ões, -ãe, -ães)
-        const nasalMatch = clean.match(/([ãõ][eo]?s?)$/);
-        if (nasalMatch) {
-          return stripAccents(nasalMatch[1]);
-        }
-
-        // 3. Oxítonas naturais do português (terminadas em r, l, z, i, is, u, us, im, ins, um, uns)
-        if (/(r|l|z|i|is|u|us|im|ins|um|uns)$/.test(clean)) {
-          const oxytoneMatch = clean.match(/([aeiou][bcdfghjklmnpqrstvwxyz]*)$/);
-          if (oxytoneMatch) {
-            return stripAccents(oxytoneMatch[1]);
-          }
-        }
-
-        // 4. Regra geral das paroxítonas em português: penúltima vogal até o fim da palavra
-        const vowelMatches = [...clean.matchAll(/[aeiouáàâãéêíóôõúü]/g)];
-        if (vowelMatches.length >= 2) {
-          const idx = vowelMatches[vowelMatches.length - 2].index;
-          return stripAccents(clean.slice(idx));
-        }
-
-        return stripAccents(clean);
-      }
-
-      // Verifica rima consoante perfeita (identidade sonora a partir da vogal tônica)
-      function hasExactConsonantRhyme(baseWord, candidateWord) {
-        const a = normalizeWord(baseWord);
-        const b = normalizeWord(candidateWord);
-        if (!a || !b || a === b) return false;
-
-        const tailA = getRhymeTail(a);
-        const tailB = getRhymeTail(b);
-
-        if (tailA.length >= 2 && tailA === tailB) {
-          return true;
-        }
-
-        return false;
-      }
-
-      // Extrai apenas as vogais da terminação tônica para detectar rimas toantes (assonantes)
-      function getAssonantSignature(w) {
-        return getRhymeTail(w).replace(/[^aeiou]/g, '');
-      }
-
-      const allDictionaryWords = new Set(PORTUGUESE_LEXICON);
-      Object.entries(RHYME_DICTIONARY).forEach(([key, data]) => {
-        allDictionaryWords.add(key);
-        data.consonant.forEach(w => allDictionaryWords.add(w));
-        data.assonant.forEach(w => allDictionaryWords.add(w));
-      });
-      Object.values(POETIC_SYNONYMS).forEach(list => {
-        list.forEach(w => allDictionaryWords.add(w));
-      });
+      const dictEntry = RHYME_DICTIONARY[normalized] || RHYME_DICTIONARY[targetPlain] || null;
 
       const primarySet = new Set();
       const secondarySet = new Set();
 
-      // 1. Rimas diretas cadastradas para a palavra digitada vêm em primeiro lugar
-      if (RHYME_DICTIONARY[norm]) {
-        RHYME_DICTIONARY[norm].consonant.forEach(w => {
-          if (w && normalizeWord(w) !== norm) primarySet.add(w);
-        });
-      }
-
-      // 2. Varre todo o léxico em português buscando todas as palavras com a mesma terminação tônica
-      allDictionaryWords.forEach(candidate => {
-        if (!candidate || normalizeWord(candidate) === norm) return;
-        if (hasExactConsonantRhyme(norm, candidate)) {
-          primarySet.add(candidate);
-        }
-      });
-
-      // 3. Rimas toantes (mesmas vogais tônicas e postônicas) e sinônimos ficam em "Outras sugestões"
-      if (RHYME_DICTIONARY[norm]) {
-        RHYME_DICTIONARY[norm].assonant.forEach(w => {
-          if (w && !primarySet.has(w)) {
-            secondarySet.add(w);
-          }
-        });
-      }
-
-      const baseAssonance = getAssonantSignature(norm);
-      if (baseAssonance.length >= 1) {
-        allDictionaryWords.forEach(candidate => {
-          if (!candidate || normalizeWord(candidate) === norm || primarySet.has(candidate)) return;
-          if (getAssonantSignature(candidate) === baseAssonance) {
-            secondarySet.add(candidate);
-          }
-        });
-      }
-
-      const synonyms = POETIC_SYNONYMS[norm] || [];
-      synonyms.forEach(syn => {
-        if (normalizeWord(syn) !== norm && !primarySet.has(syn)) {
-          if (hasExactConsonantRhyme(norm, syn)) {
-            primarySet.add(syn);
-          } else {
-            secondarySet.add(syn);
+      if (dictEntry && Array.isArray(dictEntry.consonant)) {
+        for (const w of dictEntry.consonant) {
+          const n = normalizeWord(w);
+          if (n && n !== normalized && stripAccents(n) !== targetPlain) {
+            primarySet.add(n);
           }
         }
-      });
+      }
 
-      primarySet.forEach(w => secondarySet.delete(w));
+      for (const candidate of PORTUGUESE_LEXICON) {
+        const candNorm = normalizeWord(candidate);
+        if (!candNorm || candNorm === normalized || stripAccents(candNorm) === targetPlain) continue;
+
+        const candPlain = stripAccents(candNorm);
+        const candStress = getStressVowelGroup(candNorm);
+
+        const exactStressMatch = targetStress.length >= 2 && candStress === targetStress;
+        const exactEnding3 = targetEnding3.length >= 3 && candPlain.endsWith(targetEnding3);
+        const exactEnding2 = targetEnding2.length >= 2 && candPlain.endsWith(targetEnding2) && targetPlain.slice(-1) === candPlain.slice(-1);
+
+        if (exactStressMatch || exactEnding3 || exactEnding2) {
+          primarySet.add(candNorm);
+        }
+      }
+
+      if (dictEntry && Array.isArray(dictEntry.assonant)) {
+        for (const w of dictEntry.assonant) {
+          const n = normalizeWord(w);
+          if (n && n !== normalized && !primarySet.has(n)) {
+            secondarySet.add(n);
+          }
+        }
+      }
+
+      const targetVowel = (targetStress.match(/[aeiou]/) || [''])[0];
+      if (targetVowel) {
+        for (const candidate of PORTUGUESE_LEXICON) {
+          const candNorm = normalizeWord(candidate);
+          if (!candNorm || candNorm === normalized || primarySet.has(candNorm) || secondarySet.has(candNorm)) continue;
+
+          const candStress = getStressVowelGroup(candNorm);
+          const candVowel = (candStress.match(/[aeiou]/) || [''])[0];
+          if (candVowel && candVowel === targetVowel) {
+            secondarySet.add(candNorm);
+          }
+        }
+      }
+
+      const syns = POETIC_SYNONYMS[normalized] || POETIC_SYNONYMS[targetPlain] || [];
+      for (const s of syns) {
+        const n = normalizeWord(s);
+        if (n && n !== normalized && !primarySet.has(n)) {
+          secondarySet.add(n);
+        }
+      }
 
       return {
         primary: Array.from(primarySet),
@@ -1075,91 +1179,70 @@
     }
 
     // =========================================================================
-    // 5. RENDERIZAÇÃO DO EDITOR E RIMAS EM TEMPO REAL
+    // 5. ATUALIZAÇÃO DE MÉTRICAS E RENDERIZAÇÃO DAS RIMAS
     // =========================================================================
-    function renderEditor() {
-      const poem = getCurrentPoem();
-      const titleInput = document.getElementById('poem-title-input');
-      const editor = document.getElementById('poem-editor');
-
-      if (titleInput) titleInput.value = poem ? (poem.title || '') : '';
-      if (editor) editor.value = poem ? (poem.content || '') : '';
-
-      updateEditorMetricsAndRhymes();
-    }
-
     function updateEditorMetricsAndRhymes() {
       const editor = document.getElementById('poem-editor');
-      const text = editor ? editor.value : '';
-
-      // Contagem de versos e palavras
-      const lines = text.split('\n');
-      const nonEmptyLines = lines.filter(l => l.trim().length > 0);
-      const words = text.trim() ? text.trim().split(/\s+/).filter(Boolean) : [];
-
       const verseCountEl = document.getElementById('verse-count');
       const wordCountEl = document.getElementById('word-count');
-      if (verseCountEl) verseCountEl.textContent = `${nonEmptyLines.length} ${nonEmptyLines.length === 1 ? 'verso' : 'versos'}`;
-      if (wordCountEl) wordCountEl.textContent = `${words.length} ${words.length === 1 ? 'palavra' : 'palavras'}`;
-
-      // Régua lateral silenciosa de sílabas poéticas
-      const gutter = document.getElementById('meter-gutter');
-      if (gutter) {
-        let prevSyllables = null;
-        gutter.innerHTML = lines.map(line => {
-          if (!line.trim()) {
-            prevSyllables = null;
-            return '<div class="h-[18px]"></div>';
-          }
-          const syl = countPoeticSyllables(line);
-          const sameRhythm = prevSyllables !== null && prevSyllables === syl;
-          prevSyllables = syl;
-          return `<div class="h-[18px] leading-[18px] ${sameRhythm ? 'text-accent dark:text-accent-light font-semibold' : ''}">${syl}</div>`;
-        }).join('');
-      }
-
-      // Palavra ativa antes do cursor (ou última palavra do texto)
-      const cursorPos = editor ? editor.selectionStart : text.length;
-      const textBeforeCursor = text.slice(0, cursorPos);
-      const match = textBeforeCursor.match(/([a-zA-ZáàâãéêíóôõúüçÁÀÂÃÉÊÍÓÔÕÚÜÇ-]+)\s*$/);
-      const activeWord = match ? match[1] : '';
-
-      renderRhymesForWord(activeWord);
-    }
-
-    function renderRhymesForWord(rawWord) {
-      const displayEl = document.getElementById('active-word-display');
-      const sylEl = document.getElementById('active-word-syllables');
+      const meterGutter = document.getElementById('meter-gutter');
+      const activeWordEl = document.getElementById('active-word-display');
+      const activeSyllablesEl = document.getElementById('active-word-syllables');
       const emptyState = document.getElementById('empty-rhymes-state');
       const grid = document.getElementById('rhymes-grid');
       const secondarySection = document.getElementById('secondary-suggestions-section');
       const secondaryGrid = document.getElementById('secondary-suggestions-grid');
       const freeBanner = document.getElementById('free-limit-banner');
 
-      const norm = normalizeWord(rawWord);
+      const text = editor ? editor.value : '';
+      const lines = text.split('\n');
+      const nonEmptyLines = lines.filter(l => l.trim().length > 0);
+      const words = text.trim() ? text.trim().split(/\s+/).filter(Boolean) : [];
 
-      if (!norm) {
-        if (displayEl) displayEl.textContent = 'aguardando palavra...';
-        if (sylEl) sylEl.classList.add('hidden');
+      if (verseCountEl) {
+        verseCountEl.textContent = `${nonEmptyLines.length} ${nonEmptyLines.length === 1 ? 'verso' : 'versos'}`;
+      }
+      if (wordCountEl) {
+        wordCountEl.textContent = `${words.length} ${words.length === 1 ? 'palavra' : 'palavras'}`;
+      }
+
+      if (meterGutter) {
+        meterGutter.innerHTML = lines.map(line => {
+          if (!line.trim()) return `<div class="h-7 leading-7 opacity-0">·</div>`;
+          const syl = countPoeticSyllables(line);
+          return `<div class="h-7 leading-7">${syl}s</div>`;
+        }).join('');
+      }
+
+      const caretPos = editor ? editor.selectionStart : text.length;
+      const activeWord = extractActiveWord(text, caretPos);
+
+      if (!activeWord) {
+        if (activeWordEl) activeWordEl.textContent = 'aguardando palavra...';
+        if (activeSyllablesEl) activeSyllablesEl.classList.add('hidden');
         if (emptyState) emptyState.classList.remove('hidden');
-        if (grid) grid.classList.add('hidden');
+        if (grid) {
+          grid.classList.add('hidden');
+          grid.innerHTML = '';
+        }
         if (secondarySection) secondarySection.classList.add('hidden');
+        if (secondaryGrid) secondaryGrid.innerHTML = '';
         if (freeBanner) freeBanner.classList.add('hidden');
         return;
       }
 
-      const sylCount = countPoeticSyllables(norm);
-      if (displayEl) displayEl.textContent = norm;
-      if (sylEl) {
-        sylEl.textContent = `${sylCount} ${sylCount === 1 ? 'sílaba' : 'sílabas'}`;
-        sylEl.classList.remove('hidden');
+      if (activeWordEl) activeWordEl.textContent = activeWord;
+      if (activeSyllablesEl) {
+        const sylCount = countPoeticSyllables(activeWord);
+        activeSyllablesEl.textContent = `${sylCount} ${sylCount === 1 ? 'sílaba' : 'sílabas'}`;
+        activeSyllablesEl.classList.remove('hidden');
       }
 
-      const { primary, secondary } = generateDynamicRhymes(norm);
-
-      // Exibe sempre as rimas diretas da palavra digitada em primeiro lugar, sem corte por créditos/limite
-      const visiblePrimary = primary;
-      const visibleSecondary = secondary;
+      const { primary, secondary } = findRhymesForWord(activeWord);
+      const isFree = appState.plan === 'free';
+      const visiblePrimary = isFree ? primary.slice(0, MAX_FREE_RHYMES) : primary;
+      const remainingFreeSlots = isFree ? Math.max(0, MAX_FREE_RHYMES - visiblePrimary.length) : secondary.length;
+      const visibleSecondary = isFree ? secondary.slice(0, remainingFreeSlots) : secondary;
 
       if (emptyState) emptyState.classList.add('hidden');
 
@@ -1167,8 +1250,8 @@
         grid.classList.remove('hidden');
         if (visiblePrimary.length === 0) {
           grid.innerHTML = `
-            <div class="col-span-full py-3 text-center text-xs text-ink-muted dark:text-ink-darkMuted">
-              Nenhuma rima direta imediata para "<span class="font-serif italic">${norm}</span>". Veja outras sugestões logo abaixo.
+            <div class="col-span-full py-3 text-xs text-ink-muted dark:text-ink-darkMuted">
+              Nenhuma rima exata encontrada no léxico para "<strong>${activeWord}</strong>". Veja outras sugestões abaixo ou tente outra palavra.
             </div>
           `;
         } else {
@@ -1596,7 +1679,6 @@
       document.getElementById('plans-view')?.classList.add('hidden');
       document.getElementById('editor-view')?.classList.remove('hidden');
       document.getElementById('back-to-editor-btn')?.classList.add('hidden');
-      closePixCheckout();
     }
 
     function selectPlan(plan) {
@@ -1611,28 +1693,81 @@
     }
 
     function openPixCheckout(planType) {
-      const box = document.getElementById('pix-checkout-box');
-      const title = document.getElementById('checkout-plan-title');
-      if (!box || !title) return;
+      const normalizedPlan = planType === 'yearly' ? 'yearly' : 'monthly';
+      const checkoutUrl = MERCADO_PAGO_CHECKOUT_URLS[normalizedPlan];
+      if (!checkoutUrl) {
+        showToast('Link do Mercado Pago não configurado para este plano');
+        return;
+      }
 
-      title.textContent = planType === 'yearly'
-        ? 'Pagamento via Pix — Plano Pro Anual (R$ 108,00)'
-        : 'Pagamento via Pix — Plano Pro Mensal (R$ 12,90)';
+      const label = normalizedPlan === 'yearly'
+        ? 'Plano Pro Anual (R$ 108,00)'
+        : 'Plano Pro Mensal (R$ 12,90)';
+      recordPendingCheckout(normalizedPlan);
 
-      box.classList.remove('hidden');
-      box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      showToast(`Redirecionando para o pagamento do ${label}...`);
+      window.open(checkoutUrl, '_blank', 'noopener,noreferrer');
     }
 
-    function closePixCheckout() {
-      document.getElementById('pix-checkout-box')?.classList.add('hidden');
-    }
+    function consumePlanActivationFromUrl() {
+      try {
+        const url = new URL(window.location.href);
+        const activation = (
+          url.searchParams.get('ativar') ||
+          url.searchParams.get('plano') ||
+          url.searchParams.get('status') ||
+          url.searchParams.get('collection_status') ||
+          ''
+        ).toLowerCase();
+        const paymentToken = (
+          url.searchParams.get('token') ||
+          url.searchParams.get('payment_id') ||
+          url.searchParams.get('collection_id') ||
+          ''
+        ).trim();
 
-    function copyPixKey() {
-      const input = document.getElementById('pix-key-input');
-      if (!input) return;
-      input.select();
-      document.execCommand('copy');
-      showToast('Chave Pix copiada!');
+        let activatedPlan = null;
+
+        if (activation === 'pro_anual_ok' || activation === 'yearly' || activation === 'anual') {
+          activatedPlan = 'yearly';
+        } else if (activation === 'pro_mensal_ok' || activation === 'monthly' || activation === 'mensal' || activation === 'pro_ok') {
+          activatedPlan = 'monthly';
+        } else if (activation === 'approved' || activation === 'pago') {
+          try {
+            const pendingRaw = localStorage.getItem(PENDING_CHECKOUT_KEY);
+            const pending = pendingRaw ? JSON.parse(pendingRaw) : null;
+            activatedPlan = pending && pending.plan === 'yearly' ? 'yearly' : 'monthly';
+          } catch (_) {
+            activatedPlan = 'monthly';
+          }
+        }
+
+        if (activatedPlan) {
+          const isApprovedParam = ['pro_anual_ok', 'pro_mensal_ok', 'pro_ok', 'approved', 'pago'].includes(activation);
+          if (isApprovedParam || paymentToken) {
+            // Garante registro de sessão de checkout quando vier com retorno explícito de pagamento aprovado
+            if (!hasValidPaymentConfirmation(activatedPlan)) {
+              recordPendingCheckout(activatedPlan);
+            }
+            const activated = activatePlanAutomatically(activatedPlan, true);
+            if (activated) {
+              broadcastPlanActivated(activatedPlan);
+            }
+          }
+
+          url.searchParams.delete('ativar');
+          url.searchParams.delete('plano');
+          url.searchParams.delete('status');
+          url.searchParams.delete('collection_status');
+          url.searchParams.delete('token');
+          url.searchParams.delete('payment_id');
+          url.searchParams.delete('collection_id');
+          const cleanUrl = url.pathname + (url.searchParams.toString() ? '?' + url.searchParams.toString() : '') + url.hash;
+          window.history.replaceState({}, document.title, cleanUrl);
+        }
+      } catch (err) {
+        console.error('Erro ao verificar ativação na URL:', err);
+      }
     }
 
     function showToast(message) {
@@ -1658,6 +1793,8 @@
       loadState();
       applyTheme();
       updatePlanUI();
+      setupAutoPlanActivationListeners();
+      consumePlanActivationFromUrl();
       renderEditor();
       renderPoemsList();
 
