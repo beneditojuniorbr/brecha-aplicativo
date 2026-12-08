@@ -205,11 +205,11 @@
           </button>
         </div>
 
-        <button onclick="createNewPoem()" class="mt-3 w-full flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-accent text-white text-xs font-medium hover:opacity-95 transition shadow-xs cursor-pointer">
+        <button id="new-poem-btn" onclick="createNewPoem()" class="mt-3 w-full flex items-center justify-center gap-1.5 py-2 px-4 rounded-full border border-white bg-white text-black hover:bg-black hover:text-white transition text-xs font-medium cursor-pointer" aria-pressed="false">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
           </svg>
-          Nova folha em branco
+          Novo
         </button>
 
         <!-- ÍCONES DE AÇÃO DA FOLHA (MOVIDOS PARA A ESQUERDA) -->
@@ -241,6 +241,26 @@
               <path stroke-linecap="round" stroke-linejoin="round" d="M6.5 3h11M6.5 21h11M8 3v4.5a4 4 0 001.4 3.04L12 12.5l2.6-1.96A4 4 0 0016 7.5V3M8 21v-4.5a4 4 0 011.4-3.04L12 11.5l2.6 1.96A4 4 0 0116 16.5V21" />
             </svg>
           </button>
+        </div>
+
+        <!-- POP-UP GRÁFICO DE LIMITE POR PALAVRAS ESCRITAS -->
+        <div id="word-limit-popover" class="hidden mt-2.5 p-3.5 rounded-2xl bg-paper-light dark:bg-paper-dark border border-gray-200 dark:border-zinc-800 shadow-lg space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-medium text-ink-light dark:text-ink-dark">Limite por palavras escritas</span>
+            <button onclick="closeWordLimitPopover()" class="text-[11px] text-ink-muted dark:text-ink-darkMuted hover:text-ink-light dark:hover:text-ink-dark cursor-pointer" aria-label="Fechar pop-up de limite">
+              ✕
+            </button>
+          </div>
+          <div class="flex items-baseline justify-between text-xs">
+            <span id="word-limit-used-label" class="font-medium text-ink-light dark:text-ink-dark">0 / 120 palavras</span>
+            <span id="word-limit-percent-label" class="text-[11px] font-medium text-accent dark:text-accent-light">0%</span>
+          </div>
+          <div class="w-full h-2.5 rounded-full bg-gray-200 dark:bg-zinc-800 overflow-hidden" role="progressbar" aria-valuemin="0" aria-valuemax="120" aria-valuenow="0" id="word-limit-progress-track">
+            <div id="word-limit-progress-bar" class="h-full rounded-full bg-accent dark:bg-accent-light transition-all duration-300" style="width: 0%;"></div>
+          </div>
+          <p id="word-limit-refresh-info" class="text-[11px] text-ink-muted dark:text-ink-darkMuted leading-snug">
+            Quando atingir 120 palavras, refresca em 15 minutos.
+          </p>
         </div>
 
         <div id="poems-list" class="mt-4 flex-1 overflow-y-auto space-y-1.5 pr-1"></div>
@@ -940,24 +960,60 @@
       } else {
         btn.title = `Limite por palavras escritas: ${used}/${DAILY_WORD_USAGE_LIMIT} • Quando atingido, refresca em 15 minutos`;
       }
+      syncWordLimitPopover();
+    }
+
+    function syncWordLimitPopover() {
+      const popover = document.getElementById('word-limit-popover');
+      if (!popover || popover.classList.contains('hidden')) return;
+
+      checkAndRefreshHourlyLimit();
+
+      const usedLabel = document.getElementById('word-limit-used-label');
+      const percentLabel = document.getElementById('word-limit-percent-label');
+      const bar = document.getElementById('word-limit-progress-bar');
+      const track = document.getElementById('word-limit-progress-track');
+      const info = document.getElementById('word-limit-refresh-info');
+
+      if (appState.plan !== 'free') {
+        if (usedLabel) usedLabel.textContent = 'Ilimitado (Brecha Pro)';
+        if (percentLabel) percentLabel.textContent = '100%';
+        if (bar) bar.style.width = '100%';
+        if (track) track.setAttribute('aria-valuenow', String(DAILY_WORD_USAGE_LIMIT));
+        if (info) info.textContent = 'Assinatura Pro ativa sem limite de 120 palavras.';
+        return;
+      }
+
+      const used = Math.min(DAILY_WORD_USAGE_LIMIT, Number(appState.wordUsageCount || 0));
+      const percent = Math.round((used / DAILY_WORD_USAGE_LIMIT) * 100);
+      const minsLeft = getRemainingRefreshMinutes();
+
+      if (usedLabel) usedLabel.textContent = `${used} / ${DAILY_WORD_USAGE_LIMIT} palavras`;
+      if (percentLabel) percentLabel.textContent = `${percent}%`;
+      if (bar) bar.style.width = `${percent}%`;
+      if (track) track.setAttribute('aria-valuenow', String(used));
+
+      if (used >= DAILY_WORD_USAGE_LIMIT) {
+        if (info) info.textContent = `Limite de 120 palavras atingido. Refresca em ${minsLeft} min (15 min).`;
+      } else {
+        if (info) info.textContent = `Ao atingir 120 palavras, refresca em 15 minutos (${minsLeft} min no ciclo).`;
+      }
+    }
+
+    function closeWordLimitPopover() {
+      const popover = document.getElementById('word-limit-popover');
+      if (popover) popover.classList.add('hidden');
     }
 
     function handleLeftHourglassClick() {
       checkAndRefreshHourlyLimit();
-
-      if (appState.plan !== 'free') {
-        showToast('Você está criando no Brecha Pro com palavras e rimas ilimitadas.');
-        return;
-      }
-
-      const used = Number(appState.wordUsageCount || 0);
-      const minsLeft = getRemainingRefreshMinutes();
-
-      if (isDailyUsageLimitReached()) {
-        showToast(`Limite por palavras escritas atingido (${used}/${DAILY_WORD_USAGE_LIMIT}). Rimas limitadas; refresca em ${minsLeft} min.`);
-      } else {
-        const flowNote = used >= 10 ? ' Você está indo muito bem na escrita!' : '';
-        showToast(`Limite por palavras escritas: ${used}/${DAILY_WORD_USAGE_LIMIT}. Se atingir o limite, refresca em ${minsLeft} min.${flowNote}`);
+      const popover = document.getElementById('word-limit-popover');
+      if (popover) {
+        const willOpen = popover.classList.contains('hidden');
+        popover.classList.toggle('hidden');
+        if (willOpen) {
+          syncWordLimitPopover();
+        }
       }
       updateHourglassUI();
     }
@@ -1001,6 +1057,13 @@
     }
 
     function createNewPoem() {
+      const newBtn = document.getElementById('new-poem-btn');
+      if (newBtn) {
+        newBtn.setAttribute('aria-pressed', 'true');
+        newBtn.classList.remove('bg-white', 'text-black');
+        newBtn.classList.add('bg-black', 'text-white');
+      }
+
       if (appState.plan === 'free' && appState.poems.length >= MAX_FREE_POEMS) {
         openLimitModal();
         return;
@@ -1018,6 +1081,12 @@
     function selectPoem(id) {
       appState.currentPoemId = id;
       openPoemMenuId = null;
+      const newBtn = document.getElementById('new-poem-btn');
+      if (newBtn) {
+        newBtn.setAttribute('aria-pressed', 'false');
+        newBtn.classList.remove('bg-black', 'text-white');
+        newBtn.classList.add('bg-white', 'text-black');
+      }
       saveState();
       renderEditor();
       renderPoemsList();
@@ -1405,9 +1474,10 @@
       if (freeBanner) {
         if (limitReached) {
           const minsLeft = getRemainingRefreshMinutes();
+          const minWord = minsLeft === 1 ? 'minuto' : 'minutos';
           freeBanner.innerHTML = `
             <div class="text-xs text-ink-muted dark:text-ink-darkMuted">
-              <span class="font-medium text-ink-light dark:text-ink-dark">Limite diário de uso atingido:</span> sugestão de rimas limitada. Será refrescado em <span class="font-medium text-ink-light dark:text-ink-dark">${minsLeft} min</span> (de 15 em 15 min) ou libere agora no <span class="text-accent dark:text-accent-light font-medium">Brecha Pro</span>.
+              Limite diário de uso atingido. Sugestão de rima limitada será refrescada em <span class="font-medium text-ink-light dark:text-ink-dark">${minsLeft} ${minWord}</span>.
             </div>
             <button onclick="openPlansView()" class="shrink-0 px-3 py-1.5 rounded-lg bg-accent text-white text-xs font-medium hover:opacity-90 transition cursor-pointer">
               Atualizar
