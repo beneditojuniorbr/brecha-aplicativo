@@ -692,7 +692,7 @@
     };
 
     const CHECKOUT_URLS = {
-      monthly: 'https://mpago.la/1d8L11H',
+      monthly: 'https://mpago.la/1ZFZe44',
       yearly: 'https://mpago.li/2qXvB4z',
       sublime_monthly: 'https://mpago.li/1QDwLUu',
       sublime_yearly: 'https://mpago.li/1KxyB4a'
@@ -1673,7 +1673,15 @@
         }));
       } catch (e) {}
 
-      // Abre na mesma aba quando window.open for bloqueado ou restrito no navegador/webview
+      const isStandalone =
+        window.matchMedia('(display-mode: standalone)').matches ||
+        window.navigator.standalone === true;
+
+      if (isStandalone) {
+        window.location.assign(url);
+        return;
+      }
+
       const popup = window.open(url, '_blank', 'noopener,noreferrer');
       if (!popup || popup.closed || typeof popup.closed === 'undefined') {
         window.location.assign(url);
