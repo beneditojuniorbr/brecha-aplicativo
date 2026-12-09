@@ -1,17 +1,31 @@
 {
-  "name": "Brecha Aplicativo",
-  "short_name": "Brecha",
-  "start_url": "/",
-  "display": "standalone",
-  "icons": [
-    {
-      "src": "/icon.png",
-      "sizes": "512x512",
-      "type": "image/png"
-    }
-  ],
-  "theme_color": "#000000",
-  "background_color": "#000000",
-  "id": "Brecha",
-  "description": "O editor numero 1 para Poetas."
+"name": "Brecha — Oficina Poética em Tempo Real",
+"short_name": "Brecha",
+"description": "Oficina poética minimalista com rimas em tempo real, métrica silenciosa e caderno de poemas.",
+"start_url": "./",
+"scope": "./",
+"display": "standalone",
+"orientation": "portrait-primary",
+"background_color": "#171717",
+"theme_color": "#171717",
+"lang": "pt-BR",
+"categories": [
+"books",
+"productivity",
+"lifestyle"
+],
+"icons": [
+{
+"src": "./icon.png",
+"sizes": "192x192",
+"type": "image/png",
+"purpose": "any"
+},
+{
+"src": "./icon.png",
+"sizes": "512x512",
+"type": "image/png",
+"purpose": "any maskable"
+}
+]
 }
