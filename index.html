@@ -520,7 +520,7 @@
             <div class="rounded-2xl p-6 bg-paper-subtle dark:bg-paper-darkSubtle border border-gray-200 dark:border-zinc-800 hover:border-accent dark:hover:border-accent-light transition-colors grid grid-rows-[auto_auto_1fr_auto] md:row-span-4 md:grid-rows-subgrid gap-y-4 h-full">
               <div>
                 <h3 class="font-serif text-lg font-medium">Gratuito</h3>
-                <p class="text-xs text-ink-muted dark:text-ink-darkMuted mt-1">Para escrever seus primeiros versos.</p>
+                <p class="text-xs text-ink-muted dark:text-ink-darkMuted mt-1">120 palavras</p>
               </div>
               <div class="min-h-[3.25rem] flex flex-col justify-start">
                 <div class="flex items-baseline gap-1">
@@ -545,7 +545,7 @@
               </span>
               <div>
                 <h3 class="font-serif text-lg font-medium">Brecha Pro</h3>
-                <p id="plan-pro-subtitle" class="text-xs text-ink-muted dark:text-ink-darkMuted mt-1">Liberdade total para poetas.</p>
+                <p id="plan-pro-subtitle" class="text-xs text-ink-muted dark:text-ink-darkMuted mt-1">1200 palavras (refresca a cada 60 minutos)</p>
               </div>
               <div class="min-h-[3.25rem] flex flex-col justify-start">
                 <div class="flex items-baseline gap-1">
@@ -555,8 +555,8 @@
               </div>
               <ul class="space-y-2.5 text-xs text-ink-muted dark:text-ink-darkMuted pt-3 border-t border-gray-200 dark:border-zinc-800">
                 <li class="text-[11px] font-semibold tracking-wide text-accent dark:text-accent-light">+ Produtividade</li>
-                <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> Limite maior de rimas sugeridas,</li>
-                <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> Limite maior de uso,</li>
+                <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> Limite maior de rimas sugeridas</li>
+                <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> Limite maior de uso</li>
                 <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> Limite maior do Caderno de poemas</li>
                 <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> Exportação completa do caderno</li>
               </ul>
@@ -569,7 +569,7 @@
             <div class="rounded-2xl p-6 bg-paper-subtle dark:bg-paper-darkSubtle border border-gray-200 dark:border-zinc-800 hover:border-accent dark:hover:border-accent-light transition-colors grid grid-rows-[auto_auto_1fr_auto] md:row-span-4 md:grid-rows-subgrid gap-y-4 relative h-full">
               <div>
                 <h3 class="font-serif text-lg font-medium">Brecha Ultra</h3>
-                <p class="text-xs text-ink-muted dark:text-ink-darkMuted mt-1">Experiência máxima e sem fronteiras.</p>
+                <p class="text-xs text-ink-muted dark:text-ink-darkMuted mt-1">120.000 palavras (refresca a cada 24h)</p>
               </div>
               <div class="min-h-[3.25rem] flex flex-col justify-start">
                 <div class="flex items-baseline gap-1">
@@ -584,9 +584,9 @@
                 <li class="text-[11px] font-semibold tracking-wide text-accent dark:text-accent-light">+ Produtividade</li>
                 <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> Tudo do Brecha Pro incluído</li>
                 <li class="text-[11px] font-semibold tracking-wide text-accent dark:text-accent-light pt-1">+ Criatividade</li>
-                <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> Expanda o limite do Caderno com prioridade,</li>
-                <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> Vocabulário raro,</li>
-                <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> Acesso antecipado a novos recursos.</li>
+                <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> Expanda o limite do Caderno com prioridade</li>
+                <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> Vocabulário raro</li>
+                <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> Acesso antecipado a novos recursos</li>
               </ul>
               <button id="btn-plan-sublime" onclick="openPixCheckout(plansBillingCycle === 'yearly' ? 'sublime_yearly' : 'sublime_monthly')" class="mt-2 w-full py-2.5 px-5 rounded-full text-xs font-medium bg-accent text-white hover:opacity-95 transition cursor-pointer">
                 Assinar Brecha Ultra
@@ -913,8 +913,11 @@
     const MAX_FREE_POEMS = 6;
     const MAX_FREE_RHYMES = 9;
     const FREE_WORD_USAGE_LIMIT = 120;
-    const PRO_WORD_USAGE_LIMIT = 600;
-    const HOUR_REFRESH_MS = 15 * 60 * 1000;
+    const PRO_WORD_USAGE_LIMIT = 1200;
+    const ULTRA_WORD_USAGE_LIMIT = 120000;
+    const FREE_REFRESH_MS = 15 * 60 * 1000;
+    const PRO_REFRESH_MS = 60 * 60 * 1000;
+    const ULTRA_REFRESH_MS = 24 * 60 * 60 * 1000;
     const VALID_PLANS = ['free', 'pro_monthly', 'pro_yearly', 'ultra_monthly', 'ultra_yearly', 'monthly', 'yearly'];
     const MERCADO_PAGO_CHECKOUT_URLS = {
       pro_monthly: 'https://mpago.la/1ZFZe44',
@@ -949,9 +952,21 @@
     }
 
     function getCurrentWordUsageLimit() {
-      if (isUltraPlan()) return Infinity;
+      if (isUltraPlan()) return ULTRA_WORD_USAGE_LIMIT;
       if (isProTierPlan()) return PRO_WORD_USAGE_LIMIT;
       return FREE_WORD_USAGE_LIMIT;
+    }
+
+    function getCurrentRefreshWindowMs() {
+      if (isUltraPlan()) return ULTRA_REFRESH_MS;
+      if (isProTierPlan()) return PRO_REFRESH_MS;
+      return FREE_REFRESH_MS;
+    }
+
+    function getCurrentRefreshRuleText() {
+      if (isUltraPlan()) return 'refresca a cada 24h';
+      if (isProTierPlan()) return 'refresca a cada 60 minutos';
+      return 'refresca em 15 minutos';
     }
 
     function getPlanDisplayName(plan = appState.plan) {
@@ -999,11 +1014,12 @@
 
     function checkAndRefreshHourlyLimit() {
       const now = Date.now();
+      const windowMs = getCurrentRefreshWindowMs();
       if (!appState.lastUsageWindowStart) {
         appState.lastUsageWindowStart = now;
         return;
       }
-      if (now - Number(appState.lastUsageWindowStart) >= HOUR_REFRESH_MS) {
+      if (now - Number(appState.lastUsageWindowStart) >= windowMs) {
         appState.wordUsageCount = 0;
         appState.lastUsageWindowStart = now;
         appState.lastMilestoneShown = 0;
@@ -1012,8 +1028,9 @@
     }
 
     function getRemainingRefreshMinutes() {
+      const windowMs = getCurrentRefreshWindowMs();
       const elapsed = Date.now() - Number(appState.lastUsageWindowStart || Date.now());
-      const remainingMs = Math.max(0, HOUR_REFRESH_MS - elapsed);
+      const remainingMs = Math.max(0, windowMs - elapsed);
       return Math.max(1, Math.ceil(remainingMs / 60000));
     }
 
@@ -1137,14 +1154,12 @@
     }
 
     function isDailyUsageLimitReached() {
-      if (isUltraPlan()) return false;
       checkAndRefreshHourlyLimit();
       const limit = getCurrentWordUsageLimit();
       return Number(appState.wordUsageCount || 0) >= limit;
     }
 
     function recordWrittenWordsUsage(text) {
-      if (isUltraPlan()) return;
       checkAndRefreshHourlyLimit();
       const limit = getCurrentWordUsageLimit();
       const matches = (text || '').match(/[\p{L}\-]+/gu) || [];
@@ -1180,29 +1195,14 @@
 
       checkAndRefreshHourlyLimit();
 
-      if (isUltraPlan()) {
-        btn.classList.remove('text-amber-500', 'text-red-500', 'text-ink-muted', 'dark:text-ink-darkMuted');
-        btn.classList.add('text-accent', 'dark:text-accent-light');
-        icon.style.transform = 'rotate(0deg)';
-        btn.title = `${getPlanDisplayName()} ativo • Uso 100% ilimitado`;
-        if (usedLabel) usedLabel.textContent = 'Ilimitado';
-        if (percentLabel) percentLabel.textContent = 'Ultra';
-        if (progressBar) progressBar.style.width = '100%';
-        if (progressTrack) {
-          progressTrack.setAttribute('aria-valuemax', '100');
-          progressTrack.setAttribute('aria-valuenow', '100');
-        }
-        if (refreshInfo) refreshInfo.textContent = 'Seu plano Brecha Ultra possui palavras e rimas ilimitadas.';
-        return;
-      }
-
       const limit = getCurrentWordUsageLimit();
       const used = Math.min(limit, Number(appState.wordUsageCount || 0));
       const pct = Math.min(100, Math.round((used / limit) * 100));
       const limitReached = used >= limit;
       const minsLeft = getRemainingRefreshMinutes();
+      const refreshRuleText = getCurrentRefreshRuleText();
 
-      if (usedLabel) usedLabel.textContent = `${used} / ${limit} palavras`;
+      if (usedLabel) usedLabel.textContent = `${used.toLocaleString('pt-BR')} / ${limit.toLocaleString('pt-BR')} palavras`;
       if (percentLabel) percentLabel.textContent = `${pct}%`;
       if (progressBar) progressBar.style.width = `${pct}%`;
       if (progressTrack) {
@@ -1214,19 +1214,19 @@
         btn.classList.remove('text-ink-muted', 'dark:text-ink-darkMuted', 'text-accent', 'dark:text-accent-light');
         btn.classList.add('text-amber-500');
         icon.style.transform = 'rotate(180deg)';
-        btn.title = `Limite atingido (${used}/${limit} palavras) • Refresca em ${minsLeft} min`;
-        if (refreshInfo) refreshInfo.textContent = `Limite atingido. Refresca automaticamente em ${minsLeft} ${minsLeft === 1 ? 'minuto' : 'minutos'}.`;
+        btn.title = `Limite atingido (${used.toLocaleString('pt-BR')}/${limit.toLocaleString('pt-BR')} palavras) • Refresca em ${minsLeft} min`;
+        if (refreshInfo) refreshInfo.textContent = `Limite atingido (${refreshRuleText}). Refresca em ${minsLeft} ${minsLeft === 1 ? 'minuto' : 'minutos'}.`;
       } else {
         btn.classList.remove('text-amber-500', 'text-red-500');
-        if (isProTierPlan()) {
+        if (isUltraPlan() || isProTierPlan()) {
           btn.classList.add('text-accent', 'dark:text-accent-light');
         } else {
           btn.classList.remove('text-accent', 'dark:text-accent-light');
           btn.classList.add('text-ink-muted', 'dark:text-ink-darkMuted');
         }
         icon.style.transform = 'rotate(0deg)';
-        btn.title = `Uso: ${used}/${limit} palavras • Refresca em 15 minutos ao atingir o limite`;
-        if (refreshInfo) refreshInfo.textContent = `Quando atingir ${limit} palavras, refresca em 15 minutos.`;
+        btn.title = `Uso: ${used.toLocaleString('pt-BR')}/${limit.toLocaleString('pt-BR')} palavras • ${refreshRuleText}`;
+        if (refreshInfo) refreshInfo.textContent = `Quando atingir ${limit.toLocaleString('pt-BR')} palavras, ${refreshRuleText}.`;
       }
     }
 
@@ -1595,7 +1595,7 @@
         if (limitReached) {
           const minsLeft = getRemainingRefreshMinutes();
           const minWord = minsLeft === 1 ? 'minuto' : 'minutos';
-          const upgradeLabel = isProTierPlan() ? 'Brecha Ultra (ilimitado)' : 'Brecha Pro ou Ultra';
+          const upgradeLabel = isUltraPlan() ? 'Brecha Ultra (120.000 palavras / 24h)' : (isProTierPlan() ? 'Brecha Ultra (120.000 palavras)' : 'Brecha Pro ou Ultra');
           freeBanner.innerHTML = `
             <div class="text-xs text-ink-muted dark:text-ink-darkMuted">
               Limite de palavras atingido. Sugestão de rima limitada será refrescada em <span class="font-medium text-ink-light dark:text-ink-dark">${minsLeft} ${minWord}</span>. Conheça o <span class="font-medium text-accent dark:text-accent-light">${upgradeLabel}</span>.
