@@ -361,14 +361,14 @@
             </button>
           </div>
           <div class="flex items-baseline justify-between text-xs">
-            <span id="word-limit-used-label" class="font-medium text-ink-light dark:text-ink-dark">0 / 120 palavras</span>
+            <span id="word-limit-used-label" class="font-medium text-ink-light dark:text-ink-dark">0 / 72 palavras</span>
             <span id="word-limit-percent-label" class="text-[11px] font-medium text-accent dark:text-accent-light">0%</span>
           </div>
-          <div class="w-full h-2.5 rounded-full bg-gray-200 dark:bg-zinc-800 overflow-hidden" role="progressbar" aria-valuemin="0" aria-valuemax="120" aria-valuenow="0" id="word-limit-progress-track">
+          <div class="w-full h-2.5 rounded-full bg-gray-200 dark:bg-zinc-800 overflow-hidden" role="progressbar" aria-valuemin="0" aria-valuemax="72" aria-valuenow="0" id="word-limit-progress-track">
             <div id="word-limit-progress-bar" class="h-full rounded-full bg-accent dark:bg-accent-light transition-all duration-300" style="width: 0%;"></div>
           </div>
           <p id="word-limit-refresh-info" class="text-[11px] text-ink-muted dark:text-ink-darkMuted leading-snug">
-            Quando atingir 120 palavras, refresca em 15 minutos.
+            Quando atingir 72 palavras, refresca em 15 minutos.
           </p>
           <button
             id="unlock-more-words-btn"
@@ -585,7 +585,7 @@
         <div class="rounded-2xl p-6 bg-paper-subtle dark:bg-paper-darkSubtle border border-gray-200 dark:border-zinc-800 hover:border-accent dark:hover:border-accent-light transition-colors grid grid-rows-[auto_auto_1fr_auto] md:row-span-4 md:grid-rows-subgrid gap-y-4 h-full">
           <div>
             <h3 class="font-serif text-lg font-medium">Gratuito</h3>
-            <p class="text-xs text-ink-muted dark:text-ink-darkMuted mt-1">120 palavras</p>
+            <p class="text-xs text-ink-muted dark:text-ink-darkMuted mt-1">72 palavras</p>
           </div>
           <div class="min-h-[3.25rem] flex flex-col justify-start">
             <div class="flex items-baseline gap-1">
@@ -609,7 +609,7 @@
           </span>
           <div>
             <h3 class="font-serif text-lg font-medium">Brecha Pro</h3>
-            <p id="plan-pro-subtitle" class="text-xs text-ink-muted dark:text-ink-darkMuted mt-1">1200 palavras (refresca a cada 60 minutos)</p>
+            <p id="plan-pro-subtitle" class="text-xs text-ink-muted dark:text-ink-darkMuted mt-1">720 palavras (refresca a cada 60 minutos)</p>
           </div>
           <div class="min-h-[3.25rem] flex flex-col justify-start">
             <div class="flex items-baseline gap-1">
@@ -632,7 +632,7 @@
         <div class="rounded-2xl p-6 bg-paper-subtle dark:bg-paper-darkSubtle border border-gray-200 dark:border-zinc-800 hover:border-accent dark:hover:border-accent-light transition-colors grid grid-rows-[auto_auto_1fr_auto] md:row-span-4 md:grid-rows-subgrid gap-y-4 relative h-full">
           <div>
             <h3 class="font-serif text-lg font-medium">Brecha Ultra</h3>
-            <p class="text-xs text-ink-muted dark:text-ink-darkMuted mt-1">120.000 palavras (refresca a cada 24h)</p>
+            <p class="text-xs text-ink-muted dark:text-ink-darkMuted mt-1">7.200 palavras (refresca a cada 24h)</p>
           </div>
           <div class="min-h-[3.25rem] flex flex-col justify-start">
             <div class="flex items-baseline gap-1">
@@ -669,25 +669,25 @@
         name: 'Plano Gratuito',
         maxPoems: 6,
         maxRhymes: 9,
-        wordLimit: 120,
+        wordLimit: 72,
         refreshMinutes: 15,
-        adBonusWords: 120
+        adBonusWords: 72
       },
       pro: {
         name: 'Brecha Pro',
         maxPoems: 9999,
         maxRhymes: 45,
-        wordLimit: 1200,
+        wordLimit: 720,
         refreshMinutes: 60,
-        adBonusWords: 1200
+        adBonusWords: 720
       },
       ultra: {
         name: 'Brecha Ultra',
         maxPoems: 9999,
         maxRhymes: 120,
-        wordLimit: 120000,
+        wordLimit: 7200,
         refreshMinutes: 1440,
-        adBonusWords: 120000
+        adBonusWords: 7200
       }
     };
 
@@ -1069,13 +1069,13 @@
       if (isProCard) {
         if (tagEl) tagEl.textContent = 'Anúncio • Brecha Pro';
         if (titleEl) titleEl.textContent = 'Brecha Pro';
-        if (subtitleEl) subtitleEl.textContent = '1200 palavras (refresca a cada 60 minutos), limite maior de rimas sugeridas e exportação completa do caderno.';
+        if (subtitleEl) subtitleEl.textContent = '720 palavras (refresca a cada 60 minutos), limite maior de rimas sugeridas e exportação completa do caderno.';
         if (priceEl) priceEl.textContent = 'R$ 12,90';
         if (periodEl) periodEl.textContent = '/ mês';
       } else {
         if (tagEl) tagEl.textContent = 'Anúncio • Brecha Ultra';
         if (titleEl) titleEl.textContent = 'Brecha Ultra';
-        if (subtitleEl) subtitleEl.textContent = '120.000 palavras (refresca a cada 24h), tudo do Brecha Pro incluído, vocabulário raro e acesso antecipado a novos recursos.';
+        if (subtitleEl) subtitleEl.textContent = '7.200 palavras (refresca a cada 24h), tudo do Brecha Pro incluído, vocabulário raro e acesso antecipado a novos recursos.';
         if (priceEl) priceEl.textContent = 'R$ 60';
         if (periodEl) periodEl.textContent = '/ mês';
       }
