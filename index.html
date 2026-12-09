@@ -297,7 +297,7 @@
   </div>
 
   <!-- LAYOUT PRINCIPAL -->
-  <div class="flex-1 flex h-full w-full overflow-hidden relative">
+  <div id="app-shell" class="flex-1 flex h-full w-full overflow-hidden relative">
 
     <!-- 1. BARRA LATERAL ESQUERDA (INICIA FECHADA) -->
     <aside id="left-sidebar" class="sidebar-panel hidden w-0 opacity-0 bg-paper-subtle dark:bg-paper-darkSubtle border-r border-gray-200 dark:border-zinc-800 flex-col justify-between overflow-hidden shrink-0 z-30">
@@ -1738,6 +1738,34 @@
       });
     }
 
+    // Ajusta a altura útil do app quando o teclado virtual do celular abre/fecha
+    function syncViewportHeightForKeyboard() {
+      const shell = document.getElementById('app-shell');
+      if (!shell) return;
+
+      if (window.visualViewport) {
+        const vv = window.visualViewport;
+        const heightPx = Math.round(vv.height);
+        const offsetTopPx = Math.max(0, Math.round(vv.offsetTop));
+        shell.style.height = `${heightPx}px`;
+        shell.style.maxHeight = `${heightPx}px`;
+        shell.style.transform = offsetTopPx > 0 ? `translateY(${offsetTopPx}px)` : '';
+      } else {
+        shell.style.height = `${window.innerHeight}px`;
+        shell.style.maxHeight = `${window.innerHeight}px`;
+        shell.style.transform = '';
+      }
+    }
+
+    function setupVisualViewportListeners() {
+      syncViewportHeightForKeyboard();
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', syncViewportHeightForKeyboard);
+        window.visualViewport.addEventListener('scroll', syncViewportHeightForKeyboard);
+      }
+      window.addEventListener('resize', syncViewportHeightForKeyboard);
+    }
+
     let deferredBrechaPrompt = null;
     window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();
@@ -1844,6 +1872,7 @@
     window.addEventListener('DOMContentLoaded', () => {
       loadState();
       applyTheme();
+      setupVisualViewportListeners();
       setupAutoPlanActivationListeners();
       consumePlanActivationFromUrl();
 
