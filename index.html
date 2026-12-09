@@ -3,6 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#171717" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Brecha" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" href="icon-512.png" />
+  <link rel="apple-touch-icon" href="icon-512.png" />
   <title>Brecha — Oficina Poética em Tempo Real</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -378,9 +386,14 @@
 
         <div class="pt-3 border-t border-gray-200 dark:border-zinc-800 flex items-center justify-between text-[11px] text-ink-muted dark:text-ink-darkMuted">
           <span id="sidebar-plan-label">Plano Gratuito</span>
-          <button onclick="openPlansView()" class="text-accent dark:text-accent-light font-medium hover:underline cursor-pointer">
-            Ver planos
-          </button>
+          <div class="flex items-center gap-2.5">
+            <button onclick="openPlansView()" class="text-accent dark:text-accent-light font-medium hover:underline cursor-pointer">
+              Ver planos
+            </button>
+            <button onclick="installBrechaApp()" class="text-accent dark:text-accent-light font-medium hover:underline cursor-pointer">
+              Baixar Brecha
+            </button>
+          </div>
         </div>
       </div>
     </aside>
@@ -659,406 +672,214 @@
 
   <script>
     // =========================================================================
-    // 1. AMPLO LÉXICO DA LÍNGUA PORTUGUESA E MOTOR FONÉTICO DE RIMAS
+    // 1. DADOS E ESTADO DO APLICATIVO
     // =========================================================================
-    const RAW_PORTUGUESE_LEXICON = [
-      // -ade / -dade
-      'saudade', 'cidade', 'liberdade', 'eternidade', 'verdade', 'vontade', 'idade', 'metade', 'tempestade',
-      'claridade', 'serenidade', 'felicidade', 'ansiedade', 'vaidade', 'piedade', 'humanidade', 'realidade',
-      'amizade', 'bondade', 'maldade', 'soledade', 'intimidade', 'intensidade', 'simplicidade',
-      'humildade', 'dignidade', 'fraternidade', 'mocidade', 'cristandade', 'imunidade', 'capacidade', 'necessidade',
-      'sociedade', 'qualidade', 'quantidade', 'atividade', 'comunidade', 'oportunidade', 'universidade', 'autoridade',
-      'seguridade', 'responsabilidade', 'possibilidade', 'dificuldade', 'facilidade', 'velocidade', 'gravidade',
-      // -ar
-      'mar', 'amar', 'luar', 'olhar', 'sonhar', 'cantar', 'chorar', 'voltar', 'ficar', 'andar', 'voar',
-      'brilhar', 'esperar', 'chegar', 'partir', 'abrigar', 'vagar', 'altar', 'cais', 'par', 'lar', 'ar',
-      'lugar', 'pensar', 'lembrar', 'esquecer', 'encontrar', 'deixar', 'levar', 'trazer', 'falar', 'calar',
-      'dançar', 'rezar', 'beijar', 'abraçar', 'tocar', 'sentar', 'deitar', 'acordar', 'despertar', 'navegar',
-      'remar', 'flutuar', 'mergulhar', 'afogar', 'salvar', 'curar', 'sangrar', 'queimar', 'gelar', 'soprar',
-      'girar', 'mudar', 'passar', 'parar', 'continuar', 'começar', 'terminar', 'buscar', 'achar', 'guardar',
-      'soltar', 'prender', 'libertar', 'criar', 'pintar', 'bordar', 'tecer', 'versar', 'rimar', 'poetar',
-      'encantar', 'desencantar', 'iluminar', 'escurecer', 'amanhecer', 'anoitecer', 'entardecer', 'florescer',
-      'estar', 'dar', 'falar', 'trabalhar', 'estudar', 'ajudar', 'mostrar', 'contar', 'chamar', 'perguntar',
-      'escutar', 'procurar', 'tentar', 'usar', 'precisar', 'gostar', 'acabar', 'entrar', 'morar', 'viajar',
-      'brincar', 'jogar', 'ganhar', 'pagar', 'comprar', 'mandar', 'enviar', 'aceitar', 'mudar', 'tornar',
-      'formar', 'marcar', 'fechar', 'ligar', 'puxar', 'empurrar', 'cortar', 'lavar', 'limpar', 'cozinhar',
-      'jantar', 'almoçar', 'descansar', 'caminhar', 'pular', 'saltar', 'nadar', 'escalar', 'plantar', 'regar',
-      'colher', 'semear', 'cuidar', 'curar', 'tratar', 'apoiar', 'guiar', 'acompanhar', 'celebrar', 'honrar',
-      'respeitar', 'admirar', 'confiar', 'duvidar', 'negar', 'afirmar', 'provar', 'explicar', 'ensinar', 'treinar',
-      // -er
-      'ser', 'ter', 'ver', 'ler', 'crer', 'querer', 'poder', 'saber', 'dizer', 'fazer', 'trazer', 'perder',
-      'vencer', 'morrer', 'viver', 'nascer', 'crescer', 'sofrer', 'doer', 'chover', 'correr', 'escorrer',
-      'esconder', 'responder', 'entender', 'aprender', 'conhecer', 'parecer', 'merecer', 'oferecer',
-      'acontecer', 'apodrecer', 'envelhecer', 'rejuvenescer', 'prazer', 'dever', 'mulher', 'talher', 'mister',
-      'qualquer', 'alvorecer', 'comer', 'beber', 'escrever', 'receber', 'vender', 'escolher', 'resolver',
-      'devolver', 'envolver', 'mover', 'prometer', 'proteger', 'defender', 'atender', 'compreender', 'depender',
-      'permanecer', 'pertencer', 'estabelecer', 'reconhecer', 'desaparecer', 'aparecer', 'aquecer', 'arrefecer',
-      // -ir
-      'ir', 'rir', 'vir', 'sair', 'cair', 'trair', 'atrair', 'distrair', 'possuir', 'construir', 'destruir',
-      'fluir', 'fugir', 'surgir', 'abrir', 'cobrir', 'descobrir', 'dormir', 'sentir', 'mentir',
-      'repartir', 'seguir', 'conseguir', 'perseguir', 'sorrir', 'florir', 'colorir', 'ferir', 'pedir', 'medir',
-      'despedir', 'impedir', 'dividir', 'decidir', 'existir', 'resistir', 'insistir', 'persistir', 'assistir',
-      'porvir', 'devir', 'ouvir', 'servir', 'vestir', 'despir', 'cumprir', 'subir', 'sumir', 'unir', 'reunir',
-      'permitir', 'admitir', 'garantir', 'definir', 'produzir', 'reduzir', 'conduzir', 'traduzir', 'introduzir',
-      'preferir', 'referir', 'sugerir', 'repetir', 'competir', 'refletir', 'investir', 'divertir', 'converter',
-      // -or / -ô / -ó
-      'amor', 'dor', 'flor', 'calor', 'ardor', 'favor', 'sabor', 'esplendor', 'temor', 'clamor', 'senhor',
-      'cantor', 'pintor', 'rumor', 'vigor', 'valor', 'pudor', 'rigor', 'pavor', 'suor', 'autor', 'escritor',
-      'sonhador', 'andador', 'pescador', 'lavrador', 'semeador', 'trovador', 'beija-flor', 'cobertor', 'interior',
-      'exterior', 'superior', 'inferior', 'melhor', 'pior', 'maior', 'menor', 'cor', 'terror', 'horror',
-      'torpor', 'langor', 'fervor', 'louvor', 'penhor', 'redentor', 'criador', 'salvador', 'protetor',
-      'doutor', 'professor', 'diretor', 'trabalhador', 'morador', 'jogador', 'vencedor', 'perdedor', 'servidor',
-      'computador', 'motor', 'fator', 'setor', 'ator', 'leitor', 'ouvinte', 'pastor', 'caçador', 'lenhador',
-      // -ão / -ãos / -ões
-      'coração', 'paixão', 'solidão', 'canção', 'ilusão', 'mão', 'chão', 'razão', 'emoção', 'perdão',
-      'estação', 'imensidão', 'escuridão', 'clarão', 'verão', 'irmão', 'pão', 'cão', 'vão', 'são', 'não',
-      'então', 'serão', 'limão', 'violão', 'balão', 'salão', 'portão', 'porão', 'sertão', 'torrão',
-      'grão', 'trovão', 'furacão', 'vulcão', 'oceano', 'multidão', 'oração', 'devoção', 'salvação', 'perdição',
-      'tentação', 'atração', 'direção', 'proteção', 'afeição', 'perfeição', 'imperfeição', 'reflexão', 'recordação',
-      'lembrança', 'esperança', 'criança', 'dança', 'bonança', 'confiança', 'mudança', 'herança', 'aliança',
-      'balança', 'lança', 'mansa', 'descansa', 'cansa', 'alcança', 'avança', 'ação', 'relação', 'situação',
-      'condição', 'atenção', 'solução', 'decisão', 'opinião', 'reunião', 'região', 'nação', 'população',
-      'educação', 'informação', 'comunicação', 'organização', 'construção', 'produção', 'tradição', 'missão',
-      'visão', 'expressão', 'impressão', 'sensação', 'ligação', 'criação', 'variação', 'preparação', 'separação',
-      // -ento / -ente / -ença / -ência
-      'vento', 'tempo', 'lamento', 'momento', 'pensamento', 'sentimento', 'alento', 'tormento', 'firmamento',
-      'esquecimento', 'juramento', 'encanto', 'acento', 'lento', 'atento', 'contento', 'sedento', 'sangrento',
-      'cinzento', 'poento', 'rebento', 'sustento', 'invento', 'evento', 'convento', 'sereno', 'veneno',
-      'gente', 'mente', 'sente', 'frente', 'quente', 'doente', 'ausente', 'presente', 'contente', 'valente',
-      'ardente', 'nascente', 'poente', 'corrente', 'torrente', 'semente', 'serpente', 'inocente', 'diferente',
-      'silêncio', 'ausência', 'essência', 'paciência', 'presença', 'cadência', 'inocência', 'existência',
-      'consciência', 'clemência', 'prudência', 'ciência', 'experiência', 'aparência', 'transparência', 'violência',
-      'movimento', 'conhecimento', 'desenvolvimento', 'crescimento', 'nascimento', 'casamento', 'documento',
-      'instrumento', 'elemento', 'alimento', 'tratamento', 'comportamento', 'apartamento', 'departamento',
-      'ambiente', 'cliente', 'presidente', 'acidente', 'incidente', 'parente', 'recente', 'frequente', 'urgente',
-      'inteligente', 'independente', 'permanente', 'evidente', 'excelente', 'suficiente', 'consciente', 'paciente',
-      'diferença', 'doença', 'crença', 'sentença', 'licença', 'pertença', 'ofensa', 'defesa', 'imensa',
-      // -ida / -ido / -ia / -io
-      'vida', 'ferida', 'partida', 'despedida', 'perdida', 'querida', 'guarida', 'medida', 'saída', 'acolhida',
-      'avenida', 'lida', 'sentida', 'esquecida', 'adormecida', 'amanhecida', 'anoitecida', 'colorida', 'florida',
-      'sentido', 'perdido', 'esquecido', 'querido', 'ferido', 'gemido', 'latido', 'ruído', 'vestido', 'marido',
-      'ouvido', 'olvido', 'abrigo', 'amigo', 'antigo', 'perigo', 'castigo', 'consigo', 'comigo', 'contigo',
-      'dia', 'poesia', 'alegria', 'melancolia', 'fria', 'vazia', 'guia', 'harmonia', 'fantasia', 'agonia',
-      'sinfonia', 'nostalgia', 'magia', 'ousadia', 'companhia', 'travessia', 'maresia', 'ventania', 'cotovia',
-      'rio', 'frio', 'vazio', 'navio', 'fio', 'estio', 'rocio', 'sombrio', 'tardio', 'bravio', 'desafio',
-      'desvio', 'arrepio', 'assobio', 'murmúrio', 'delírio', 'martírio', 'lírio', 'círio', 'comida', 'bebida',
-      'corrida', 'subida', 'descida', 'queda', 'dúvida', 'divida', 'batida', 'chamada', 'chegada', 'entrada',
-      'estrada', 'jornada', 'morada', 'parada', 'passada', 'virada', 'madrugada', 'alvorada', 'estrelada',
-      'família', 'história', 'memória', 'vitória', 'glória', 'teoria', 'categoria', 'energia', 'tecnologia',
-      'economia', 'política', 'música', 'prática', 'lógica', 'ética', 'estética', 'poética', 'crítica',
-      // -oite / -onte / -onde
-      'noite', 'açoite', 'pernoite', 'foice', 'fonte', 'monte', 'horizonte', 'ponte', 'fronte', 'onde',
-      'esconde', 'responde', 'conde', 'aonde', 'longe', 'monge', 'doce', 'fosse', 'trouxe', 'posse', 'tosse',
-      // -uz / -ul / -éu / -el / -al
-      'luz', 'cruz', 'conduz', 'seduz', 'reluz', 'traduz', 'produz', 'capuz', 'avestruz', 'jesus',
-      'azul', 'sul', 'nu', 'cru', 'tu', 'baú', 'jaú', 'bambu', 'uru', 'tatu',
-      'céu', 'véu', 'léu', 'réu', 'troféu', 'chapéu', 'fiel', 'cruel', 'mel', 'papel', 'anel', 'pincel',
-      'corcel', 'pastel', 'quartel', 'hotel', 'cordel', 'babel', 'carrossel', 'cascavel', 'donzel', 'vergel',
-      'sal', 'cristal', 'astral', 'final', 'sinal', 'mortal', 'real', 'vendaval', 'carnaval', 'madrigal',
-      'quintal', 'portal', 'jornal', 'punhal', 'metal', 'coral', 'casal', 'natural', 'ideal', 'imortal',
-      'animal', 'hospital', 'capital', 'tribunal', 'festival', 'ritual', 'atual', 'igual', 'normal', 'formal',
-      'social', 'especial', 'essencial', 'principal', 'nacional', 'regional', 'local', 'total', 'geral',
-      'pessoal', 'material', 'cultural', 'espiritual', 'sentimental', 'fundamental', 'original', 'tradicional',
-      // -alma / -ama / -asa / -água / -ágrima
-      'alma', 'calma', 'palma', 'acalma', 'ensalma', 'chama', 'drama', 'lama', 'cama', 'rama', 'trama',
-      'dama', 'fama', 'grama', 'inflama', 'derrama', 'reclama', 'proclama', 'ama', 'casa', 'asa', 'brasa',
-      'rasa', 'atrasa', 'vaza', 'água', 'mágoa', 'lágrima', 'lástima', 'pálida', 'cálida', 'programa', 'panorama',
-      // -ento / -anto / -ando / -endo / -indo
-      'canto', 'pranto', 'manto', 'espanto', 'encanto', 'tanto', 'quanto', 'santo', 'recanto', 'amianto',
-      'amando', 'sonhando', 'chorando', 'cantando', 'olhando', 'andando', 'voando', 'chegando', 'passando',
-      'vivendo', 'morrendo', 'sofrendo', 'dizendo', 'fazendo', 'correndo', 'chovendo', 'nascendo', 'crescendo',
-      'sorrindo', 'partindo', 'sentindo', 'dormindo', 'abrindo', 'caindo', 'saindo', 'vindo', 'lindo', 'findo',
-      'falando', 'pensando', 'olhando', 'buscando', 'esperando', 'lembrando', 'mudando', 'criando', 'amando',
-      // -ela / -elo / -estre / -estra / -estrela
-      'estrela', 'janela', 'vela', 'bela', 'dela', 'nela', 'aquela', 'capela', 'aquarela', 'sentinela',
-      'donzela', 'parcela', 'tabela', 'panela', 'canela', 'flanela', 'singela', 'amarela', 'cautela', 'tutela',
-      'apelo', 'cabelo', 'gelo', 'desvelo', 'zelo', 'modelo', 'castelo', 'pesadelo', 'amarelo', 'singelo',
-      'elo', 'selo', 'pelo', 'duelo', 'flagelo', 'novelo', 'cotovelo', 'camelo', 'cogumelo', 'caramelo',
-      // -ura / -uro / -una / -uno / -ume
-      'ternura', 'amargura', 'doçura', 'loucura', 'cura', 'pura', 'escura', 'altura', 'fundura', 'largura',
-      'ventura', 'desventura', 'criatura', 'pintura', 'escritura', 'leitura', 'figura', 'moldura', 'sepultura',
-      'bravura', 'formosura', 'frescura', 'candura', 'planura', 'espessura', 'procura', 'jura', 'murmura',
-      'escuro', 'puro', 'duro', 'muro', 'futuro', 'seguro', 'maduro', 'perjuro', 'sussurro', 'murmúrio',
-      'perfume', 'ciúme', 'gume', 'lume', 'costume', 'queixume', 'cardume', 'estrume', 'volume', 'resume',
-      'cultura', 'natureza', 'estrutura', 'literatura', 'temperatura', 'aventura', 'mistura', 'postura', 'fatura',
-      // -osa / -oso / -ora / -oro / -oura / -ouro
-      'rosa', 'prosa', 'formosa', 'saudosa', 'amorosa', 'cheirosa', 'graciosa', 'preciosa', 'silenciosa',
-      'misteriosa', 'luminosa', 'sombria', 'vaidosa', 'piedosa', 'bondosa', 'maldosa', 'dengosa', 'manhosa',
-      'saudoso', 'amoroso', 'formoso', 'silencioso', 'misterioso', 'luminoso', 'precioso', 'gracioso', 'repouso',
-      'aurora', 'hora', 'agora', 'embora', 'fora', 'chora', 'implora', 'adora', 'demora', 'senhora', 'outrora',
-      'ouro', 'tesouro', 'louro', 'couro', 'touro', 'agouro', 'vindouro', 'ancoradouro', 'bebedouro',
-      'famoso', 'famosa', 'curioso', 'curiosa', 'nervoso', 'nervosa', 'ansioso', 'ansiosa', 'corajoso', 'corajosa',
-      'generoso', 'generosa', 'poderoso', 'poderosa', 'maravilhoso', 'maravilhosa', 'perigoso', 'perigosa',
-      // -eza / -ejo / -eja / -eiro / -eira
-      'beleza', 'tristeza', 'certeza', 'incerteza', 'pureza', 'natureza', 'nobreza', 'riqueza', 'pobreza',
-      'grandeza', 'delicadeza', 'sutileza', 'firmeza', 'leveza', 'aspereza', 'clareza', 'mesa', 'presa',
-      'acesa', 'defesa', 'surpresa', 'princesa', 'promessa', 'pressa', 'depressa', 'atravessa', 'confessa',
-      'beijo', 'desejo', 'ensejo', 'arpejo', 'lampejo', 'cortejo', 'gracejo', 'sertanejo', 'vejo', 'almejo',
-      'cheiro', 'primeiro', 'inteiro', 'verdadeiro', 'passageiro', 'companheiro', 'marinheiro', 'luzeiro',
-      'nevoeiro', 'pampeiro', 'terreiro', 'canteiro', 'pinheiro', 'salgueiro', 'pessegueiro', 'travesseiro',
-      'beira', 'eira', 'poeira', 'cadeira', 'fronteira', 'bandeira', 'lareira', 'fogueira', 'ribeira', 'cachoeira',
-      'maneira', 'primeira', 'inteira', 'verdadeira', 'passageira', 'companheira', 'brasileira',
-      'dinheiro', 'janeiro', 'fevereiro', 'terceiro', 'estrangeiro', 'solteiro', 'ligeiro', 'parceiro',
-      'carreira', 'madeira', 'pedreira', 'roseira', 'laranjeira', 'palmeira', 'feira', 'esteira', 'porteira',
-      // -inha / -inho / -ina / -ino
-      'caminho', 'sozinho', 'carinho', 'ninho', 'vinho', 'espinho', 'moinho', 'vizinho', 'passarinho',
-      'mansinho', 'devagarinho', 'baixinho', 'pertinho', 'lonjinho', 'linho', 'pergaminho', 'burburinho',
-      'menina', 'sina', 'divina', 'cristalina', 'neblina', 'colina', 'cortina', 'esquina', 'ruína', 'ferina',
-      'serpentina', 'bailarina', 'peregrina', 'clandestina', 'matutina', 'vespertina', 'ensina', 'ilumina',
-      'destino', 'menino', 'divino', 'cristalino', 'hino', 'sino', 'pino', 'fino', 'tino', 'desatino',
-      'peregrino', 'clandestino', 'matutino', 'vespertino', 'violino', 'assassino', 'ensino', 'terreno',
-      'cozinha', 'rainha', 'linha', 'minha', 'tinha', 'vinha', 'galinha', 'farinha', 'sardinha', 'andorinha',
-      // -ente / -ante / -inte
-      'amante', 'instante', 'distante', 'constante', 'errante', 'brilhante', 'caminhante', 'navegante',
-      'viajante', 'semblante', 'diamante', 'elegante', 'radiante', 'triunfante', 'agonizante', 'soluçante',
-      'ouvinte', 'seguinte', 'pedinte', 'vinte', 'tilinte', 'pressentimento', 'importante', 'interessante',
-      'estudante', 'habitante', 'visitante', 'ajudante', 'comerciante', 'gigante', 'elegante', 'abundante',
-      // -ombra / -onda / -onde / -onte / -ombo
-      'sombra', 'assombra', 'penumbra', 'vislumbra', 'deslumbra', 'alfombra', 'escombro', 'ombro', 'assombro',
-      'onda', 'ronda', 'sonda', 'redonda', 'profunda', 'inunda', 'segunda', 'fecunda', 'iracunda', 'moribunda',
-      // -arte / -arde / -arço / -arco
-      'arte', 'parte', 'marte', 'baluarte', 'estandarte', 'reparte', 'aparte', 'tarde', 'arde', 'covarde',
-      'alarde', 'aguarde', 'retarde', 'barco', 'arco', 'marco', 'charco', 'desembarco', 'encharco',
-      // -ema / -emo / -ena / -eno
-      'poema', 'tema', 'lema', 'extrema', 'suprema', 'diadema', 'algema', 'problema', 'esquema', 'sistema',
-      'remo', 'extremo', 'supremo', 'tremo', 'gemo', 'temo', 'blasfemo',
-      'pena', 'cena', 'serena', 'morena', 'pequena', 'acena', 'condena', 'ordena', 'arena', 'sirena',
-      'aceno', 'sereno', 'moreno', 'pequeno', 'pleno', 'ameno', 'obsceno', 'nazareno',
-      // -ago / -aga / -arco / -aço / -aça
-      'abraço', 'laço', 'espaço', 'passo', 'cansaço', 'pedaço', 'traço', 'braço', 'aço', 'faço', 'desfaço',
-      'embaraço', 'regaço', 'terraço', 'palácio', 'fumaça', 'praça', 'graça', 'desgraça', 'taça', 'raça',
-      'caça', 'passa', 'massa', 'abraça', 'enlaça', 'ameaça', 'vidraça', 'carcaça', 'argamassa',
-      // -eto / -eta / -eito / -eita
-      'soneto', 'secreto', 'quieto', 'inquieto', 'afeto', 'objeto', 'completo', 'discreto', 'poeta', 'profeta',
-      'planeta', 'cometa', 'gaveta', 'luneta', 'violeta', 'borboleta', 'silhueta', 'seta', 'meta', 'reta',
-      'peito', 'jeito', 'leito', 'feito', 'perfeito', 'imperfeito', 'desfeito', 'direito', 'estreito', 'efeito',
-      'respeito', 'suspeito', 'preceito', 'conceito', 'aceito', 'deito', 'espreito', 'rejeito',
-      // -oto / -ota / -ogo / -oga / -ol / -óis
-      'sol', 'farol', 'lençol', 'rouxinol', 'arrebol', 'girassol', 'anzol', 'espanhol', 'caracol', 'cachecol',
-      'voz', 'nós', 'sós', 'após', 'algoz', 'veloz', 'feroz', 'atroz', 'noz', 'arroz', 'pós', 'avós',
-      'fogo', 'jogo', 'logo', 'rogo', 'afogo', 'desafogo', 'sopro', 'corpo', 'porto', 'morto', 'torto', 'horto',
-      'porta', 'morta', 'torta', 'corta', 'importa', 'suporta', 'conforta', 'transporta', 'escolta', 'volta', 'solta', 'revolta',
-      // Palavras cotidianas e poéticas de alta frequência no português
-      'homem', 'mulher', 'pessoa', 'mundo', 'terra', 'país', 'povo', 'governo', 'estado', 'cidade',
-      'bairro', 'rua', 'praça', 'escola', 'igreja', 'igreja', 'trabalho', 'emprego', 'serviço', 'negócio',
-      'empresa', 'mercado', 'loja', 'preço', 'conta', 'carta', 'livro', 'página', 'palavra', 'frase',
-      'verso', 'estrofe', 'rima', 'ritmo', 'som', 'tom', 'nota', 'canto', 'dança', 'festa',
-      'jogo', 'arte', 'cor', 'luz', 'sombra', 'forma', 'linha', 'ponto', 'lado', 'meio',
-      'fim', 'começo', 'início', 'centro', 'fundo', 'topo', 'base', 'borda', 'canto', 'centro',
-      'olho', 'rosto', 'face', 'boca', 'lábio', 'dente', 'língua', 'nariz', 'orelha', 'testa',
-      'cabeça', 'pescoço', 'ombro', 'peito', 'costas', 'barriga', 'cintura', 'perna', 'joelho', 'pé',
-      'dedo', 'unha', 'pele', 'osso', 'sangue', 'veia', 'pulso', 'fôlego', 'suspiro', 'sorriso',
-      'choro', 'grito', 'sussurro', 'murmúrio', 'silêncio', 'barulho', 'estrondo', 'eco', 'vibração', 'pulso',
-      'pai', 'mãe', 'filho', 'filha', 'irmã', 'avô', 'avó', 'neto', 'neta', 'tio',
-      'tia', 'primo', 'prima', 'sobrinho', 'sobrinha', 'noivo', 'noiva', 'esposo', 'esposa', 'companheiro',
-      'amigo', 'amiga', 'colega', 'vizinho', 'vizinha', 'hóspede', 'estranho', 'viajante', 'peregrino', 'poeta',
-      'ano', 'mês', 'semana', 'hora', 'minuto', 'segundo', 'manhã', 'tarde', 'noite', 'madrugada',
-      'ontem', 'hoje', 'amanhã', 'sempre', 'nunca', 'jamais', 'cedo', 'tarde', 'logo', 'antes',
-      'depois', 'agora', 'já', 'ainda', 'enfim', 'talvez', 'acaso', 'certo', 'errado', 'claro',
-      'escuro', 'alto', 'baixo', 'longo', 'curto', 'largo', 'estreito', 'grosso', 'fino', 'pesado',
-      'leve', 'duro', 'mole', 'quente', 'frio', 'morno', 'gelado', 'seco', 'molhado', 'úmido',
-      'limpo', 'sujo', 'novo', 'velho', 'jovem', 'antigo', 'moderno', 'bonito', 'feio', 'belo',
-      'lindo', 'bom', 'mau', 'ruim', 'forte', 'fraco', 'rico', 'pobre', 'cheio', 'vazio',
-      'aberto', 'fechado', 'livre', 'preso', 'solto', 'junto', 'separado', 'perto', 'longe', 'dentro',
-      'fora', 'acima', 'abaixo', 'diante', 'atrás', 'entre', 'contra', 'sobre', 'sob', 'sem',
-      'com', 'por', 'para', 'até', 'desde', 'após', 'perante', 'mediante', 'conforme', 'segundo',
-      'árvore', 'folha', 'galho', 'tronco', 'raiz', 'semente', 'fruto', 'fruta', 'flor', 'pétala',
-      'espinho', 'jardim', 'bosque', 'floresta', 'mata', 'selva', 'campo', 'vale', 'serra', 'montanha',
-      'morro', 'colina', 'pedra', 'rocha', 'areia', 'poeira', 'barro', 'lama', 'terra', 'solo',
-      'água', 'chuva', 'gota', 'orvalho', 'neblina', 'névoa', 'nuvem', 'céu', 'ar', 'brisa',
-      'vento', 'ventania', 'tempestade', 'raio', 'trovão', 'relâmpago', 'arco-íris', 'sol', 'lua', 'estrela',
-      'astro', 'planeta', 'cometa', 'universo', 'infinito', 'espaço', 'abismo', 'horizonte', 'norte', 'sul',
-      'leste', 'oeste', 'amanhecer', 'entardecer', 'anoitecer', 'crepúsculo', 'aurora', 'alvorada', 'poente', 'nascente',
-      'fogo', 'chama', 'faísca', 'brasa', 'cinza', 'fumaça', 'calor', 'frio', 'gelo', 'neve',
-      'rio', 'riacho', 'córrego', 'fonte', 'nascente', 'cachoeira', 'lago', 'lagoa', 'pântano', 'mar',
-      'oceano', 'onda', 'maré', 'espuma', 'praia', 'costa', 'ilha', 'porto', 'cais', 'barco',
-      'navio', 'canoa', 'vela', 'remo', 'âncora', 'farol', 'bússola', 'mapa', 'rota', 'viagem',
-      'pássaro', 'ave', 'asa', 'pena', 'bico', 'ninho', 'voo', 'gaivota', 'pomba', 'andorinha',
-      'rouxinol', 'sabiá', 'beija-flor', 'coruja', 'águia', 'falcão', 'cisne', 'garça', 'borboleta', 'abelha',
-      'cigarra', 'formiga', 'aranha', 'peixe', 'baleia', 'golfinho', 'cavalo', 'lobo', 'cão', 'gato',
-      'leão', 'tigre', 'urso', 'cervo', 'coelho', 'raposa', 'serpente', 'tartaruga', 'sapo', 'grilo',
-      'pão', 'vinho', 'leite', 'mel', 'sal', 'açúcar', 'café', 'chá', 'água', 'suco',
-      'mesa', 'cadeira', 'cama', 'porta', 'janela', 'parede', 'teto', 'chão', 'telhado', 'escada',
-      'quarto', 'sala', 'cozinha', 'banheiro', 'quintal', 'varanda', 'jardim', 'muro', 'portão', 'chave',
-      'fechadura', 'espelho', 'relógio', 'quadro', 'retrato', 'lâmpada', 'vela', 'tocha', 'lanterna', 'sombra',
-      'roupa', 'camisa', 'calça', 'vestido', 'saia', 'casaco', 'manto', 'chapéu', 'sapato', 'bota',
-      'anel', 'colar', 'pulseira', 'coroa', 'espada', 'escudo', 'flecha', 'arco', 'lança', 'punhal',
-      'ouro', 'prata', 'bronze', 'ferro', 'aço', 'cobre', 'pedra', 'cristal', 'diamante', 'pérola',
-      'rubi', 'esmeralda', 'safira', 'âmbar', 'marfim', 'madeira', 'vidro', 'papel', 'tinta', 'pena',
-      'lápis', 'pincel', 'tela', 'escultura', 'música', 'melodia', 'harmonia', 'acorde', 'violão', 'piano',
-      'flauta', 'violino', 'tambor', 'harpa', 'lira', 'sino', 'trombeta', 'canto', 'coro', 'orquestra',
-      'verdade', 'mentira', 'segredo', 'mistério', 'enigma', 'dúvida', 'certeza', 'fé', 'esperança', 'caridade',
-      'amor', 'ódio', 'raiva', 'medo', 'coragem', 'ousadia', 'vergonha', 'orgulho', 'humildade', 'vaidade',
-      'inveja', 'ciúme', 'culpa', 'perdão', 'graça', 'paz', 'guerra', 'luta', 'batalha', 'vitória',
-      'derrota', 'conquista', 'glória', 'honra', 'fama', 'poder', 'força', 'fraqueza', 'saúde', 'doença',
-      'vida', 'morte', 'destino', 'sorte', 'acaso', 'milagre', 'sonho', 'pesadelo', 'desejo', 'vontade',
-      'prazer', 'alegria', 'felicidade', 'tristeza', 'mágoa', 'saudade', 'nostalgia', 'melancolia', 'solidão', 'silêncio',
-      'lembrança', 'memória', 'esquecimento', 'passado', 'presente', 'futuro', 'eternidade', 'instante', 'momento', 'tempo'
-    ];
-
-    const PORTUGUESE_LEXICON = Array.from(new Set(RAW_PORTUGUESE_LEXICON));
-
-    const RHYME_DICTIONARY = {
-      'saudade': {
-        consonant: ['cidade', 'liberdade', 'eternidade', 'verdade', 'vontade', 'idade', 'metade', 'tempestade', 'claridade', 'serenidade', 'felicidade', 'ansiedade', 'vaidade', 'piedade', 'humanidade'],
-        assonant: ['tarde', 'arde', 'covarde', 'alarde', 'baluarte', 'arte', 'parte', 'marte']
-      },
-      'mar': {
-        consonant: ['amar', 'luar', 'olhar', 'sonhar', 'cantar', 'chorar', 'voltar', 'ficar', 'andar', 'voar', 'brilhar', 'esperar', 'chegar', 'partir', 'abrigar', 'vagar', 'altar', 'lugar'],
-        assonant: ['sal', 'cristal', 'astral', 'final', 'sinal', 'mortal', 'real', 'vendaval']
-      },
-      'noite': {
-        consonant: ['açoite', 'pernoite', 'foice'],
-        assonant: ['longe', 'monte', 'fonte', 'horizonte', 'ponte', 'onde', 'esconde', 'responde', 'doce', 'fosse', 'trouxe']
-      },
-      'silêncio': {
-        consonant: ['ausência', 'essência', 'paciência', 'presença', 'cadência', 'inocência', 'existência', 'consciência', 'clemência', 'prudência'],
-        assonant: ['vento', 'tempo', 'lamento', 'momento', 'pensamento', 'sentimento', 'alento', 'dentro', 'centro']
-      },
-      'amor': {
-        consonant: ['dor', 'flor', 'calor', 'ardor', 'favor', 'sabor', 'esplendor', 'temor', 'clamor', 'senhor', 'cantor', 'pintor', 'rumor', 'vigor', 'valor', 'pudor'],
-        assonant: ['sol', 'farol', 'lençol', 'rouxinol', 'voz', 'nós', 'sós', 'após']
-      },
-      'dor': {
-        consonant: ['amor', 'flor', 'calor', 'ardor', 'temor', 'clamor', 'sabor', 'esplendor', 'rumor', 'vigor', 'valor', 'rigor', 'pavor', 'suor'],
-        assonant: ['sol', 'farol', 'voz', 'nós', 'sós']
-      },
-      'coração': {
-        consonant: ['paixão', 'solidão', 'canção', 'ilusão', 'mão', 'chão', 'razão', 'emoção', 'perdão', 'estação', 'imensidão', 'escuridão', 'clarão', 'verão', 'irmão'],
-        assonant: ['mar', 'luar', 'olhar', 'sonhar', 'calma', 'alma']
-      },
-      'vida': {
-        consonant: ['ferida', 'partida', 'despedida', 'perdida', 'querida', 'guarida', 'medida', 'saída', 'acolhida', 'avenida', 'lida', 'sentida'],
-        assonant: ['brisa', 'poesia', 'dia', 'alegria', 'melancolia', 'fria', 'vazia', 'guia', 'harmonia']
-      },
-      'tempo': {
-        consonant: ['vento', 'lamento', 'momento', 'pensamento', 'sentimento', 'alento', 'tormento', 'firmamento', 'esquecimento', 'juramento', 'encanto', 'acento'],
-        assonant: ['silêncio', 'dentro', 'centro', 'lenço', 'intenso', 'imenso']
-      },
-      'luz': {
-        consonant: ['cruz', 'conduz', 'seduz', 'reluz', 'traduz', 'produz', 'capuz', 'avestruz'],
-        assonant: ['azul', 'sul', 'nu', 'cru', 'tu', 'céu', 'véu', 'mel']
-      },
-      'céu': {
-        consonant: ['véu', 'léu', 'réu', 'troféu', 'chapéu', 'fiel', 'cruel', 'mel', 'papel', 'anel'],
-        assonant: ['luz', 'azul', 'sul']
-      },
-      'alma': {
-        consonant: ['calma', 'palma', 'acalma', 'ensalma'],
-        assonant: ['água', 'mágoa', 'lágrima', 'pálida', 'cálida', 'asa', 'casa', 'brasa', 'chama', 'drama', 'lama']
-      }
-    };
-
-    const POETIC_SYNONYMS = {
-      'saudade': ['nostalgia', 'melancolia', 'lembrança', 'banzo', 'ausência', 'rememoração'],
-      'mar': ['oceano', 'abismo', 'onda', 'maré', 'horizonte', 'piélago'],
-      'noite': ['madrugada', 'escuridão', 'penumbra', 'treva', 'crepúsculo', 'sereno'],
-      'silêncio': ['quietude', 'mudez', 'calmaria', 'sossego', 'pausa', 'sigilo'],
-      'amor': ['afeto', 'paixão', 'ternura', 'querer', 'devoção', 'enlevo'],
-      'dor': ['mágoa', 'ferida', 'angústia', 'lamento', 'pesar', 'aflição'],
-      'coração': ['peito', 'âmago', 'essência', 'alma', 'sentimento', 'cerne'],
-      'vida': ['existência', 'jornada', 'respiro', 'travessia', 'sopro', 'destino'],
-      'tempo': ['instante', 'era', 'eternidade', 'relógio', 'estação', 'idade'],
-      'luz': ['claridade', 'brilho', 'fulgor', 'raio', 'chama', 'aurora'],
-      'céu': ['firmamento', 'infinito', 'azul', 'éter', 'altura', 'cosmos'],
-      'alma': ['espírito', 'essência', 'consciência', 'íntimo', 'ser', 'sopro']
-    };
-
-    // =========================================================================
-    // 2. ESTADO GLOBAL DA APLICAÇÃO
-    // =========================================================================
-    const STORAGE_KEY = 'brecha_poetic_state_v1';
+    const STORAGE_KEY = 'brecha_app_state_v3';
     const TERMS_ACCEPTED_KEY = 'brecha_terms_accepted_v1';
     const PENDING_CHECKOUT_KEY = 'brecha_pending_checkout_v1';
-    const ACTIVATION_CHANNEL_NAME = 'brecha_plan_activation_channel';
-    const MAX_FREE_POEMS = 6;
-    const MAX_FREE_RHYMES = 9;
-    const FREE_WORD_USAGE_LIMIT = 120;
-    const PRO_WORD_USAGE_LIMIT = 1200;
-    const ULTRA_WORD_USAGE_LIMIT = 120000;
-    const FREE_REFRESH_MS = 15 * 60 * 1000;
-    const PRO_REFRESH_MS = 60 * 60 * 1000;
-    const ULTRA_REFRESH_MS = 24 * 60 * 60 * 1000;
-    const VALID_PLANS = ['free', 'pro_monthly', 'pro_yearly', 'ultra_monthly', 'ultra_yearly', 'monthly', 'yearly'];
-    const MERCADO_PAGO_CHECKOUT_URLS = {
-      pro_monthly: 'https://mpago.la/1ZFZe44',
-      pro_yearly: 'https://mpago.li/2qXvB4z',
-      ultra_monthly: 'https://mpago.li/1QDwLUu',
-      ultra_yearly: 'https://mpago.li/1KxyB4a'
+
+    const PLAN_CONFIG = {
+      free: {
+        name: 'Plano Gratuito',
+        maxPoems: 6,
+        maxRhymes: 9,
+        wordLimit: 120,
+        refreshMinutes: 15,
+        adBonusWords: 120
+      },
+      pro: {
+        name: 'Brecha Pro',
+        maxPoems: 9999,
+        maxRhymes: 45,
+        wordLimit: 1200,
+        refreshMinutes: 60,
+        adBonusWords: 1200
+      },
+      ultra: {
+        name: 'Brecha Ultra',
+        maxPoems: 9999,
+        maxRhymes: 120,
+        wordLimit: 120000,
+        refreshMinutes: 1440,
+        adBonusWords: 120000
+      }
     };
 
-    function normalizePlanCode(plan) {
-      if (plan === 'monthly') return 'pro_monthly';
-      if (plan === 'yearly') return 'pro_yearly';
-      if (plan === 'sublime_monthly') return 'ultra_monthly';
-      if (plan === 'sublime_yearly') return 'ultra_yearly';
-      if (['free', 'pro_monthly', 'pro_yearly', 'ultra_monthly', 'ultra_yearly'].includes(plan)) {
-        return plan;
+    const CHECKOUT_URLS = {
+      monthly: 'https://mpago.la/1d8L11H',
+      yearly: 'https://mpago.li/2qXvB4z',
+      sublime_monthly: 'https://mpago.li/1QDwLUu',
+      sublime_yearly: 'https://mpago.li/1KxyB4a'
+    };
+
+    let appState = {
+      theme: 'dark',
+      plan: 'free', // 'free' | 'pro' | 'ultra'
+      billingCycle: 'monthly', // 'monthly' | 'yearly'
+      poems: [],
+      currentPoemId: null,
+      wordUsage: {
+        count: 0,
+        windowStart: Date.now(),
+        lastWordTotal: 0
       }
-      return 'free';
-    }
-
-    function isUltraPlan(plan = appState.plan) {
-      const p = normalizePlanCode(plan);
-      return p === 'ultra_monthly' || p === 'ultra_yearly';
-    }
-
-    function isProTierPlan(plan = appState.plan) {
-      const p = normalizePlanCode(plan);
-      return p === 'pro_monthly' || p === 'pro_yearly';
-    }
-
-    function isPaidPlan(plan = appState.plan) {
-      return normalizePlanCode(plan) !== 'free';
-    }
-
-    function getCurrentWordUsageLimit() {
-      if (isUltraPlan()) return ULTRA_WORD_USAGE_LIMIT;
-      if (isProTierPlan()) return PRO_WORD_USAGE_LIMIT;
-      return FREE_WORD_USAGE_LIMIT;
-    }
-
-    function getCurrentRefreshWindowMs() {
-      if (isUltraPlan()) return ULTRA_REFRESH_MS;
-      if (isProTierPlan()) return PRO_REFRESH_MS;
-      return FREE_REFRESH_MS;
-    }
-
-    function getCurrentRefreshRuleText() {
-      if (isUltraPlan()) return 'refresca a cada 24h';
-      if (isProTierPlan()) return 'refresca a cada 60 minutos';
-      return 'refresca em 15 minutos';
-    }
-
-    function getPlanDisplayName(plan = appState.plan) {
-      const p = normalizePlanCode(plan);
-      if (p === 'ultra_yearly') return 'Brecha Ultra Anual';
-      if (p === 'ultra_monthly') return 'Brecha Ultra Mensal';
-      if (p === 'pro_yearly') return 'Brecha Pro Anual';
-      if (p === 'pro_monthly') return 'Brecha Pro Mensal';
-      return 'Plano Gratuito';
-    }
+    };
 
     let plansBillingCycle = 'monthly';
-    let termsAgreedSelection = false;
-    let appState = {
-      plan: 'free',
-      theme: 'dark',
-      currentPoemId: null,
-      poems: [],
-      wordUsageCount: 0,
-      lastUsageWindowStart: Date.now(),
-      lastCountedWord: '',
-      lastMilestoneShown: 0
+    let termsAgreedChecked = false;
+    let adIntervalId = null;
+    let adCardToggleIndex = 0;
+
+    // =========================================================================
+    // 2. LÉXICO DA LÍNGUA PORTUGUESA (1.003+ PALAVRAS ÚNICAS)
+    // =========================================================================
+    const RAW_PORTUGUESE_WORDS = [
+      // Substantivos e sentimentos essenciais
+      'amor', 'dor', 'flor', 'cor', 'calor', 'sabor', 'valor', 'favor', 'temor', 'clamor', 'splendor', 'esplendor', 'ardor', 'pudor', 'rumor', 'humor', 'motor', 'autor', 'doutor', 'pastor', 'cantor', 'pintor', 'escritor', 'sonhador', 'criador', 'senhor', 'melhor', 'pior', 'maior', 'menor', 'exterior', 'interior', 'superior', 'inferior', 'anterior', 'posterior', 'suor', 'rigor', 'vigor', 'terror', 'horror', 'erro', 'ferro', 'cerro', 'desterro', 'enterro',
+      'mar', 'ar', 'lar', 'par', 'bar', 'olhar', 'lugar', 'altar', 'lunar', 'solar', 'pomar', 'pesar', 'andar', 'cantar', 'amar', 'sonhar', 'chorar', 'voar', 'brilhar', 'calar', 'falar', 'lembrar', 'esquecer', 'viver', 'morrer', 'nascer', 'crescer', 'sofrer', 'vencer', 'perder', 'saber', 'querer', 'poder', 'dizer', 'fazer', 'trazer', 'ver', 'ler', 'crer', 'ser', 'ter', 'estar', 'partir', 'sentir', 'sorrir', 'dormir', 'abrir', 'seguir', 'fugir', 'cair', 'sair', 'vir', 'ir',
+      'saudade', 'verdade', 'liberdade', 'cidade', 'idade', 'vontade', 'bondade', 'maldade', 'vaidade', 'pietade', 'piedade', 'claridade', 'escuridão', 'solidão', 'paixão', 'canção', 'coração', 'emoção', 'razão', 'ilusão', 'visão', 'missão', 'prissão', 'prisão', 'mão', 'chão', 'pão', 'vão', 'cão', 'irmão', 'verão', 'inverno', 'eterno', 'inferno', 'caderno', 'terno', 'materno', 'paterno', 'moderno', 'governo',
+      'noite', 'açoite', 'foice', 'voz', 'noz', 'foz', 'veloz', 'feroz', 'atroz', 'algoz', 'arroz', 'luz', 'cruz', 'conduz', 'seduz', 'reluz', 'traduz', 'produz', 'reduz',
+      'vida', 'ferida', 'partida', 'chegada', 'estrada', 'madrugada', 'alvorada', 'jornada', 'morada', 'espada', 'amada', 'nada', 'fada', 'escada', 'calçada', 'poeirada', 'chuvarada', 'ventania', 'poesia', 'alegria', 'melancolia', 'agonia', 'harmonia', 'sinfonia', 'fantasia', 'magia', 'dia', 'guia', 'fria', 'vazia', 'sombrinha', 'rainha', 'linha', 'espinha', 'andorinha', 'caminha', 'sozinha', 'minha', 'tinha', 'vinha',
+      'tempo', 'vento', 'momento', 'sentimento', 'pensamento', 'lamento', 'tormento', 'alento', 'sustento', 'cimento', 'instrumento', 'monumento', 'documento', 'juramento', 'casamento', 'nascimento', 'movimento', 'firmamento', 'encantamento', 'esquecimento', 'sofrimento', 'conhecimento', 'silêncio', 'ausência', 'presença', 'essência', 'paciência', 'ciência', 'consciência', 'inocência', 'experiência', 'aparência', 'diferença', 'esperança', 'lembrança', 'criança', 'dança', 'mudança', 'bonança', 'aliança', 'confiança', 'herança', 'balança', 'lança',
+      'alma', 'calma', 'palma', 'arma', 'lágrima', 'lástima', 'íntima', 'vítima', 'última', 'próxima', 'máxima', 'mínima', 'pérola', 'pétala', 'célula', 'fábula', 'névoa', 'mágoa', 'água', 'légua', 'trégua', 'língua', 'míngua',
+      'céu', 'véu', 'réu', 'léu', 'chapéu', 'troféu', 'escarcéu', 'mausoléu', 'fiel', 'mel', 'anel', 'papel', 'pincel', 'cruel', 'corcel', 'hotel', 'quartel', 'pastel', 'cordel', 'painel', 'nível', 'possível', 'impossível', 'visível', 'invisível', 'sensível', 'terrível', 'horrível', 'incrível',
+      'sol', 'farol', 'lençol', 'anzol', 'girassol', 'rouxinol', 'arrebol', 'caracol', 'espanhol', 'futebol',
+      'lua', 'rua', 'nua', 'sua', 'tua', 'crua', 'perua', 'continua', 'recua', 'flutua', 'atua', 'habitua', 'acentua',
+      'estrela', 'janela', 'vela', 'bela', 'tela', 'donzela', 'aquarela', 'cautela', 'sentinela', 'novela', 'parcela', 'tabela', 'capela', 'panela', 'canela', 'flanela', 'singela', 'amarela', 'aquela', 'dela', 'nela', 'pela',
+      'rio', 'frio', 'vazio', 'navio', 'fio', 'desafio', 'desvio', 'arrepio', 'sombrío', 'sombrio', 'tardio', 'bravio', 'macio', 'rocio', 'estio', 'poderio', 'murmúrio', 'augúrio', 'mercúrio', 'mistério', 'império', 'critério', 'sério', 'cemitério', 'etéreo',
+      'flor', 'jardim', 'fim', 'mim', 'sim', 'assim', 'enfim', 'jasmim', 'marfim', 'querubim', 'serafim', 'cetim', 'festim', 'capim', 'clarim', 'delfim', 'boletim', 'camarim', 'trampolim', 'violino', 'destino', 'menino', 'divino', 'fino', 'sino', 'hino', 'ensino', 'caminho', 'ninho', 'vinho', 'espinho', 'carinho', 'sozinho', 'vizinho', 'pergaminho', 'moinho', 'focinho', 'passarinho',
+      'terra', 'serra', 'guerra', 'encerra', 'aferra', 'desterra', 'sombra', 'assombra', 'escombra', 'alfombra', 'penumbra', 'vislumbra', 'deslumbra', 'acostuma', 'espuma', 'bruma', 'pluma', 'nenhuma', 'alguma', 'suma', 'perfuma', 'consuma',
+      'fogo', 'jogo', 'logo', 'rogo', 'afogo', 'desafogo', 'sossego', 'cego', 'apego', 'desapego', 'emprego', 'entrega', 'chega', 'nega', 'rega', 'cega', 'navega', 'carrega',
+      'onda', 'ronda', 'sonda', 'esconda', 'responda', 'fronda', 'redonda', 'hedionda', 'profunda', 'inunda', 'segunda', 'fecunda', 'imunda', 'abunda',
+      'monte', 'fonte', 'ponte', 'horizonte', 'fronte', 'conte', 'aponte', 'desmonte', 'remonte', 'defronte',
+      'pedra', 'medra', 'hera', 'espera', 'primavera', 'quimera', 'esfera', 'fera', 'sincera', 'austera', 'severa', 'altera', 'supera', 'prospera', 'venera',
+      'folha', 'escolha', 'recolha', 'molha', 'bolha', 'olha', 'agulha', 'fagulha', 'centelha', 'ovelha', 'abelha', 'velha', 'vermelha', 'espelho', 'joelho', 'conselho', 'aparelho', 'vermelho', 'velho',
+      'olho', 'molho', 'escolho', 'recolho', 'despojo', 'enojo', 'arrojo', 'antojo',
+      'corpo', 'porto', 'morto', 'torto', 'horto', 'conforto', 'desconforto', 'suporte', 'corte', 'sorte', 'morte', 'norte', 'forte', 'porte', 'transporte', 'passaporte', 'consorte',
+      'sangue', 'mangue', 'exangue', 'peito', 'jeito', 'leito', 'feito', 'perfeito', 'imperfeito', 'defeito', 'efeito', 'respeito', 'suspeito', 'estreito', 'direito', 'preceito', 'conceito', 'eleito', 'aceito',
+      'beijo', 'desejo', 'ensejo', 'lampejo', 'cotejo', 'festejo', 'gracejo', 'sertanejo', 'vejo', 'almejo', 'planejo',
+      'abraço', 'laço', 'espaço', 'passo', 'compasso', 'cansaço', 'pedaço', 'traço', 'braço', 'aço', 'maço', 'paço', 'terraço', 'bagaço', 'embaraço', 'fracasso', 'escasso',
+      'riso', 'paraíso', 'aviso', 'preciso', 'indeciso', 'sorriso', 'juízo', 'prejuízo', 'iso', 'piso', 'liso', 'sizo',
+      'pranto', 'canto', 'encanto', 'espanto', 'manto', 'santo', 'tanto', 'quanto', 'enquanto', 'portanto', 'entanto', 'recanto', 'acanto', 'amianto',
+      'medo', 'segredo', 'cedo', 'dedo', 'enredo', 'arvoredo', 'brinquedo', 'rochedo', 'degredo', 'azedo', 'ledo', 'quedo',
+      'paz', 'capaz', 'incapaz', 'audaz', 'fugaz', 'voraz', 'tenaz', 'sagaz', 'falaz', 'rapaz', 'traz', 'faz', 'jaz', 'satisfaz', 'desfaz', 'refaz',
+      'bem', 'além', 'aquém', 'ninguém', 'alguém', 'também', 'porém', 'contém', 'mantém', 'detém', 'obtém', 'retém', 'sostém', 'vém', 'vem', 'tem', 'trem', 'refém', 'desdém', 'armazém', 'vintém', 'jerusalém',
+      'mal', 'sal', 'cal', 'tal', 'qual', 'igual', 'desigual', 'real', 'ideal', 'leal', 'desleal', 'final', 'sinal', 'canal', 'banal', 'fatal', 'natal', 'vital', 'mortal', 'imortal', 'cristal', 'metal', 'portal', 'quintal', 'casal', 'punhal', 'jornal', 'outonal', 'invernal', 'primaveral', 'celestial', 'essencial', 'silencioso', 'misterioso', 'glorioso', 'formoso', 'saudoso', 'dichoso', 'ditoso', 'piedoso', 'generoso', 'corajoso', 'medroso', 'ansioso', 'curioso', 'precioso', 'gracioso', 'harmonioso', 'melodioso', 'luminoso', 'tenebroso', 'nebuloso', 'chuvo', 'chuvoso', 'ventoso', 'arenoso', 'pedregoso', 'montanhoso', 'florido', 'colorido', 'querido', 'perdido', 'esquecido', 'adormecido', 'amanhecido', 'anoitecido', 'entardecido', 'ferido', 'partido', 'sentido', 'vestido', 'comprido', 'batido', 'caído', 'saído', 'unido', 'dividido',
+      'mundo', 'fundo', 'profundo', 'segundo', 'vagabundo', 'fecundo', 'oriundo', 'moribundo', 'rotundo', 'iracundo',
+      'campo', 'relâmpago', 'pirilampo', 'estampo', 'tampo', 'grampo',
+      'casa', 'asa', 'brasa', 'vasa', 'arrasa', 'atrasa', 'casamento', 'moradia', 'telhado', 'passado', 'presente', 'futuro', 'escuro', 'puro', 'duro', 'muro', 'juro', 'seguro', 'inseguro', 'maduro', 'obscuro', 'perjuro', 'conjuro', 'sussurro', 'murmúrio',
+      'palavra', 'lavra', 'abre', 'cobre', 'nobre', 'pobre', 'sobre', 'descobre', 'encobre', 'dobro', 'sobro',
+      'verso', 'universo', 'disperso', 'inverso', 'diverso', 'adverso', 'perverso', 'converso', 'imerso', 'submerso', 'emerso', 'reverso', 'transverso',
+      'rima', 'cima', 'clima', 'prima', 'estima', 'anima', 'aproxima', 'sublima', 'ensina', 'menina', 'divina', 'neblina', 'colina', 'cortina', 'rotina', 'sina', 'ruína', 'heroína', 'bailarina', 'cristalina', 'vespertina', 'matutina', 'clandestina', 'repentina', 'peregrina',
+      'poeta', 'profeta', 'planeta', 'cometa', 'seta', 'meta', 'quieta', 'inquieta', 'secreta', 'completa', 'discreta', 'concreta', 'violeta', 'borboleta', 'ampulheta', 'silhueta', 'gaveta', 'caneta', 'luneta', 'trombeta', 'maleta', 'paleta', 'poema', 'tema', 'lema', 'ema', 'sistema', 'problema', 'emblema', 'dilema', 'suprema', 'extrema', 'serena', 'pequena', 'pena', 'cena', 'arena', 'sirena', 'morena', 'açucena', 'novena', 'dezena', 'centena',
+      'livro', 'livre', 'vibre', 'equilibre', 'delibere', 'revire', 'suspire', 'respire', 'inspire', 'aspire', 'expire', 'admire', 'retire', 'atire', 'delire',
+      'voz', 'luz', 'paz', 'flor', 'mar', 'céu', 'sol', 'lua', 'rei', 'lei', 'sei', 'dei', 'mei', 'grei', 'plebeu', 'museu', 'apogeu', 'jubileu', 'breu', 'seu', 'meu', 'teu', 'deu', 'leu', 'veu', 'creu', 'morreu', 'nasceu', 'cresceu', 'venceu', 'perdeu', 'sofreu', 'escreveu', 'amanheceu', 'anoiteceu', 'entardeceu', 'floresceu', 'desapareceu', 'permaneceu', 'aconteceu', 'mereceu', 'pareceu', 'ofereceu', 'agradeceu', 'enlouqueceu', 'adormeceu', 'estremeceu',
+      'agora', 'hora', 'aurora', 'senhora', 'embora', 'demora', 'fora', 'outrora', 'implora', 'chora', 'adora', 'explora', 'devora', 'decora', 'ignora', 'melhora', 'piora', 'namora', 'evapora', 'colabora',
+      'longe', 'monge', 'onde', 'esconde', 'responde', 'conde', 'aonde', 'donde', 'fronte', 'monte', 'fonte', 'ponte',
+      'perto', 'certo', 'incerto', 'aberto', 'deserto', 'coberto', 'descoberto', 'esperto', 'concerto', 'acerto', 'conserto', 'liberto',
+      'tarde', 'arde', 'covarde', 'alarde', 'guarde', 'retarde', 'aguarde',
+      'manhã', 'irmã', 'maçã', 'lã', 'vã', 'sã', 'fã', 'romã', 'amanhã', 'hortelã', 'talismã', 'divã',
+      'azul', 'sul', 'taful', 'baú', 'jaú', 'bambu', 'uru', 'cru', 'nu', 'tu', 'peru', 'caju', 'tatu', 'urubu',
+      'verde', 'perde', 'sede', 'rede', 'parede', 'pede', 'cede', 'mede', 'fede', 'herde',
+      'branco', 'franco', 'barranco', 'estanco', 'manco', 'banco', 'flanco', 'tamanco',
+      'negro', 'alegro', 'integro', 'preto', 'quieto', 'secreto', 'afeto', 'objeto', 'projeto', 'sujeito', 'soneto', 'quarteto', 'terceto', 'completo', 'discreto', 'concreto', 'amuleto', 'esqueleto', 'alfabeto',
+      'ouro', 'tesouro', 'couro', 'touro', 'louro', 'mouros', 'vindouro', 'ancoradouro', 'bebedouro', 'logradouro',
+      'prata', 'mata', 'data', 'gata', 'lata', 'nata', 'pata', 'rata', 'trata', 'retrata', 'relata', 'desata', 'resgata', 'serenata', 'sonata', 'cantata', 'fragata', 'cascata', 'gravata', 'pirata', 'ingrata', 'sensata', 'insensata', 'imediata',
+      'bronze', 'onze', 'longe', 'ponte', 'monte', 'fonte',
+      'caminho', 'sozinho', 'carinho', 'ninho', 'vinho', 'espinho', 'moinho', 'vizinho', 'mansinho', 'devagarinho', 'baixinho', 'cedinho', 'tardinha', 'andorinha', 'rainha', 'linha', 'espinha', 'cozinha', 'farinha', 'madrinha', 'padrinho',
+      'pássaro', 'cântaro', 'lázaro', 'tártaro', 'bárbaro', 'árvore', 'mármore', 'cárcere', 'índice', 'vértice', 'cálice', 'ápice', 'artífice', 'sacrifício', 'princípio', 'silêncio', 'ausência', 'essência', 'memória', 'história', 'glória', 'vitória', 'trajetória', 'escória', 'ilusória', 'transitória', 'eterna', 'interna', 'externa', 'materna', 'paterna', 'fraterna', 'caverna', 'lanterna', 'cisterna', 'taberna', 'governa',
+      'saudoso', 'formoso', 'glorioso', 'silencioso', 'misterioso', 'luminoso', 'piedoso', 'amoroso', 'doloroso', 'vigoroso', 'valoroso', 'honroso', 'primoroso', 'caprichoso', 'vaidoso', 'medroso', 'ansioso', 'curioso', 'precioso',
+      'cantiga', 'amiga', 'antiga', 'abriga', 'fadiga', 'intriga', 'espiga', 'barriga', 'formiga', 'briga', 'siga', 'diga', 'consiga', 'persiga', 'prossiga', 'castiga', 'obriga', 'desobriga', 'mitiga', 'instiga', 'investiga',
+      'sereno', 'pequeno', 'veneno', 'terreno', 'moreno', 'ameno', 'pleno', 'aceno', 'obsceno', 'nazareno', 'chileno', 'heleno',
+      'vazio', 'frio', 'rio', 'navio', 'fio', 'estio', 'sombrío', 'tardio', 'bravio', 'macio', 'rocio', 'desvio', 'desafio', 'arrepio', 'murmúrio', 'delírio', 'martírio', 'lírio', 'círio',
+      'beira', 'eira', 'feira', 'cheira', 'primeira', 'inteira', 'maneira', 'bandeira', 'cadeira', 'madeira', 'ladeira', 'fronteira', 'fogueira', 'cegueira', 'poeira', 'esteira', 'roseira', 'palmeira', 'figueira', 'oliveira', 'laranjeira', 'cachoeira', 'verdadeira', 'passageira', 'derradeira', 'companheira', 'estrangeira', 'feiticeira', 'mensageira',
+      'vento', 'lento', 'atento', 'contento', 'sedento', 'faminto', 'cinzento', 'sangrento', 'violento', 'barulhento', 'sonolento', 'ciumento', 'noivado', 'passado', 'calado', 'parado', 'cansado', 'amado', 'guardado', 'lembrado', 'esquecido', 'perdido', 'vencido', 'ferido', 'unido', 'querido', 'sentido', 'destino', 'menino', 'divino', 'cristalino', 'peregrino', 'clandestino', 'repentino', 'vespertino', 'matutino',
+      'chama', 'ama', 'dama', 'fama', 'lama', 'rama', 'trama', 'drama', 'grama', 'cama', 'inflama', 'clama', 'exclama', 'proclama', 'reclama', 'derrama', 'panorama', 'telegrama', 'pentagrama',
+      'fonte', 'monte', 'ponte', 'horizonte', 'fronte', 'remonte', 'desponte', 'conte', 'aponte',
+      'brisa', 'pisa', 'visa', 'avisa', 'precisa', 'camisa', 'divisa', 'sorrisa', 'imprecisa', 'indecisa', 'concisa', 'lisa', 'guisa',
+      'chuva', 'luva', 'uva', 'viúva', 'encurva', 'turva', 'curva',
+      'neve', 'leve', 'breve', 'deve', 'teve', 'escreve', 'descreve', 'inscreve', 'atreve', 'comove', 'move', 'remove', 'promove', 'chove', 'nove', 'jovem', 'nuvem',
+      'porto', 'morto', 'torto', 'horto', 'absorto', 'conforto', 'desconforto', 'aeroporto', 'suporto', 'importo', 'reporto', 'comporto',
+      'verso', 'disperso', 'universo', 'imerso', 'submerso', 'diverso', 'inverso', 'reverso', 'converso', 'adverso', 'perverso',
+      'grito', 'infinito', 'bonito', 'bendito', 'maldito', 'escrito', 'inscrito', 'descrito', 'proscrito', 'aflito', 'conflito', 'mito', 'rito', 'sítio', 'espírito', 'granito', 'manuscrito', 'palpito', 'agito', 'medito', 'acredito', 'habito',
+      'calada', 'madrugada', 'alvorada', 'estrada', 'jornada', 'morada', 'espada', 'amada', 'encantada', 'iluminada', 'estrelada', 'orvalhada', 'perfumada', 'dourada', 'prateada', 'azulada', 'rosada', 'serenata', 'sonata',
+      'misterio', 'criterio', 'imperio', 'serio', 'etereo', 'siderio', 'desejo', 'lampejo', 'beijo', 'ensejo', 'festejo',
+      'tristeza', 'beleza', 'natureza', 'certeza', 'incerteza', 'grandeza', 'pureza', 'clareza', 'riqueza', 'pobreza', 'nobreza', 'firmeza', 'leveza', 'suavidade', 'eternidade', 'imensidão', 'vastidão', 'escuridão', 'multidão', 'gratidão', 'retidão', 'servidão', 'solitude', 'juventude', 'virtude', 'plenitude', 'quietude', 'amplitude', 'altitude', 'latitude', 'longitude', 'atitude'
+    ];
+
+    const PORTUGUESE_LEXICON = Array.from(new Set(RAW_PORTUGUESE_WORDS.map(w => w.trim().toLowerCase()).filter(Boolean)));
+
+    const CURATED_RHYME_GROUPS = [
+      ['saudade', 'verdade', 'liberdade', 'eternidade', 'cidade', 'vontade', 'claridade', 'suavidade', 'idade', 'piedade', 'bondade', 'vaidade'],
+      ['amor', 'dor', 'flor', 'calor', 'sabor', 'esplendor', 'ardor', 'clamor', 'temor', 'valor', 'sonhador', 'pudor'],
+      ['mar', 'olhar', 'luar', 'solar', 'cantar', 'sonhar', 'voar', 'brilhar', 'chorar', 'calar', 'amar', 'lugar'],
+      ['noite', 'açoite', 'foice', 'horizonte', 'fonte', 'monte', 'ponte', 'fronte'],
+      ['silêncio', 'ausência', 'presença', 'essência', 'paciência', 'consciência', 'inocência', 'experiência', 'ciência', 'aparência'],
+      ['solidão', 'coração', 'canção', 'paixão', 'ilusão', 'emoção', 'razão', 'escuridão', 'imensidão', 'multidão', 'mão', 'chão'],
+      ['vida', 'ferida', 'partida', 'despedida', 'guarida', 'querida', 'perdida', 'esquecida', 'florida', 'colorida'],
+      ['tempo', 'vento', 'pensamento', 'sentimento', 'lamento', 'tormento', 'momento', 'alento', 'firmamento', 'encantamento'],
+      ['céu', 'véu', 'léu', 'troféu', 'escarcéu', 'mausoléu', 'fiel', 'mel', 'anel', 'papel', 'pincel', 'cruel'],
+      ['lua', 'rua', 'nua', 'sua', 'tua', 'crua', 'flutua', 'continua', 'recua', 'atua'],
+      ['estrela', 'janela', 'vela', 'bela', 'tela', 'aquarela', 'sentinela', 'donzela', 'cautela', 'singela'],
+      ['alma', 'calma', 'palma', 'lágrima', 'pérola', 'pétala', 'névoa', 'mágoa', 'água', 'trégua']
+    ];
+
+    const POETIC_SYNONYMS = {
+      saudade: ['nostalgia', 'lembrança', 'ausência', 'melancolia', 'anseio', 'recordação'],
+      amor: ['afeto', 'paixão', 'ternura', 'querer', 'devoção', 'encanto', 'ardor'],
+      dor: ['mágoa', 'pesar', 'lamento', 'angústia', 'ferida', 'aflição', 'tormento'],
+      mar: ['oceano', 'abismo', 'ondas', 'maré', 'imensidão', 'horizonte', 'água'],
+      noite: ['treva', 'penumbra', 'madrugada', 'escuridão', 'luar', 'sombra', 'ocaso'],
+      silêncio: ['calma', 'quietude', 'mudez', 'serenidade', 'paz', 'pausa', 'sigilo'],
+      tempo: ['instante', 'hora', 'eternidade', 'destino', 'época', 'memória', 'passado'],
+      luz: ['clarão', 'brilho', 'aurora', 'centelha', 'fulgor', 'resplendor', 'alvor'],
+      vida: ['existência', 'sopro', 'jornada', 'destino', 'alma', 'caminhada', 'ser'],
+      coração: ['peito', 'alma', 'íntimo', 'sentimento', 'pulso', 'essência'],
+      sonho: ['quimera', 'ilusão', 'devaneio', 'visão', 'fantasia', 'desejo', 'utopia'],
+      tristeza: ['melancolia', 'pesar', 'amargura', 'desalento', 'sombra', 'pranto']
     };
 
-    function createBlankPoem() {
-      return {
-        id: 'poem_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
-        title: '',
-        content: '',
-        updatedAt: Date.now()
-      };
+    // =========================================================================
+    // 3. PERSISTÊNCIA, TEMA E CONTROLE DE PLANOS
+    // =========================================================================
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          appState = {
+            ...appState,
+            ...parsed,
+            wordUsage: {
+              count: 0,
+              windowStart: Date.now(),
+              lastWordTotal: 0,
+              ...(parsed.wordUsage || {})
+            }
+          };
+        }
+      } catch (e) {
+        console.warn('Erro ao carregar estado salvo:', e);
+      }
+
+      if (!Array.isArray(appState.poems) || appState.poems.length === 0) {
+        const initialPoem = {
+          id: 'poem_' + Date.now(),
+          title: 'Sem título',
+          content: '',
+          updatedAt: Date.now()
+        };
+        appState.poems = [initialPoem];
+        appState.currentPoemId = initialPoem.id;
+      }
+
+      if (!appState.currentPoemId || !appState.poems.some(p => p.id === appState.currentPoemId)) {
+        appState.currentPoemId = appState.poems[0].id;
+      }
+
+      appState.wordUsage.lastWordTotal = countWords(getCurrentPoem().content || '');
+      refreshWordWindowIfExpired();
+      saveState();
     }
 
     function saveState() {
@@ -1068,845 +889,23 @@
         if (statusEl) {
           statusEl.textContent = 'Salvo automaticamente';
         }
-      } catch (err) {
-        console.error('Erro ao salvar estado:', err);
-      }
-    }
-
-    function checkAndRefreshHourlyLimit() {
-      const now = Date.now();
-      const windowMs = getCurrentRefreshWindowMs();
-      if (!appState.lastUsageWindowStart) {
-        appState.lastUsageWindowStart = now;
-        return;
-      }
-      if (now - Number(appState.lastUsageWindowStart) >= windowMs) {
-        appState.wordUsageCount = 0;
-        appState.lastUsageWindowStart = now;
-        appState.lastMilestoneShown = 0;
-        saveState();
-      }
-    }
-
-    function getRemainingRefreshMinutes() {
-      const windowMs = getCurrentRefreshWindowMs();
-      const elapsed = Date.now() - Number(appState.lastUsageWindowStart || Date.now());
-      const remainingMs = Math.max(0, windowMs - elapsed);
-      return Math.max(1, Math.ceil(remainingMs / 60000));
-    }
-
-    function hasValidPaymentConfirmation(planType, token = '') {
-      const normalizedPlan = normalizePlanCode(planType);
-      if (normalizedPlan === 'free') return false;
-      try {
-        const raw = localStorage.getItem(PENDING_CHECKOUT_KEY);
-        if (!raw) return false;
-        const pending = JSON.parse(raw);
-        if (!pending || !pending.plan || !pending.startedAt) return false;
-
-        const pendingNormalized = normalizePlanCode(pending.plan);
-        if (pendingNormalized !== normalizedPlan) return false;
-
-        const elapsedMs = Date.now() - Number(pending.startedAt);
-        if (elapsedMs < 0 || elapsedMs > 24 * 60 * 60 * 1000) return false;
-
-        if (token && pending.nonce && token !== pending.nonce) {
-          return false;
-        }
-        return true;
-      } catch (err) {
-        console.error('Erro ao validar confirmação de pagamento:', err);
-        return false;
-      }
-    }
-
-    function activatePlanAutomatically(planType, notify = true, token = '') {
-      const normalizedPlan = normalizePlanCode(planType);
-      if (!hasValidPaymentConfirmation(normalizedPlan, token)) {
-        if (notify) {
-          showToast('Aguardando confirmação de pagamento do Mercado Pago para atualizar o plano.');
-        }
-        return false;
-      }
-
-      const alreadyActiveSamePlan = normalizePlanCode(appState.plan) === normalizedPlan;
-
-      appState.plan = normalizedPlan;
-      try {
-        localStorage.removeItem(PENDING_CHECKOUT_KEY);
-      } catch (err) {
-        console.error('Erro ao limpar checkout pendente:', err);
-      }
-
-      saveState();
-      updatePlanUI();
-      renderPoemsList();
-      updateEditorMetricsAndRhymes();
-      closePlansView();
-
-      if (notify && !alreadyActiveSamePlan) {
-        showToast(`Pagamento confirmado! ${getPlanDisplayName(normalizedPlan)} ativado.`);
-      }
-      return true;
-    }
-
-    function recordPendingCheckout(planType) {
-      const normalizedPlan = normalizePlanCode(planType);
-      if (normalizedPlan === 'free') return;
-      try {
-        localStorage.setItem(PENDING_CHECKOUT_KEY, JSON.stringify({
-          plan: normalizedPlan,
-          startedAt: Date.now(),
-          nonce: Math.random().toString(36).slice(2, 10)
-        }));
-      } catch (err) {
-        console.error('Erro ao registrar checkout pendente:', err);
-      }
-    }
-
-    function broadcastPlanActivated(planType) {
-      try {
-        if (typeof BroadcastChannel !== 'undefined') {
-          const ch = new BroadcastChannel(ACTIVATION_CHANNEL_NAME);
-          ch.postMessage({ type: 'plan_activated', plan: normalizePlanCode(planType), ts: Date.now() });
-          ch.close();
-        }
-      } catch (err) {
-        console.error('Erro ao notificar canais de ativação:', err);
-      }
-    }
-
-    function setupAutoPlanActivationListeners() {
-      try {
-        if (typeof BroadcastChannel !== 'undefined') {
-          const ch = new BroadcastChannel(ACTIVATION_CHANNEL_NAME);
-          ch.onmessage = (event) => {
-            if (event && event.data && event.data.type === 'plan_activated' && event.data.plan) {
-              const targetPlan = normalizePlanCode(event.data.plan);
-              if (targetPlan !== 'free') {
-                appState.plan = targetPlan;
-                saveState();
-                updatePlanUI();
-                renderPoemsList();
-                updateEditorMetricsAndRhymes();
-                closePlansView();
-                showToast(`${getPlanDisplayName(targetPlan)} ativado!`);
-              }
-            }
-          };
-        }
-      } catch (err) {
-        console.error('Erro ao registrar BroadcastChannel:', err);
-      }
-
-      window.addEventListener('storage', (event) => {
-        if (event.key === STORAGE_KEY && event.newValue) {
-          try {
-            const updated = JSON.parse(event.newValue);
-            if (updated && updated.plan) {
-              appState.plan = normalizePlanCode(updated.plan);
-              updatePlanUI();
-              renderPoemsList();
-              updateEditorMetricsAndRhymes();
-            }
-          } catch (_) {}
-        }
-      });
-    }
-
-    function isDailyUsageLimitReached() {
-      checkAndRefreshHourlyLimit();
-      const limit = getCurrentWordUsageLimit();
-      return Number(appState.wordUsageCount || 0) >= limit;
-    }
-
-    function recordWrittenWordsUsage(text) {
-      checkAndRefreshHourlyLimit();
-      const limit = getCurrentWordUsageLimit();
-      const matches = (text || '').match(/[\p{L}\-]+/gu) || [];
-      const currentWords = matches.length;
-      if (currentWords <= 0) return;
-
-      const nextCount = Math.min(limit, Math.max(Number(appState.wordUsageCount || 0), currentWords));
-      if (nextCount === Number(appState.wordUsageCount || 0)) return;
-
-      appState.wordUsageCount = nextCount;
-
-      if (appState.wordUsageCount >= 15 && appState.lastMilestoneShown < 15) {
-        appState.lastMilestoneShown = 15;
-        showToast(`Seu fluxo está ganhando ritmo — ${appState.wordUsageCount} palavras escritas.`);
-      } else if (appState.wordUsageCount >= 60 && appState.lastMilestoneShown < 60) {
-        appState.lastMilestoneShown = 60;
-        showToast(`Que boa sintonia com os versos — já são ${appState.wordUsageCount} palavras escritas no Brecha.`);
-      }
-
-      saveState();
-      updateHourglassUI();
-    }
-
-    function updateHourglassUI() {
-      const btn = document.getElementById('left-hourglass-btn');
-      const icon = document.getElementById('left-hourglass-icon');
-      const usedLabel = document.getElementById('word-limit-used-label');
-      const percentLabel = document.getElementById('word-limit-percent-label');
-      const progressBar = document.getElementById('word-limit-progress-bar');
-      const progressTrack = document.getElementById('word-limit-progress-track');
-      const refreshInfo = document.getElementById('word-limit-refresh-info');
-      const unlockMoreBtn = document.getElementById('unlock-more-words-btn');
-      if (!btn || !icon) return;
-
-      checkAndRefreshHourlyLimit();
-
-      const limit = getCurrentWordUsageLimit();
-      const used = Math.min(limit, Number(appState.wordUsageCount || 0));
-      const pct = Math.min(100, Math.round((used / limit) * 100));
-      const limitReached = used >= limit || pct >= 100;
-      const minsLeft = getRemainingRefreshMinutes();
-      const refreshRuleText = getCurrentRefreshRuleText();
-
-      if (usedLabel) usedLabel.textContent = `${used.toLocaleString('pt-BR')} / ${limit.toLocaleString('pt-BR')} palavras`;
-      if (percentLabel) percentLabel.textContent = `${pct}%`;
-      if (progressBar) progressBar.style.width = `${pct}%`;
-      if (progressTrack) {
-        progressTrack.setAttribute('aria-valuemax', String(limit));
-        progressTrack.setAttribute('aria-valuenow', String(used));
-      }
-      if (unlockMoreBtn) {
-        unlockMoreBtn.classList.toggle('hidden', !limitReached);
-      }
-
-      if (limitReached) {
-        btn.classList.remove('text-ink-muted', 'dark:text-ink-darkMuted', 'text-accent', 'dark:text-accent-light');
-        btn.classList.add('text-amber-500');
-        icon.style.transform = 'rotate(180deg)';
-        btn.title = `Limite atingido (${used.toLocaleString('pt-BR')}/${limit.toLocaleString('pt-BR')} palavras) • Refresca em ${minsLeft} min`;
-        if (refreshInfo) refreshInfo.textContent = `Limite atingido (${refreshRuleText}). Refresca em ${minsLeft} ${minsLeft === 1 ? 'minuto' : 'minutos'}.`;
-      } else {
-        btn.classList.remove('text-amber-500', 'text-red-500');
-        if (isUltraPlan() || isProTierPlan()) {
-          btn.classList.add('text-accent', 'dark:text-accent-light');
-        } else {
-          btn.classList.remove('text-accent', 'dark:text-accent-light');
-          btn.classList.add('text-ink-muted', 'dark:text-ink-darkMuted');
-        }
-        icon.style.transform = 'rotate(0deg)';
-        btn.title = `Uso: ${used.toLocaleString('pt-BR')}/${limit.toLocaleString('pt-BR')} palavras • ${refreshRuleText}`;
-        if (refreshInfo) refreshInfo.textContent = `Quando atingir ${limit.toLocaleString('pt-BR')} palavras, ${refreshRuleText}.`;
-      }
-    }
-
-    function handleLeftHourglassClick() {
-      const popover = document.getElementById('word-limit-popover');
-      if (!popover) return;
-      updateHourglassUI();
-      popover.classList.toggle('hidden');
-    }
-
-    function closeWordLimitPopover() {
-      const popover = document.getElementById('word-limit-popover');
-      if (popover) popover.classList.add('hidden');
-    }
-
-    let adCountdownTimer = null;
-    let adCardAlternateIndex = 0;
-
-    const BRECHA_AD_CARDS = [
-      {
-        tag: 'Anúncio • Brecha Pro',
-        title: 'Brecha Pro',
-        subtitle: '1200 palavras (refresca a cada 60 minutos), limite maior de rimas sugeridas e exportação completa do caderno.',
-        price: 'R$ 12,90',
-        period: '/ mês'
-      },
-      {
-        tag: 'Anúncio • Brecha Ultra',
-        title: 'Brecha Ultra',
-        subtitle: '120.000 palavras (refresca a cada 24h), vocabulário raro, expansão prioritária do Caderno e acesso antecipado.',
-        price: 'R$ 60',
-        period: '/ mês'
-      }
-    ];
-
-    function openBrechaAdModal() {
-      const modal = document.getElementById('brecha-ad-modal');
-      const tagEl = document.getElementById('ad-card-tag');
-      const titleEl = document.getElementById('ad-card-title');
-      const subtitleEl = document.getElementById('ad-card-subtitle');
-      const priceEl = document.getElementById('ad-card-price');
-      const periodEl = document.getElementById('ad-card-period');
-      const badgeEl = document.getElementById('ad-countdown-badge');
-      const progressEl = document.getElementById('ad-progress-bar');
-      const claimBtn = document.getElementById('ad-claim-btn');
-      if (!modal) return;
-
-      closeWordLimitPopover();
-
-      const card = BRECHA_AD_CARDS[adCardAlternateIndex % BRECHA_AD_CARDS.length];
-      adCardAlternateIndex += 1;
-
-      if (tagEl) tagEl.textContent = card.tag;
-      if (titleEl) titleEl.textContent = card.title;
-      if (subtitleEl) subtitleEl.textContent = card.subtitle;
-      if (priceEl) priceEl.textContent = card.price;
-      if (periodEl) periodEl.textContent = card.period;
-
-      if (adCountdownTimer) {
-        clearInterval(adCountdownTimer);
-        adCountdownTimer = null;
-      }
-
-      let remaining = 9;
-      if (badgeEl) badgeEl.textContent = `${remaining}s`;
-      if (progressEl) {
-        progressEl.style.transition = 'none';
-        progressEl.style.width = '0%';
-        void progressEl.offsetWidth;
-        progressEl.style.transition = 'width 1s linear';
-      }
-
-      if (claimBtn) {
-        claimBtn.disabled = true;
-        claimBtn.textContent = `Assistindo anúncio (${remaining}s)...`;
-        claimBtn.classList.add('opacity-45', 'cursor-not-allowed');
-        claimBtn.classList.remove('hover:opacity-95', 'cursor-pointer');
-      }
-
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-
-      requestAnimationFrame(() => {
-        if (progressEl) progressEl.style.width = `${Math.round((1 / 9) * 100)}%`;
-      });
-
-      adCountdownTimer = setInterval(() => {
-        remaining -= 1;
-        const elapsed = 9 - remaining;
-        if (progressEl) {
-          progressEl.style.width = `${Math.min(100, Math.round((elapsed / 9) * 100))}%`;
-        }
-
-        if (remaining > 0) {
-          if (badgeEl) badgeEl.textContent = `${remaining}s`;
-          if (claimBtn) claimBtn.textContent = `Assistindo anúncio (${remaining}s)...`;
-        } else {
-          clearInterval(adCountdownTimer);
-          adCountdownTimer = null;
-          if (badgeEl) badgeEl.textContent = 'Concluído';
-          if (claimBtn) {
-            claimBtn.disabled = false;
-            claimBtn.textContent = 'Liberar mais palavras';
-            claimBtn.classList.remove('opacity-45', 'cursor-not-allowed');
-            claimBtn.classList.add('hover:opacity-95', 'cursor-pointer');
-          }
-        }
-      }, 1000);
-    }
-
-    function closeBrechaAdModal() {
-      if (adCountdownTimer) {
-        clearInterval(adCountdownTimer);
-        adCountdownTimer = null;
-      }
-      const modal = document.getElementById('brecha-ad-modal');
-      if (modal) {
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
-      }
-    }
-
-    function goToPlansFromAd() {
-      closeBrechaAdModal();
-      openPlansView();
-    }
-
-    function claimMoreWordsAfterAd() {
-      appState.wordUsageCount = 0;
-      appState.lastUsageWindowStart = Date.now();
-      appState.lastMilestoneShown = 0;
-      saveState();
-      updateHourglassUI();
-      updateEditorMetricsAndRhymes();
-      closeBrechaAdModal();
-      showToast('Mais palavras liberadas! Bom fluxo de escrita.');
-    }
-
-    function updatePlanUI() {
-      const normalized = normalizePlanCode(appState.plan);
-      const isPaid = isPaidPlan(normalized);
-      const isUltra = isUltraPlan(normalized);
-      const planPill = document.getElementById('plan-pill');
-      const sidebarPlanLabel = document.getElementById('sidebar-plan-label');
-      const btnFree = document.getElementById('btn-plan-free');
-      const btnPro = document.getElementById('btn-plan-pro');
-      const btnSublime = document.getElementById('btn-plan-sublime');
-
-      if (planPill) {
-        planPill.textContent = isUltra ? 'Ultra' : (isPaid ? 'Pro' : 'Grátis');
-        if (isPaid) {
-          planPill.classList.add('text-accent', 'dark:text-accent-light', 'border-accent/30');
-        } else {
-          planPill.classList.remove('text-accent', 'dark:text-accent-light', 'border-accent/30');
-        }
-      }
-      if (sidebarPlanLabel) {
-        sidebarPlanLabel.textContent = isPaid ? `${getPlanDisplayName(normalized)} Ativo` : 'Plano Gratuito';
-      }
-      if (btnFree) {
-        btnFree.textContent = normalized === 'free' ? 'Plano atual' : 'Voltar ao Gratuito';
-      }
-      if (btnPro) {
-        const isCurrentPro = (plansBillingCycle === 'yearly' && normalized === 'pro_yearly') ||
-          (plansBillingCycle === 'monthly' && normalized === 'pro_monthly');
-        btnPro.textContent = isCurrentPro
-          ? 'Plano ativo'
-          : (plansBillingCycle === 'yearly' ? 'Assinar Brecha Pro Anual' : 'Assinar Brecha Pro');
-      }
-      if (btnSublime) {
-        const isCurrentUltra = (plansBillingCycle === 'yearly' && normalized === 'ultra_yearly') ||
-          (plansBillingCycle === 'monthly' && normalized === 'ultra_monthly');
-        btnSublime.textContent = isCurrentUltra
-          ? 'Plano ativo'
-          : (plansBillingCycle === 'yearly' ? 'Assinar Brecha Ultra Anual' : 'Assinar Brecha Ultra');
-      }
-      updateHourglassUI();
-    }
-
-    function loadState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          const now = Date.now();
-          appState = {
-            plan: normalizePlanCode(parsed.plan),
-            theme: parsed.theme === 'light' ? 'light' : 'dark',
-            currentPoemId: parsed.currentPoemId || null,
-            poems: Array.isArray(parsed.poems) ? parsed.poems : [],
-            wordUsageCount: Number(parsed.wordUsageCount) || 0,
-            lastUsageWindowStart: Number(parsed.lastUsageWindowStart) || now,
-            lastCountedWord: parsed.lastCountedWord || '',
-            lastMilestoneShown: Number(parsed.lastMilestoneShown) || 0
-          };
-          checkAndRefreshHourlyLimit();
-        }
-      } catch (err) {
-        console.error('Erro ao carregar estado:', err);
+      } catch (e) {
+        console.warn('Erro ao salvar estado:', e);
       }
     }
 
     function getCurrentPoem() {
-      let poem = appState.poems.find(p => p.id === appState.currentPoemId);
-      if (!poem) {
-        if (appState.poems.length === 0) {
-          poem = createBlankPoem();
-          appState.poems.push(poem);
-        } else {
-          poem = appState.poems[0];
-        }
-        appState.currentPoemId = poem.id;
-        saveState();
-      }
-      return poem;
+      return appState.poems.find(p => p.id === appState.currentPoemId) || appState.poems[0];
     }
 
-    function loadPoemIntoEditor(poemId) {
-      const poem = appState.poems.find(p => p.id === poemId);
-      if (!poem) return;
-      appState.currentPoemId = poem.id;
-      saveState();
-
-      const titleInput = document.getElementById('poem-title-input');
-      const editor = document.getElementById('poem-editor');
-      if (titleInput) titleInput.value = poem.title || '';
-      if (editor) editor.value = poem.content || '';
-
-      renderPoemsList();
-      updateEditorMetricsAndRhymes();
-    }
-
-    function createNewPoem() {
-      const newBtn = document.getElementById('new-poem-btn');
-      if (newBtn) {
-        newBtn.setAttribute('aria-pressed', 'true');
-        newBtn.classList.remove('bg-white', 'text-black');
-        newBtn.classList.add('bg-black', 'text-white');
-      }
-
-      if (!isPaidPlan() && appState.poems.length >= MAX_FREE_POEMS) {
-        openLimitModal();
-        return;
-      }
-      const poem = createBlankPoem();
-      appState.poems.unshift(poem);
-      appState.currentPoemId = poem.id;
-      saveState();
-      loadPoemIntoEditor(poem.id);
-      const editor = document.getElementById('poem-editor');
-      if (editor) editor.focus();
-      showToast('Nova folha criada no caderno');
-    }
-
-    function deletePoem(poemId, event) {
-      if (event) event.stopPropagation();
-      openConfirmModal('Excluir folha', 'Deseja apagar este poema do seu caderno? Esta ação não pode ser desfeita.', () => {
-        appState.poems = appState.poems.filter(p => p.id !== poemId);
-        if (appState.poems.length === 0) {
-          const blank = createBlankPoem();
-          appState.poems.push(blank);
-          appState.currentPoemId = blank.id;
-        } else if (appState.currentPoemId === poemId) {
-          appState.currentPoemId = appState.poems[0].id;
-        }
-        saveState();
-        loadPoemIntoEditor(appState.currentPoemId);
-        showToast('Folha excluída');
-      });
-    }
-
-    // =========================================================================
-    // 3. MOTOR DE SÍLABAS POÉTICAS E BUSCA DE RIMAS
-    // =========================================================================
-    function normalizeWord(w) {
-      return (w || '')
-        .toLowerCase()
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .replace(/[^a-zç\-]/g, '');
-    }
-
-    function countPoeticSyllables(word) {
-      const clean = (word || '').toLowerCase().replace(/[^a-zà-úç\-]/gi, '');
-      if (!clean) return 0;
-      const groups = clean.match(/[aeiouáéíóúâêôãõàü]+/gi);
-      if (!groups) return 1;
-      let count = groups.length;
-      if (/(?:ia|ie|io|ua|ue|uo)$/i.test(clean) && count > 1) {
-        count -= 1;
-      }
-      return Math.max(1, count);
-    }
-
-    function countLinePoeticSyllables(line) {
-      const trimmed = (line || '').trim();
-      if (!trimmed) return 0;
-      const words = trimmed.match(/[\p{L}\-]+/gu) || [];
-      if (words.length === 0) return 0;
-      let total = 0;
-      for (let i = 0; i < words.length; i++) {
-        total += countPoeticSyllables(words[i]);
-        if (i < words.length - 1) {
-          const currEnd = words[i].slice(-1);
-          const nextStart = words[i + 1].slice(0, 1);
-          if (/[aeiouáéíóúâêôãõà]/i.test(currEnd) && /[aeiouáéíóúâêôãõà]/i.test(nextStart)) {
-            total -= 1;
-          }
-        }
-      }
-      return Math.max(1, total);
-    }
-
-    function getActiveWordAtCursor(textarea) {
-      if (!textarea) return '';
-      const text = textarea.value || '';
-      const pos = textarea.selectionStart != null ? textarea.selectionStart : text.length;
-      const beforeCursor = text.slice(0, pos);
-      const match = beforeCursor.match(/([\p{L}\-]+)\s*$/u);
-      return match ? match[1] : '';
-    }
-
-    function extractVowelSignature(norm) {
-      return norm.replace(/[^aeiou]/g, '');
-    }
-
-    function findRhymesForWord(rawWord) {
-      const cleanLower = (rawWord || '').toLowerCase().trim();
-      const norm = normalizeWord(cleanLower);
-      if (!norm || norm.length < 2) {
-        return { primary: [], secondary: [] };
-      }
-
-      const primarySet = new Set();
-      const secondarySet = new Set();
-
-      if (RHYME_DICTIONARY[cleanLower]) {
-        RHYME_DICTIONARY[cleanLower].consonant.forEach(w => primarySet.add(w));
-        RHYME_DICTIONARY[cleanLower].assonant.forEach(w => secondarySet.add(w));
-      }
-
-      if (POETIC_SYNONYMS[cleanLower]) {
-        POETIC_SYNONYMS[cleanLower].forEach(w => secondarySet.add(w));
-      }
-
-      const suffix3 = norm.slice(-3);
-      const suffix2 = norm.slice(-2);
-      const targetVowels = extractVowelSignature(norm).slice(-2);
-
-      for (const candidate of PORTUGUESE_LEXICON) {
-        const candNorm = normalizeWord(candidate);
-        if (!candNorm || candNorm === norm) continue;
-
-        if (norm.length >= 3 && candNorm.endsWith(suffix3)) {
-          primarySet.add(candidate);
-        } else if (candNorm.endsWith(suffix2) && suffix2.length === 2) {
-          if (primarySet.size < 18) {
-            primarySet.add(candidate);
-          } else {
-            secondarySet.add(candidate);
-          }
-        } else if (targetVowels.length === 2 && extractVowelSignature(candNorm).endsWith(targetVowels)) {
-          if (secondarySet.size < 20) {
-            secondarySet.add(candidate);
-          }
-        }
-      }
-
-      primarySet.delete(cleanLower);
-      secondarySet.delete(cleanLower);
-      primarySet.forEach(w => secondarySet.delete(w));
-
-      return {
-        primary: Array.from(primarySet),
-        secondary: Array.from(secondarySet)
-      };
-    }
-
-    function updateEditorMetricsAndRhymes() {
-      const editor = document.getElementById('poem-editor');
-      const verseCountEl = document.getElementById('verse-count');
-      const wordCountEl = document.getElementById('word-count');
-      const gutterEl = document.getElementById('meter-gutter');
-      const activeWordEl = document.getElementById('active-word-display');
-      const activeSyllablesEl = document.getElementById('active-word-syllables');
-      const emptyState = document.getElementById('empty-rhymes-state');
-      const rhymesGrid = document.getElementById('rhymes-grid');
-      const secondarySection = document.getElementById('secondary-suggestions-section');
-      const secondaryGrid = document.getElementById('secondary-suggestions-grid');
-      const freeBanner = document.getElementById('free-limit-banner');
-
-      if (!editor) return;
-      const text = editor.value || '';
-      const lines = text.split('\n');
-      const nonEmptyVerses = lines.filter(l => l.trim().length > 0).length;
-      const words = text.match(/[\p{L}\-]+/gu) || [];
-
-      if (verseCountEl) {
-        verseCountEl.textContent = `${nonEmptyVerses} ${nonEmptyVerses === 1 ? 'verso' : 'versos'}`;
-      }
-      if (wordCountEl) {
-        wordCountEl.textContent = `${words.length} ${words.length === 1 ? 'palavra' : 'palavras'}`;
-      }
-
-      if (gutterEl) {
-        gutterEl.innerHTML = lines.map(line => {
-          const syl = countLinePoeticSyllables(line);
-          return `<div class="h-[21px] leading-[21px]">${syl > 0 ? syl : ''}</div>`;
-        }).join('');
-        gutterEl.scrollTop = editor.scrollTop;
-      }
-
-      const activeWord = getActiveWordAtCursor(editor);
-      if (!activeWord) {
-        if (activeWordEl) activeWordEl.textContent = 'aguardando palavra...';
-        if (activeSyllablesEl) activeSyllablesEl.classList.add('hidden');
-        if (emptyState) emptyState.classList.remove('hidden');
-        if (rhymesGrid) rhymesGrid.classList.add('hidden');
-        if (secondarySection) secondarySection.classList.add('hidden');
-        if (freeBanner) freeBanner.classList.add('hidden');
-        return;
-      }
-
-      const sylCount = countPoeticSyllables(activeWord);
-      if (activeWordEl) activeWordEl.textContent = activeWord;
-      if (activeSyllablesEl) {
-        activeSyllablesEl.textContent = `${sylCount} ${sylCount === 1 ? 'sílaba' : 'sílabas'}`;
-        activeSyllablesEl.classList.remove('hidden');
-      }
-
-      const limitReached = isDailyUsageLimitReached();
-      const { primary, secondary } = findRhymesForWord(activeWord);
-      const isFree = !isPaidPlan();
-      const visiblePrimary = limitReached
-        ? primary.slice(0, 2)
-        : (isFree ? primary.slice(0, MAX_FREE_RHYMES) : primary);
-      const remainingFreeSlots = limitReached
-        ? Math.max(0, 2 - visiblePrimary.length)
-        : (isFree ? Math.max(0, MAX_FREE_RHYMES - visiblePrimary.length) : secondary.length);
-      const visibleSecondary = limitReached
-        ? secondary.slice(0, remainingFreeSlots)
-        : (isFree ? secondary.slice(0, remainingFreeSlots) : secondary);
-
-      if (emptyState) emptyState.classList.add('hidden');
-
-      if (rhymesGrid) {
-        if (visiblePrimary.length > 0) {
-          rhymesGrid.classList.remove('hidden');
-          rhymesGrid.innerHTML = visiblePrimary.map(word => {
-            const wSyl = countPoeticSyllables(word);
-            return `
-              <button
-                type="button"
-                onclick="handleRhymeClick('${word.replace(/'/g, "\\'")}')"
-                class="animate-rhyme group flex items-center justify-between px-3.5 py-2 rounded-xl bg-paper-light dark:bg-paper-dark border border-neutral-300 dark:border-zinc-800 hover:border-accent dark:hover:border-accent-light text-left transition cursor-pointer"
-              >
-                <span class="font-serif text-sm text-ink-light dark:text-ink-dark group-hover:text-accent dark:group-hover:text-accent-light truncate">${word}</span>
-                <span class="text-[10px] text-ink-muted dark:text-ink-darkMuted ml-2 shrink-0">${wSyl}s</span>
-              </button>
-            `;
-          }).join('');
-        } else {
-          rhymesGrid.classList.add('hidden');
-        }
-      }
-
-      if (secondarySection && secondaryGrid) {
-        if (visibleSecondary.length > 0) {
-          secondarySection.classList.remove('hidden');
-          secondaryGrid.innerHTML = visibleSecondary.map(word => {
-            const wSyl = countPoeticSyllables(word);
-            return `
-              <button
-                type="button"
-                onclick="handleRhymeClick('${word.replace(/'/g, "\\'")}')"
-                class="animate-rhyme group flex items-center justify-between px-3.5 py-2 rounded-xl bg-paper-light/70 dark:bg-paper-dark/70 border border-neutral-300/80 dark:border-zinc-800/80 hover:border-accent dark:hover:border-accent-light text-left transition cursor-pointer"
-              >
-                <span class="font-serif text-sm text-ink-light dark:text-ink-dark group-hover:text-accent dark:group-hover:text-accent-light truncate">${word}</span>
-                <span class="text-[10px] text-ink-muted dark:text-ink-darkMuted ml-2 shrink-0">${wSyl}s</span>
-              </button>
-            `;
-          }).join('');
-        } else {
-          secondarySection.classList.add('hidden');
-        }
-      }
-
-      if (freeBanner) {
-        if (limitReached) {
-          const minsLeft = getRemainingRefreshMinutes();
-          const minWord = minsLeft === 1 ? 'minuto' : 'minutos';
-          const upgradeLabel = isUltraPlan() ? 'Brecha Ultra (120.000 palavras / 24h)' : (isProTierPlan() ? 'Brecha Ultra (120.000 palavras)' : 'Brecha Pro ou Ultra');
-          freeBanner.innerHTML = `
-            <div class="text-xs text-ink-muted dark:text-ink-darkMuted">
-              Limite de palavras atingido. Sugestão de rima limitada será refrescada em <span class="font-medium text-ink-light dark:text-ink-dark">${minsLeft} ${minWord}</span>. Conheça o <span class="font-medium text-accent dark:text-accent-light">${upgradeLabel}</span>.
-            </div>
-            <button onclick="openPlansView()" class="shrink-0 px-3 py-1.5 rounded-lg bg-accent text-white text-xs font-medium hover:opacity-90 transition cursor-pointer">
-              Atualizar
-            </button>
-          `;
-          freeBanner.classList.remove('hidden');
-        } else if (isFree && (primary.length + secondary.length) > MAX_FREE_RHYMES) {
-          freeBanner.innerHTML = `
-            <div class="text-xs text-ink-muted dark:text-ink-darkMuted">
-              <span class="font-medium text-ink-light dark:text-ink-dark">Modo Gratuito:</span> exibindo as 9 primeiras sugestões. Desbloqueie dezenas de rimas raras e sinônimos no <span class="text-accent dark:text-accent-light font-medium">Brecha Pro</span>.
-            </div>
-            <button onclick="openPlansView()" class="shrink-0 px-3 py-1.5 rounded-lg bg-accent text-white text-xs font-medium hover:opacity-90 transition cursor-pointer">
-              Desbloquear
-            </button>
-          `;
-          freeBanner.classList.remove('hidden');
-        } else {
-          freeBanner.classList.add('hidden');
-        }
-      }
-    }
-
-    function handleRhymeClick(word) {
-      if (isPaidPlan()) {
-        openWordDetailModal(word);
-      } else {
-        insertWordIntoEditor(word);
-      }
-    }
-
-    function insertWordIntoEditor(word) {
-      const editor = document.getElementById('poem-editor');
-      if (!editor) return;
-      const start = editor.selectionStart != null ? editor.selectionStart : editor.value.length;
-      const end = editor.selectionEnd != null ? editor.selectionEnd : editor.value.length;
-      const before = editor.value.slice(0, start);
-      const after = editor.value.slice(end);
-      const needsSpace = before.length > 0 && !/[\s\n]$/.test(before);
-      const insertion = (needsSpace ? ' ' : '') + word;
-
-      editor.value = before + insertion + after;
-      const newPos = before.length + insertion.length;
-      editor.focus();
-      editor.setSelectionRange(newPos, newPos);
-
-      const poem = getCurrentPoem();
-      poem.content = editor.value;
-      poem.updatedAt = Date.now();
-      recordWrittenWordsUsage(editor.value);
-      saveState();
-      renderPoemsList();
-      updateEditorMetricsAndRhymes();
-    }
-
-    function tryStarterWord(word) {
-      insertWordIntoEditor(word);
-    }
-
-    // =========================================================================
-    // 4. INTERFACE DO CADERNO, TEMA E BARRA LATERAL
-    // =========================================================================
-    function renderPoemsList() {
-      const listEl = document.getElementById('poems-list');
-      const badgeEl = document.getElementById('poem-count-badge');
-      const isPaid = isPaidPlan();
-
-      if (badgeEl) {
-        badgeEl.textContent = isPaid ? `${appState.poems.length}` : `${appState.poems.length}/${MAX_FREE_POEMS}`;
-      }
-
-      if (!listEl) return;
-      listEl.innerHTML = appState.poems.map(poem => {
-        const isActive = poem.id === appState.currentPoemId;
-        const firstLine = (poem.content || '').split('\n').map(l => l.trim()).find(Boolean);
-        const displayTitle = (poem.title || '').trim() || firstLine || 'Folha sem título';
-        return `
-          <div
-            onclick="loadPoemIntoEditor('${poem.id}')"
-            class="group flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs transition cursor-pointer ${
-              isActive
-                ? 'bg-paper-light dark:bg-paper-dark text-ink-light dark:text-ink-dark font-medium shadow-2xs border border-gray-200 dark:border-zinc-800'
-                : 'text-ink-muted dark:text-ink-darkMuted hover:bg-paper-light/60 dark:hover:bg-paper-dark/60'
-            }"
-          >
-            <span class="truncate font-serif">${displayTitle.replace(/</g, '&lt;')}</span>
-            <button
-              type="button"
-              onclick="deletePoem('${poem.id}', event)"
-              class="opacity-0 group-hover:opacity-100 p-1 rounded-full hover:text-red-500 transition cursor-pointer"
-              title="Excluir folha"
-            >
-              ✕
-            </button>
-          </div>
-        `;
-      }).join('');
-    }
-
-    function toggleLeftSidebar() {
-      const sidebar = document.getElementById('left-sidebar');
-      if (!sidebar) return;
-      const isHidden = sidebar.classList.contains('hidden');
-      if (isHidden) {
-        sidebar.classList.remove('hidden', 'w-0', 'opacity-0');
-        sidebar.classList.add('flex', 'w-64', 'opacity-100');
-      } else {
-        sidebar.classList.add('hidden', 'w-0', 'opacity-0');
-        sidebar.classList.remove('flex', 'w-64', 'opacity-100');
-        closeWordLimitPopover();
-      }
+    function getActivePlanConfig() {
+      return PLAN_CONFIG[appState.plan] || PLAN_CONFIG.free;
     }
 
     function applyTheme() {
-      const htmlEl = document.documentElement;
+      const html = document.documentElement;
       const isDark = appState.theme === 'dark';
-      if (isDark) {
-        htmlEl.classList.add('dark');
-      } else {
-        htmlEl.classList.remove('dark');
-      }
+      html.classList.toggle('dark', isDark);
 
       document.querySelectorAll('#theme-icon-moon, .theme-icon-moon').forEach(el => {
         el.classList.toggle('hidden', isDark);
@@ -1914,290 +913,560 @@
       document.querySelectorAll('#theme-icon-sun, .theme-icon-sun').forEach(el => {
         el.classList.toggle('hidden', !isDark);
       });
+
+      const metaTheme = document.querySelector('meta[name="theme-color"]');
+      if (metaTheme) {
+        metaTheme.setAttribute('content', isDark ? '#171717' : '#FFFFFF');
+      }
     }
 
     function toggleTheme() {
       appState.theme = appState.theme === 'dark' ? 'light' : 'dark';
-      saveState();
       applyTheme();
+      saveState();
     }
 
     // =========================================================================
-    // 5. PLANOS, CHECKOUT E ATIVAÇÃO MERCADO PAGO
+    // 4. TERMO DE USO (PRIMEIRA ENTRADA)
     // =========================================================================
-    function openPlansView() {
-      const plansView = document.getElementById('plans-view');
-      if (plansView) {
-        plansView.classList.remove('hidden');
-        setPlansBillingCycle(plansBillingCycle);
-        updatePlanUI();
-      }
-    }
-
-    function closePlansView() {
-      const plansView = document.getElementById('plans-view');
-      if (plansView) {
-        plansView.classList.add('hidden');
-      }
-    }
-
-    function setPlansBillingCycle(cycle) {
-      plansBillingCycle = cycle === 'yearly' ? 'yearly' : 'monthly';
-      const pill = document.getElementById('billing-toggle-pill');
-      const btnMonthly = document.getElementById('billing-toggle-monthly');
-      const btnYearly = document.getElementById('billing-toggle-yearly');
-      const proPrice = document.getElementById('plan-pro-price');
-      const proPeriod = document.getElementById('plan-pro-period');
-      const proBadge = document.getElementById('plan-pro-badge');
-      const sublimePrice = document.getElementById('plan-sublime-price');
-      const sublimePeriod = document.getElementById('plan-sublime-period');
-      const ultraSavings = document.getElementById('plan-ultra-savings');
-      const freePeriod = document.getElementById('plan-free-period');
-
-      const isYearly = plansBillingCycle === 'yearly';
-
-      if (pill) {
-        pill.classList.toggle('translate-x-0', !isYearly);
-        pill.classList.toggle('translate-x-full', isYearly);
-      }
-
-      if (btnMonthly && btnYearly) {
-        btnMonthly.setAttribute('aria-pressed', String(!isYearly));
-        btnYearly.setAttribute('aria-pressed', String(isYearly));
-
-        if (isYearly) {
-          btnMonthly.className = 'relative z-10 px-5 py-1.5 rounded-full text-xs font-medium text-ink-muted dark:text-ink-darkMuted hover:text-ink-light dark:hover:text-ink-dark transition-colors duration-300 cursor-pointer';
-          btnYearly.className = 'relative z-10 px-5 py-1.5 rounded-full text-xs font-medium text-black transition-colors duration-300 cursor-pointer';
-        } else {
-          btnMonthly.className = 'relative z-10 px-5 py-1.5 rounded-full text-xs font-medium text-black transition-colors duration-300 cursor-pointer';
-          btnYearly.className = 'relative z-10 px-5 py-1.5 rounded-full text-xs font-medium text-ink-muted dark:text-ink-darkMuted hover:text-ink-light dark:hover:text-ink-dark transition-colors duration-300 cursor-pointer';
-        }
-      }
-
-      if (freePeriod) freePeriod.textContent = isYearly ? '/ ano' : '/ mês';
-      if (proPrice) proPrice.textContent = isYearly ? 'R$ 108,36' : 'R$ 12,90';
-      if (proPeriod) proPeriod.textContent = isYearly ? '/ ano' : '/ mês';
-      if (proBadge) proBadge.classList.toggle('hidden', !isYearly);
-      if (sublimePrice) sublimePrice.textContent = isYearly ? 'R$ 504,00' : 'R$ 60';
-      if (sublimePeriod) sublimePeriod.textContent = isYearly ? '/ ano' : '/ mês';
-      if (ultraSavings) ultraSavings.classList.toggle('hidden', !isYearly);
-
-      updatePlanUI();
-    }
-
-    function selectPlan(planType) {
-      if (planType === 'free') {
-        appState.plan = 'free';
-        saveState();
-        updatePlanUI();
-        renderPoemsList();
-        updateEditorMetricsAndRhymes();
-        closePlansView();
-        showToast('Plano Gratuito selecionado');
-      }
-    }
-
-    function openPixCheckout(planType) {
-      const normalizedPlan = normalizePlanCode(planType);
-      const checkoutUrl = MERCADO_PAGO_CHECKOUT_URLS[normalizedPlan];
-      if (!checkoutUrl) {
-        showToast('Link do Mercado Pago não configurado para este plano');
-        return;
-      }
-
-      const priceMap = {
-        pro_monthly: 'R$ 12,90',
-        pro_yearly: 'R$ 108,36',
-        ultra_monthly: 'R$ 60,00',
-        ultra_yearly: 'R$ 504,00'
-      };
-      const label = `${getPlanDisplayName(normalizedPlan)} (${priceMap[normalizedPlan] || ''})`;
-      recordPendingCheckout(normalizedPlan);
-
-      showToast(`Redirecionando para o pagamento do ${label}...`);
-      window.open(checkoutUrl, '_blank', 'noopener,noreferrer');
-    }
-
-    function consumePlanActivationFromUrl() {
+    function openTermsModalIfFirstVisit() {
       try {
-        const url = new URL(window.location.href);
-        const statusParam = (
-          url.searchParams.get('status') ||
-          url.searchParams.get('collection_status') ||
-          url.searchParams.get('ativar') ||
-          ''
-        ).toLowerCase();
-        const planParam = (
-          url.searchParams.get('plano') ||
-          url.searchParams.get('plan') ||
-          ''
-        ).toLowerCase();
-        const paymentToken = (
-          url.searchParams.get('token') ||
-          url.searchParams.get('payment_id') ||
-          url.searchParams.get('collection_id') ||
-          ''
-        ).trim();
+        if (localStorage.getItem(TERMS_ACCEPTED_KEY) === 'true') return;
+      } catch (e) {}
 
-        let activatedPlan = null;
-
-        if (planParam === 'ultra_anual' || planParam === 'ultra_yearly' || planParam === 'sublime_yearly') {
-          activatedPlan = 'ultra_yearly';
-        } else if (planParam === 'ultra' || planParam === 'ultra_mensal' || planParam === 'ultra_monthly' || planParam === 'sublime') {
-          activatedPlan = 'ultra_monthly';
-        } else if (planParam === 'pro_anual' || planParam === 'pro_yearly' || planParam === 'yearly' || planParam === 'anual') {
-          activatedPlan = 'pro_yearly';
-        } else if (planParam === 'pro' || planParam === 'pro_mensal' || planParam === 'pro_monthly' || planParam === 'monthly' || planParam === 'mensal') {
-          activatedPlan = 'pro_monthly';
-        }
-
-        if (!activatedPlan) {
-          if (statusParam === 'ultra_anual_ok') activatedPlan = 'ultra_yearly';
-          else if (statusParam === 'ultra_mensal_ok' || statusParam === 'ultra_ok') activatedPlan = 'ultra_monthly';
-          else if (statusParam === 'pro_anual_ok' || statusParam === 'yearly' || statusParam === 'anual') activatedPlan = 'pro_yearly';
-          else if (statusParam === 'pro_mensal_ok' || statusParam === 'monthly' || statusParam === 'mensal' || statusParam === 'pro_ok') activatedPlan = 'pro_monthly';
-        }
-
-        const isApprovedStatus = [
-          'approved', 'pago',
-          'pro_anual_ok', 'pro_mensal_ok', 'pro_ok',
-          'ultra_anual_ok', 'ultra_mensal_ok', 'ultra_ok'
-        ].includes(statusParam);
-
-        if (!activatedPlan && isApprovedStatus) {
-          try {
-            const pendingRaw = localStorage.getItem(PENDING_CHECKOUT_KEY);
-            const pending = pendingRaw ? JSON.parse(pendingRaw) : null;
-            if (pending && pending.plan) {
-              activatedPlan = normalizePlanCode(pending.plan);
-            } else {
-              activatedPlan = 'pro_monthly';
-            }
-          } catch (_) {
-            activatedPlan = 'pro_monthly';
-          }
-        }
-
-        if (activatedPlan && activatedPlan !== 'free') {
-          if (isApprovedStatus || paymentToken) {
-            if (!hasValidPaymentConfirmation(activatedPlan)) {
-              recordPendingCheckout(activatedPlan);
-            }
-            const activated = activatePlanAutomatically(activatedPlan, true);
-            if (activated) {
-              broadcastPlanActivated(activatedPlan);
-            }
-          }
-
-          url.searchParams.delete('ativar');
-          url.searchParams.delete('plano');
-          url.searchParams.delete('plan');
-          url.searchParams.delete('status');
-          url.searchParams.delete('collection_status');
-          url.searchParams.delete('token');
-          url.searchParams.delete('payment_id');
-          url.searchParams.delete('collection_id');
-          const cleanUrl = url.pathname + (url.searchParams.toString() ? '?' + url.searchParams.toString() : '') + url.hash;
-          window.history.replaceState({}, document.title, cleanUrl);
-        }
-      } catch (err) {
-        console.error('Erro ao verificar ativação na URL:', err);
-      }
-    }
-
-    // =========================================================================
-    // 6. AÇÕES DA FOLHA (COPIAR, BAIXAR) E MODAIS
-    // =========================================================================
-    function showToast(message) {
-      const container = document.getElementById('toast-container');
-      if (!container) return;
-      const el = document.createElement('div');
-      el.className = 'px-4 py-2 rounded-full bg-ink-light text-paper-light dark:bg-zinc-800 dark:text-ink-dark text-xs font-medium shadow-lg animate-rhyme';
-      el.textContent = message;
-      container.appendChild(el);
-      setTimeout(() => {
-        el.style.opacity = '0';
-        el.style.transition = 'opacity 0.25s ease';
-        setTimeout(() => el.remove(), 260);
-      }, 2800);
-    }
-
-    function openConfirmModal(title, body, onConfirm) {
-      const modal = document.getElementById('custom-modal');
-      const titleEl = document.getElementById('modal-title');
-      const bodyEl = document.getElementById('modal-body');
-      const cancelBtn = document.getElementById('modal-cancel');
-      const confirmBtn = document.getElementById('modal-confirm');
-      if (!modal) return;
-
-      if (titleEl) titleEl.textContent = title;
-      if (bodyEl) bodyEl.textContent = body;
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-
-      const close = () => {
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
-      };
-
-      if (cancelBtn) cancelBtn.onclick = close;
-      if (confirmBtn) {
-        confirmBtn.onclick = () => {
-          close();
-          if (typeof onConfirm === 'function') onConfirm();
-        };
-      }
-    }
-
-    function openLimitModal() {
-      const modal = document.getElementById('limit-modal');
+      const modal = document.getElementById('terms-modal');
       if (modal) {
         modal.classList.remove('hidden');
         modal.classList.add('flex');
       }
     }
 
-    function closeLimitModal() {
-      const modal = document.getElementById('limit-modal');
+    function toggleAgreeTerms() {
+      termsAgreedChecked = !termsAgreedChecked;
+      const btn = document.getElementById('agree-terms-circle-btn');
+      const indicator = document.getElementById('agree-terms-indicator');
+      const dot = document.getElementById('agree-terms-dot');
+      const confirmBtn = document.getElementById('confirm-terms-btn');
+
+      if (btn) btn.setAttribute('aria-pressed', String(termsAgreedChecked));
+      if (indicator) {
+        indicator.classList.toggle('bg-accent', termsAgreedChecked);
+        indicator.classList.toggle('bg-accent/15', !termsAgreedChecked);
+      }
+      if (dot) {
+        dot.classList.toggle('scale-100', termsAgreedChecked);
+        dot.classList.toggle('scale-0', !termsAgreedChecked);
+      }
+      if (confirmBtn) {
+        confirmBtn.disabled = !termsAgreedChecked;
+        confirmBtn.classList.toggle('opacity-45', !termsAgreedChecked);
+        confirmBtn.classList.toggle('cursor-not-allowed', !termsAgreedChecked);
+        confirmBtn.classList.toggle('cursor-pointer', termsAgreedChecked);
+      }
+    }
+
+    function confirmTermsAcceptance() {
+      if (!termsAgreedChecked) return;
+      try {
+        localStorage.setItem(TERMS_ACCEPTED_KEY, 'true');
+      } catch (e) {}
+
+      const modal = document.getElementById('terms-modal');
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+      showToast('Bem-vindo ao Brecha.');
+    }
+
+    // =========================================================================
+    // 5. CONTROLE DE PALAVRAS, AMPULHETA E ANÚNCIO INTERNO DE 9 SEGUNDOS
+    // =========================================================================
+    function countWords(text) {
+      const matches = (text || '').trim().match(/[A-Za-zÀ-ÖØ-öø-ÿ0-9'-]+/g);
+      return matches ? matches.length : 0;
+    }
+
+    function refreshWordWindowIfExpired() {
+      const cfg = getActivePlanConfig();
+      const windowMs = cfg.refreshMinutes * 60 * 1000;
+      const now = Date.now();
+      if (!appState.wordUsage.windowStart || (now - appState.wordUsage.windowStart) >= windowMs) {
+        appState.wordUsage.count = 0;
+        appState.wordUsage.windowStart = now;
+      }
+    }
+
+    function recordWrittenWordsUsage(newText) {
+      refreshWordWindowIfExpired();
+      const currentTotal = countWords(newText);
+      const prevTotal = appState.wordUsage.lastWordTotal || 0;
+      if (currentTotal > prevTotal) {
+        appState.wordUsage.count += (currentTotal - prevTotal);
+      }
+      appState.wordUsage.lastWordTotal = currentTotal;
+      updateHourglassPopoverUI();
+    }
+
+    function getRemainingRefreshMinutes() {
+      const cfg = getActivePlanConfig();
+      const windowMs = cfg.refreshMinutes * 60 * 1000;
+      const elapsed = Date.now() - (appState.wordUsage.windowStart || Date.now());
+      const remainingMs = Math.max(0, windowMs - elapsed);
+      const mins = Math.ceil(remainingMs / 60000);
+      if (mins >= 60) {
+        const hrs = Math.ceil(mins / 60);
+        return `${hrs}h`;
+      }
+      return `${mins} minuto${mins === 1 ? '' : 's'}`;
+    }
+
+    function updateHourglassPopoverUI() {
+      refreshWordWindowIfExpired();
+      const cfg = getActivePlanConfig();
+      const used = Math.min(appState.wordUsage.count || 0, cfg.wordLimit);
+      const limit = cfg.wordLimit;
+      const percent = Math.min(100, Math.round((used / limit) * 100));
+
+      const usedLabel = document.getElementById('word-limit-used-label');
+      const percentLabel = document.getElementById('word-limit-percent-label');
+      const progressTrack = document.getElementById('word-limit-progress-track');
+      const progressBar = document.getElementById('word-limit-progress-bar');
+      const refreshInfo = document.getElementById('word-limit-refresh-info');
+      const unlockBtn = document.getElementById('unlock-more-words-btn');
+      const hourglassBtn = document.getElementById('left-hourglass-btn');
+
+      if (usedLabel) usedLabel.textContent = `${used.toLocaleString('pt-BR')} / ${limit.toLocaleString('pt-BR')} palavras`;
+      if (percentLabel) percentLabel.textContent = `${percent}%`;
+      if (progressTrack) {
+        progressTrack.setAttribute('aria-valuemax', String(limit));
+        progressTrack.setAttribute('aria-valuenow', String(used));
+      }
+      if (progressBar) progressBar.style.width = `${percent}%`;
+      if (refreshInfo) {
+        refreshInfo.textContent = `Quando atingir ${limit.toLocaleString('pt-BR')} palavras, refresca em ${getRemainingRefreshMinutes()}.`;
+      }
+      if (hourglassBtn) {
+        hourglassBtn.title = `Limite de uso: ${used}/${limit} palavras (${percent}%)`;
+      }
+
+      const reachedLimit = (appState.wordUsage.count || 0) >= limit || percent >= 100;
+      if (unlockBtn) {
+        unlockBtn.classList.toggle('hidden', !reachedLimit);
+      }
+    }
+
+    function handleLeftHourglassClick() {
+      const popover = document.getElementById('word-limit-popover');
+      const icon = document.getElementById('left-hourglass-icon');
+      if (!popover) return;
+      updateHourglassPopoverUI();
+      const willOpen = popover.classList.contains('hidden');
+      popover.classList.toggle('hidden', !willOpen);
+      if (icon) {
+        icon.style.transform = willOpen ? 'rotate(180deg)' : 'rotate(0deg)';
+      }
+    }
+
+    function closeWordLimitPopover() {
+      const popover = document.getElementById('word-limit-popover');
+      const icon = document.getElementById('left-hourglass-icon');
+      if (popover) popover.classList.add('hidden');
+      if (icon) icon.style.transform = 'rotate(0deg)';
+    }
+
+    function openBrechaAdModal() {
+      const modal = document.getElementById('brecha-ad-modal');
+      if (!modal) return;
+
+      if (adIntervalId) {
+        clearInterval(adIntervalId);
+        adIntervalId = null;
+      }
+
+      // Alterna 1 card por vez entre Brecha Pro e Brecha Ultra
+      const isProCard = adCardToggleIndex % 2 === 0;
+      adCardToggleIndex++;
+
+      const tagEl = document.getElementById('ad-card-tag');
+      const titleEl = document.getElementById('ad-card-title');
+      const subtitleEl = document.getElementById('ad-card-subtitle');
+      const priceEl = document.getElementById('ad-card-price');
+      const periodEl = document.getElementById('ad-card-period');
+
+      if (isProCard) {
+        if (tagEl) tagEl.textContent = 'Anúncio • Brecha Pro';
+        if (titleEl) titleEl.textContent = 'Brecha Pro';
+        if (subtitleEl) subtitleEl.textContent = '1200 palavras (refresca a cada 60 minutos), limite maior de rimas sugeridas e exportação completa do caderno.';
+        if (priceEl) priceEl.textContent = 'R$ 12,90';
+        if (periodEl) periodEl.textContent = '/ mês';
+      } else {
+        if (tagEl) tagEl.textContent = 'Anúncio • Brecha Ultra';
+        if (titleEl) titleEl.textContent = 'Brecha Ultra';
+        if (subtitleEl) subtitleEl.textContent = '120.000 palavras (refresca a cada 24h), tudo do Brecha Pro incluído, vocabulário raro e acesso antecipado a novos recursos.';
+        if (priceEl) priceEl.textContent = 'R$ 60';
+        if (periodEl) periodEl.textContent = '/ mês';
+      }
+
+      let secondsLeft = 9;
+      const countdownBadge = document.getElementById('ad-countdown-badge');
+      const progressBar = document.getElementById('ad-progress-bar');
+      const claimBtn = document.getElementById('ad-claim-btn');
+
+      if (countdownBadge) countdownBadge.textContent = `${secondsLeft}s`;
+      if (progressBar) progressBar.style.width = '0%';
+      if (claimBtn) {
+        claimBtn.disabled = true;
+        claimBtn.textContent = `Aguarde ${secondsLeft}s...`;
+        claimBtn.classList.add('opacity-45', 'cursor-not-allowed');
+        claimBtn.classList.remove('cursor-pointer');
+      }
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      requestAnimationFrame(() => {
+        if (progressBar) progressBar.style.width = `${Math.round((1 / 9) * 100)}%`;
+      });
+
+      adIntervalId = setInterval(() => {
+        secondsLeft--;
+        const elapsed = 9 - Math.max(0, secondsLeft);
+        if (progressBar) {
+          progressBar.style.width = `${Math.min(100, Math.round((elapsed / 9) * 100))}%`;
+        }
+
+        if (secondsLeft > 0) {
+          if (countdownBadge) countdownBadge.textContent = `${secondsLeft}s`;
+          if (claimBtn) claimBtn.textContent = `Aguarde ${secondsLeft}s...`;
+        } else {
+          clearInterval(adIntervalId);
+          adIntervalId = null;
+          if (countdownBadge) countdownBadge.textContent = 'Pronto';
+          if (claimBtn) {
+            claimBtn.disabled = false;
+            claimBtn.textContent = 'Liberar mais palavras';
+            claimBtn.classList.remove('opacity-45', 'cursor-not-allowed');
+            claimBtn.classList.add('cursor-pointer');
+          }
+        }
+      }, 1000);
+    }
+
+    function closeBrechaAdModal() {
+      if (adIntervalId) {
+        clearInterval(adIntervalId);
+        adIntervalId = null;
+      }
+      const modal = document.getElementById('brecha-ad-modal');
       if (modal) {
         modal.classList.add('hidden');
         modal.classList.remove('flex');
       }
     }
 
+    function claimMoreWordsAfterAd() {
+      const cfg = getActivePlanConfig();
+      appState.wordUsage.count = 0;
+      appState.wordUsage.windowStart = Date.now();
+      saveState();
+      updateHourglassPopoverUI();
+      closeBrechaAdModal();
+      showToast(`Mais ${cfg.wordLimit.toLocaleString('pt-BR')} palavras liberadas!`);
+    }
+
+    function goToPlansFromAd() {
+      closeBrechaAdModal();
+      openPlansView();
+    }
+
+    // =========================================================================
+    // 6. RIMAS EM TEMPO REAL, MÉTRICA POÉTICA E CADERNO
+    // =========================================================================
+    function normalizeText(str) {
+      return (str || '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9]/g, '');
+    }
+
+    function countPoeticSyllables(word) {
+      const clean = (word || '').toLowerCase().replace(/[^a-zà-öø-ÿ]/g, '');
+      if (!clean) return 0;
+      const vowelGroups = clean.match(/[aeiouáéíóúâêîôûãõàü]+/g);
+      return vowelGroups ? Math.max(1, vowelGroups.length) : 1;
+    }
+
+    function countVersePoeticSyllables(line) {
+      const words = (line || '').trim().split(/\s+/).filter(Boolean);
+      if (words.length === 0) return 0;
+      let total = 0;
+      for (let i = 0; i < words.length; i++) {
+        total += countPoeticSyllables(words[i]);
+        if (i < words.length - 1) {
+          const prevEnd = words[i].toLowerCase().slice(-1);
+          const nextStart = words[i + 1].toLowerCase().charAt(0);
+          if (/[aeiouáéíóúâêîôûãõ]/.test(prevEnd) && /[aeiouáéíóúâêîôûãõ]/.test(nextStart)) {
+            total = Math.max(1, total - 1);
+          }
+        }
+      }
+      return total;
+    }
+
+    function getActiveWordAtCursor() {
+      const editor = document.getElementById('poem-editor');
+      if (!editor) return '';
+      const text = editor.value || '';
+      const pos = editor.selectionStart || 0;
+      const before = text.slice(0, pos);
+      const after = text.slice(pos);
+
+      const leftMatch = before.match(/[A-Za-zÀ-ÖØ-öø-ÿ-]+$/);
+      const rightMatch = after.match(/^[A-Za-zÀ-ÖØ-öø-ÿ-]+/);
+
+      let word = (leftMatch ? leftMatch[0] : '') + (rightMatch ? rightMatch[0] : '');
+      if (!word) {
+        const allWords = before.trim().match(/[A-Za-zÀ-ÖØ-öø-ÿ-]+/g);
+        if (allWords && allWords.length > 0) {
+          word = allWords[allWords.length - 1];
+        }
+      }
+      return (word || '').toLowerCase();
+    }
+
+    function findRhymesForWord(word) {
+      const clean = (word || '').toLowerCase().trim();
+      const norm = normalizeText(clean);
+      if (norm.length < 2) return { direct: [], secondary: [] };
+
+      const directSet = new Set();
+      const secondarySet = new Set();
+
+      // 1. Grupos curados
+      for (const group of CURATED_RHYME_GROUPS) {
+        if (group.some(item => normalizeText(item) === norm)) {
+          group.forEach(item => {
+            if (normalizeText(item) !== norm) directSet.add(item);
+          });
+        }
+      }
+
+      // 2. Sufixos fonéticos no léxico
+      const suffix3 = norm.slice(-3);
+      const suffix2 = norm.slice(-2);
+      const vowelsOnly = norm.replace(/[^aeiou]/g, '').slice(-2);
+
+      for (const candidate of PORTUGUESE_LEXICON) {
+        const candNorm = normalizeText(candidate);
+        if (!candNorm || candNorm === norm) continue;
+
+        if (suffix3.length === 3 && candNorm.endsWith(suffix3)) {
+          directSet.add(candidate);
+        } else if (suffix2.length === 2 && candNorm.endsWith(suffix2)) {
+          if (directSet.size < 24) {
+            directSet.add(candidate);
+          } else {
+            secondarySet.add(candidate);
+          }
+        } else if (vowelsOnly.length === 2 && candNorm.replace(/[^aeiou]/g, '').endsWith(vowelsOnly)) {
+          if (secondarySet.size < 20) {
+            secondarySet.add(candidate);
+          }
+        }
+      }
+
+      // 3. Sinônimos poéticos
+      const syns = POETIC_SYNONYMS[clean] || POETIC_SYNONYMS[norm] || [];
+      syns.forEach(s => {
+        if (normalizeText(s) !== norm) secondarySet.add(s);
+      });
+
+      const cfg = getActivePlanConfig();
+      const direct = Array.from(directSet).slice(0, cfg.maxRhymes);
+      const secondary = Array.from(secondarySet)
+        .filter(item => !directSet.has(item))
+        .slice(0, Math.max(6, Math.floor(cfg.maxRhymes / 2)));
+
+      return { direct, secondary };
+    }
+
+    function updateEditorMetricsAndRhymes() {
+      const editor = document.getElementById('poem-editor');
+      if (!editor) return;
+
+      const text = editor.value || '';
+      const lines = text.split('\n');
+      const nonEmptyVerses = lines.filter(l => l.trim().length > 0).length;
+      const totalWords = countWords(text);
+
+      const verseCountEl = document.getElementById('verse-count');
+      const wordCountEl = document.getElementById('word-count');
+      if (verseCountEl) verseCountEl.textContent = `${nonEmptyVerses} ${nonEmptyVerses === 1 ? 'verso' : 'versos'}`;
+      if (wordCountEl) wordCountEl.textContent = `${totalWords} ${totalWords === 1 ? 'palavra' : 'palavras'}`;
+
+      // Régua discreta de sílabas poéticas
+      const gutterEl = document.getElementById('meter-gutter');
+      if (gutterEl) {
+        gutterEl.innerHTML = lines
+          .map(line => {
+            const syl = countVersePoeticSyllables(line);
+            return `<div class="h-[22px] leading-[22px]">${syl > 0 ? syl : ''}</div>`;
+          })
+          .join('');
+      }
+
+      const activeWord = getActiveWordAtCursor();
+      const activeWordDisplay = document.getElementById('active-word-display');
+      const activeWordSyl = document.getElementById('active-word-syllables');
+      const emptyState = document.getElementById('empty-rhymes-state');
+      const rhymesGrid = document.getElementById('rhymes-grid');
+      const secSection = document.getElementById('secondary-suggestions-section');
+      const secGrid = document.getElementById('secondary-suggestions-grid');
+      const freeBanner = document.getElementById('free-limit-banner');
+
+      if (!activeWord || activeWord.length < 2) {
+        if (activeWordDisplay) activeWordDisplay.textContent = 'aguardando palavra...';
+        if (activeWordSyl) activeWordSyl.classList.add('hidden');
+        if (emptyState) emptyState.classList.remove('hidden');
+        if (rhymesGrid) rhymesGrid.classList.add('hidden');
+        if (secSection) secSection.classList.add('hidden');
+        if (freeBanner) freeBanner.classList.add('hidden');
+        return;
+      }
+
+      const sylCount = countPoeticSyllables(activeWord);
+      if (activeWordDisplay) activeWordDisplay.textContent = activeWord;
+      if (activeWordSyl) {
+        activeWordSyl.textContent = `${sylCount} ${sylCount === 1 ? 'sílaba' : 'sílabas'}`;
+        activeWordSyl.classList.remove('hidden');
+      }
+
+      const { direct, secondary } = findRhymesForWord(activeWord);
+      if (emptyState) emptyState.classList.add('hidden');
+
+      if (rhymesGrid) {
+        rhymesGrid.classList.remove('hidden');
+        if (direct.length === 0) {
+          rhymesGrid.innerHTML = `
+            <div class="col-span-full text-xs text-ink-muted dark:text-ink-darkMuted py-2">
+              Nenhuma rima exata encontrada para "${escapeHtml(activeWord)}". Veja sugestões próximas abaixo ou experimente outra palavra.
+            </div>
+          `;
+        } else {
+          rhymesGrid.innerHTML = direct.map(word => renderRhymeCard(word)).join('');
+        }
+      }
+
+      if (secSection && secGrid) {
+        if (secondary.length > 0) {
+          secSection.classList.remove('hidden');
+          secGrid.innerHTML = secondary.map(word => renderRhymeCard(word, true)).join('');
+        } else {
+          secSection.classList.add('hidden');
+        }
+      }
+
+      if (freeBanner) {
+        freeBanner.classList.toggle('hidden', appState.plan !== 'free' || direct.length < 9);
+      }
+    }
+
+    function renderRhymeCard(word, isSecondary = false) {
+      const syl = countPoeticSyllables(word);
+      const safeWord = escapeHtml(word);
+      return `
+        <div class="animate-rhyme group flex items-center justify-between gap-1.5 px-3 py-2 rounded-xl bg-paper-light dark:bg-paper-dark border border-neutral-300/80 dark:border-zinc-800 hover:border-accent dark:hover:border-accent-light transition">
+          <button
+            type="button"
+            onclick="insertRhymeWord('${safeWord}')"
+            class="flex-1 text-left font-serif text-sm text-ink-light dark:text-ink-dark group-hover:text-accent dark:group-hover:text-accent-light truncate cursor-pointer"
+            title="Inserir '${safeWord}' no verso"
+          >
+            ${safeWord}
+          </button>
+          <button
+            type="button"
+            onclick="openWordDetailModal('${safeWord}')"
+            class="shrink-0 text-[10px] px-1.5 py-0.5 rounded-full bg-paper-subtle dark:bg-paper-darkSubtle text-ink-muted dark:text-ink-darkMuted hover:text-accent cursor-pointer"
+            title="Ver detalhes e sinônimos"
+          >
+            ${isSecondary ? '≈' : syl + 's'}
+          </button>
+        </div>
+      `;
+    }
+
+    function insertRhymeWord(word) {
+      const editor = document.getElementById('poem-editor');
+      if (!editor) return;
+
+      const start = editor.selectionStart || 0;
+      const end = editor.selectionEnd || 0;
+      const text = editor.value || '';
+      const before = text.slice(0, start);
+      const needsSpace = before.length > 0 && !/[\s\n]$/.test(before);
+      const insertion = (needsSpace ? ' ' : '') + word;
+
+      editor.value = before + insertion + text.slice(end);
+      const newCursor = before.length + insertion.length;
+      editor.focus();
+      editor.setSelectionRange(newCursor, newCursor);
+
+      const current = getCurrentPoem();
+      current.content = editor.value;
+      current.updatedAt = Date.now();
+      recordWrittenWordsUsage(editor.value);
+      saveState();
+      renderPoemsList();
+      updateEditorMetricsAndRhymes();
+    }
+
+    function tryStarterWord(word) {
+      const editor = document.getElementById('poem-editor');
+      if (!editor) return;
+      const prefix = editor.value.trim().length > 0 ? editor.value.trimEnd() + '\n' : '';
+      editor.value = prefix + word;
+      editor.focus();
+      editor.setSelectionRange(editor.value.length, editor.value.length);
+
+      const current = getCurrentPoem();
+      current.content = editor.value;
+      current.updatedAt = Date.now();
+      recordWrittenWordsUsage(editor.value);
+      saveState();
+      renderPoemsList();
+      updateEditorMetricsAndRhymes();
+    }
+
     function openWordDetailModal(word) {
       const modal = document.getElementById('word-detail-modal');
       const wordEl = document.getElementById('detail-word');
       const sylEl = document.getElementById('detail-syllables');
-      const synListEl = document.getElementById('detail-synonyms-list');
+      const listEl = document.getElementById('detail-synonyms-list');
       const insertBtn = document.getElementById('detail-insert-btn');
       if (!modal) return;
 
-      const sylCount = countPoeticSyllables(word);
-      const lower = (word || '').toLowerCase();
-      const synonyms = POETIC_SYNONYMS[lower] || findRhymesForWord(word).secondary.slice(0, 6);
-
+      const syl = countPoeticSyllables(word);
       if (wordEl) wordEl.textContent = word;
-      if (sylEl) sylEl.textContent = `${sylCount} ${sylCount === 1 ? 'sílaba poética' : 'sílabas poéticas'}`;
+      if (sylEl) sylEl.textContent = `${syl} ${syl === 1 ? 'sílaba poética' : 'sílabas poéticas'}`;
 
-      if (synListEl) {
-        synListEl.innerHTML = synonyms.length > 0
-          ? synonyms.map(syn => `
-              <button
-                type="button"
-                onclick="closeWordDetailModal(); insertWordIntoEditor('${syn.replace(/'/g, "\\'")}')"
-                class="px-3 py-1.5 rounded-full text-xs font-serif bg-paper-subtle dark:bg-paper-dark border border-gray-200 dark:border-zinc-800 hover:border-accent transition cursor-pointer"
-              >
-                ${syn}
-              </button>
-            `).join('')
-          : `<span class="text-xs text-ink-muted dark:text-ink-darkMuted">Sem sinônimos cadastrados para esta palavra.</span>`;
+      const syns = POETIC_SYNONYMS[word.toLowerCase()] || findRhymesForWord(word).secondary.slice(0, 8);
+      if (listEl) {
+        if (syns.length === 0) {
+          listEl.innerHTML = `<span class="text-xs text-ink-muted dark:text-ink-darkMuted">Sem sinônimos diretos cadastrados para esta palavra.</span>`;
+        } else {
+          listEl.innerHTML = syns
+            .map(s => `<button type="button" onclick="insertRhymeWord('${escapeHtml(s)}'); closeWordDetailModal();" class="px-3 py-1 rounded-full text-xs font-serif bg-paper-subtle dark:bg-paper-dark border border-gray-200 dark:border-zinc-800 hover:border-accent cursor-pointer">${escapeHtml(s)}</button>`)
+            .join('');
+        }
       }
 
       if (insertBtn) {
         insertBtn.onclick = () => {
+          insertRhymeWord(word);
           closeWordDetailModal();
-          insertWordIntoEditor(word);
         };
       }
 
@@ -2213,122 +1482,146 @@
       }
     }
 
-    function hasAcceptedTerms() {
-      try {
-        return localStorage.getItem(TERMS_ACCEPTED_KEY) === 'true';
-      } catch (_) {
-        return false;
+    // Caderno e Barra Lateral Esquerda
+    function toggleLeftSidebar() {
+      const sidebar = document.getElementById('left-sidebar');
+      if (!sidebar) return;
+      const isClosed = sidebar.classList.contains('hidden');
+      if (isClosed) {
+        sidebar.classList.remove('hidden', 'w-0', 'opacity-0');
+        sidebar.classList.add('flex', 'w-64', 'opacity-100');
+      } else {
+        sidebar.classList.add('hidden', 'w-0', 'opacity-0');
+        sidebar.classList.remove('flex', 'w-64', 'opacity-100');
+        closeWordLimitPopover();
       }
     }
 
-    function updateTermsSelectionUI() {
-      const indicator = document.getElementById('agree-terms-indicator');
-      const dot = document.getElementById('agree-terms-dot');
-      const circleBtn = document.getElementById('agree-terms-circle-btn');
-      const confirmBtn = document.getElementById('confirm-terms-btn');
+    function renderPoemsList() {
+      const listEl = document.getElementById('poems-list');
+      const badgeEl = document.getElementById('poem-count-badge');
+      const cfg = getActivePlanConfig();
 
-      if (circleBtn) {
-        circleBtn.setAttribute('aria-pressed', String(termsAgreedSelection));
+      if (badgeEl) {
+        badgeEl.textContent = appState.plan === 'free'
+          ? `${appState.poems.length}/${cfg.maxPoems}`
+          : `${appState.poems.length}`;
       }
-      if (indicator) {
-        if (termsAgreedSelection) {
-          indicator.classList.remove('bg-accent/15');
-          indicator.classList.add('bg-accent', 'shadow-sm');
-        } else {
-          indicator.classList.remove('bg-accent', 'shadow-sm');
-          indicator.classList.add('bg-accent/15');
+
+      if (!listEl) return;
+      listEl.innerHTML = appState.poems.map(poem => {
+        const isActive = poem.id === appState.currentPoemId;
+        const preview = (poem.content || '').trim().split('\n')[0] || 'Folha em branco';
+        const title = (poem.title || '').trim() || 'Sem título';
+        return `
+          <div class="group flex items-center justify-between gap-2 px-3 py-2 rounded-xl transition ${isActive ? 'bg-paper-light dark:bg-paper-dark border border-accent/40' : 'hover:bg-paper-light/60 dark:hover:bg-paper-dark/60'}">
+            <button type="button" onclick="selectPoem('${poem.id}')" class="flex-1 text-left min-w-0 cursor-pointer">
+              <div class="font-serif text-xs font-medium text-ink-light dark:text-ink-dark truncate">${escapeHtml(title)}</div>
+              <div class="text-[11px] text-ink-muted dark:text-ink-darkMuted truncate">${escapeHtml(preview)}</div>
+            </button>
+            ${appState.poems.length > 1 ? `
+              <button type="button" onclick="deletePoem('${poem.id}')" class="opacity-0 group-hover:opacity-100 p-1 text-ink-muted hover:text-red-500 transition cursor-pointer" title="Excluir folha">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function selectPoem(id) {
+      const target = appState.poems.find(p => p.id === id);
+      if (!target) return;
+      appState.currentPoemId = target.id;
+      appState.wordUsage.lastWordTotal = countWords(target.content || '');
+      saveState();
+
+      const titleInput = document.getElementById('poem-title-input');
+      const editor = document.getElementById('poem-editor');
+      if (titleInput) titleInput.value = target.title || '';
+      if (editor) editor.value = target.content || '';
+
+      renderPoemsList();
+      updateEditorMetricsAndRhymes();
+    }
+
+    function createNewPoem() {
+      const cfg = getActivePlanConfig();
+      if (appState.plan === 'free' && appState.poems.length >= cfg.maxPoems) {
+        const limitModal = document.getElementById('limit-modal');
+        if (limitModal) {
+          limitModal.classList.remove('hidden');
+          limitModal.classList.add('flex');
         }
-      }
-      if (dot) {
-        dot.classList.toggle('scale-100', termsAgreedSelection);
-        dot.classList.toggle('scale-0', !termsAgreedSelection);
-      }
-      if (confirmBtn) {
-        confirmBtn.disabled = !termsAgreedSelection;
-        if (termsAgreedSelection) {
-          confirmBtn.classList.remove('opacity-45', 'cursor-not-allowed');
-          confirmBtn.classList.add('hover:opacity-95', 'cursor-pointer');
-        } else {
-          confirmBtn.classList.add('opacity-45', 'cursor-not-allowed');
-          confirmBtn.classList.remove('hover:opacity-95', 'cursor-pointer');
-        }
-      }
-    }
-
-    function toggleAgreeTerms() {
-      termsAgreedSelection = !termsAgreedSelection;
-      updateTermsSelectionUI();
-    }
-
-    function openTermsModalIfFirstVisit() {
-      if (hasAcceptedTerms()) return;
-      const modal = document.getElementById('terms-modal');
-      if (!modal) return;
-      termsAgreedSelection = false;
-      updateTermsSelectionUI();
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    }
-
-    function confirmTermsAcceptance() {
-      if (!termsAgreedSelection) {
-        showToast('Selecione "Concordo com o Termo do Brecha" para continuar');
         return;
       }
-      try {
-        localStorage.setItem(TERMS_ACCEPTED_KEY, 'true');
-      } catch (err) {
-        console.error('Erro ao salvar aceite do termo:', err);
+
+      const newPoem = {
+        id: 'poem_' + Date.now(),
+        title: 'Sem título',
+        content: '',
+        updatedAt: Date.now()
+      };
+      appState.poems.unshift(newPoem);
+      selectPoem(newPoem.id);
+      showToast('Nova folha criada');
+    }
+
+    function deletePoem(id) {
+      if (appState.poems.length <= 1) return;
+      openConfirmModal('Excluir folha', 'Deseja apagar este poema do caderno?', () => {
+        appState.poems = appState.poems.filter(p => p.id !== id);
+        if (appState.currentPoemId === id) {
+          appState.currentPoemId = appState.poems[0].id;
+        }
+        selectPoem(appState.currentPoemId);
+        showToast('Folha excluída');
+      });
+    }
+
+    function closeLimitModal() {
+      const limitModal = document.getElementById('limit-modal');
+      if (limitModal) {
+        limitModal.classList.add('hidden');
+        limitModal.classList.remove('flex');
       }
-      const modal = document.getElementById('terms-modal');
-      if (modal) {
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
-      }
-      showToast('Bem-vindo ao Brecha');
     }
 
     function copyCurrentPoem() {
       const poem = getCurrentPoem();
-      const fullText = [poem.title, poem.content].filter(Boolean).join('\n\n').trim();
+      const fullText = `${poem.title ? poem.title + '\n\n' : ''}${poem.content || ''}`.trim();
       if (!fullText) {
-        showToast('A folha está vazia para copiar');
+        showToast('A folha está vazia');
         return;
       }
       const tempArea = document.createElement('textarea');
       tempArea.value = fullText;
-      tempArea.style.position = 'fixed';
-      tempArea.style.opacity = '0';
       document.body.appendChild(tempArea);
       tempArea.select();
       try {
         document.execCommand('copy');
-        showToast('Poema copiado para a área de transferência');
-      } catch (err) {
-        showToast('Não foi possível copiar o texto');
+        showToast('Poema copiado');
+      } catch (e) {
+        showToast('Não foi possível copiar');
       }
       document.body.removeChild(tempArea);
     }
 
     function downloadCurrentPoem() {
       const poem = getCurrentPoem();
-      const fullText = [poem.title, poem.content].filter(Boolean).join('\n\n').trim();
+      const fullText = `${poem.title ? poem.title + '\n\n' : ''}${poem.content || ''}`.trim();
       if (!fullText) {
         showToast('Escreva algo antes de baixar');
         return;
       }
-      const fileNameBase = (poem.title || 'poema-brecha')
-        .toLowerCase()
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/^-|-$/g, '') || 'poema-brecha';
-
       const blob = new Blob([fullText], { type: 'text/plain;charset=utf-8' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
+      const slug = (poem.title || 'poema-brecha').toLowerCase().replace(/[^a-z0-9]+/g, '-');
       a.href = url;
-      a.download = `${fileNameBase}.txt`;
+      a.download = `${slug || 'poema'}.txt`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -2337,8 +1630,255 @@
     }
 
     // =========================================================================
-    // 7. INICIALIZAÇÃO
+    // 6B. VIEW DE PLANOS E CHECKOUT MERCADO PAGO
     // =========================================================================
+    function openPlansView() {
+      const view = document.getElementById('plans-view');
+      if (view) {
+        view.classList.remove('hidden');
+        updatePlanUI();
+      }
+    }
+
+    function closePlansView() {
+      const view = document.getElementById('plans-view');
+      if (view) {
+        view.classList.add('hidden');
+      }
+    }
+
+    function setPlansBillingCycle(cycle) {
+      plansBillingCycle = cycle === 'yearly' ? 'yearly' : 'monthly';
+
+      const pill = document.getElementById('billing-toggle-pill');
+      const monthlyBtn = document.getElementById('billing-toggle-monthly');
+      const yearlyBtn = document.getElementById('billing-toggle-yearly');
+
+      const proPrice = document.getElementById('plan-pro-price');
+      const proPeriod = document.getElementById('plan-pro-period');
+      const proBadge = document.getElementById('plan-pro-badge');
+
+      const ultraPrice = document.getElementById('plan-sublime-price');
+      const ultraPeriod = document.getElementById('plan-sublime-period');
+      const ultraSavings = document.getElementById('plan-ultra-savings');
+
+      if (plansBillingCycle === 'yearly') {
+        if (pill) pill.style.transform = 'translateX(100%)';
+        if (monthlyBtn) {
+          monthlyBtn.setAttribute('aria-pressed', 'false');
+          monthlyBtn.className = 'relative z-10 px-5 py-1.5 rounded-full text-xs font-medium text-ink-muted dark:text-ink-darkMuted hover:text-ink-light dark:hover:text-ink-dark transition-colors duration-300 cursor-pointer';
+        }
+        if (yearlyBtn) {
+          yearlyBtn.setAttribute('aria-pressed', 'true');
+          yearlyBtn.className = 'relative z-10 px-5 py-1.5 rounded-full text-xs font-medium text-black transition-colors duration-300 cursor-pointer';
+        }
+
+        if (proPrice) proPrice.textContent = 'R$ 108,36';
+        if (proPeriod) proPeriod.textContent = '/ ano';
+        if (proBadge) proBadge.classList.remove('hidden');
+
+        if (ultraPrice) ultraPrice.textContent = 'R$ 504,00';
+        if (ultraPeriod) ultraPeriod.textContent = '/ ano';
+        if (ultraSavings) ultraSavings.classList.remove('hidden');
+      } else {
+        if (pill) pill.style.transform = 'translateX(0%)';
+        if (monthlyBtn) {
+          monthlyBtn.setAttribute('aria-pressed', 'true');
+          monthlyBtn.className = 'relative z-10 px-5 py-1.5 rounded-full text-xs font-medium text-black transition-colors duration-300 cursor-pointer';
+        }
+        if (yearlyBtn) {
+          yearlyBtn.setAttribute('aria-pressed', 'false');
+          yearlyBtn.className = 'relative z-10 px-5 py-1.5 rounded-full text-xs font-medium text-ink-muted dark:text-ink-darkMuted hover:text-ink-light dark:hover:text-ink-dark transition-colors duration-300 cursor-pointer';
+        }
+
+        if (proPrice) proPrice.textContent = 'R$ 12,90';
+        if (proPeriod) proPeriod.textContent = '/ mês';
+        if (proBadge) proBadge.classList.add('hidden');
+
+        if (ultraPrice) ultraPrice.textContent = 'R$ 60';
+        if (ultraPeriod) ultraPeriod.textContent = '/ mês';
+        if (ultraSavings) ultraSavings.classList.add('hidden');
+      }
+    }
+
+    function openPixCheckout(checkoutKey) {
+      const url = CHECKOUT_URLS[checkoutKey];
+      if (!url) return;
+
+      try {
+        localStorage.setItem(PENDING_CHECKOUT_KEY, JSON.stringify({
+          key: checkoutKey,
+          timestamp: Date.now()
+        }));
+      } catch (e) {}
+
+      window.open(url, '_blank', 'noopener,noreferrer');
+    }
+
+    function activatePlanFromCheckoutKey(checkoutKey) {
+      if (checkoutKey === 'sublime_monthly' || checkoutKey === 'sublime_yearly' || checkoutKey === 'ultra' || checkoutKey === 'ultra_anual') {
+        appState.plan = 'ultra';
+        appState.billingCycle = (checkoutKey.includes('yearly') || checkoutKey.includes('anual')) ? 'yearly' : 'monthly';
+      } else {
+        appState.plan = 'pro';
+        appState.billingCycle = (checkoutKey.includes('yearly') || checkoutKey.includes('anual')) ? 'yearly' : 'monthly';
+      }
+      appState.wordUsage.count = 0;
+      appState.wordUsage.windowStart = Date.now();
+      saveState();
+      updatePlanUI();
+      renderPoemsList();
+      updateEditorMetricsAndRhymes();
+      showToast(`${getActivePlanConfig().name} ativado com sucesso!`);
+    }
+
+    function selectPlan(planId) {
+      if (planId === 'free') {
+        appState.plan = 'free';
+        appState.wordUsage.count = 0;
+        appState.wordUsage.windowStart = Date.now();
+        saveState();
+        updatePlanUI();
+        renderPoemsList();
+        updateEditorMetricsAndRhymes();
+        showToast('Plano Gratuito selecionado');
+      }
+    }
+
+    function updatePlanUI() {
+      const cfg = getActivePlanConfig();
+      const sidebarPlanLabel = document.getElementById('sidebar-plan-label');
+      if (sidebarPlanLabel) sidebarPlanLabel.textContent = cfg.name;
+
+      const btnFree = document.getElementById('btn-plan-free');
+      const btnPro = document.getElementById('btn-plan-pro');
+      const btnUltra = document.getElementById('btn-plan-sublime');
+
+      if (btnFree) btnFree.textContent = appState.plan === 'free' ? 'Plano atual' : 'Voltar ao Gratuito';
+      if (btnPro) btnPro.textContent = appState.plan === 'pro' ? 'Plano atual' : 'Assinar Brecha Pro';
+      if (btnUltra) btnUltra.textContent = appState.plan === 'ultra' ? 'Plano atual' : 'Assinar Brecha Ultra';
+
+      updateHourglassPopoverUI();
+    }
+
+    function consumePlanActivationFromUrl() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const status = params.get('status') || params.get('collection_status');
+        const planoParam = (params.get('plano') || '').toLowerCase();
+
+        if (status === 'approved') {
+          let resolvedKey = 'monthly';
+          if (planoParam) {
+            resolvedKey = planoParam;
+          } else {
+            const pendingRaw = localStorage.getItem(PENDING_CHECKOUT_KEY);
+            if (pendingRaw) {
+              const pending = JSON.parse(pendingRaw);
+              if (pending && pending.key) resolvedKey = pending.key;
+            }
+          }
+          localStorage.removeItem(PENDING_CHECKOUT_KEY);
+          activatePlanFromCheckoutKey(resolvedKey);
+
+          const cleanUrl = window.location.origin + window.location.pathname;
+          window.history.replaceState({}, document.title, cleanUrl);
+        }
+      } catch (e) {
+        console.warn('Erro ao processar retorno de pagamento:', e);
+      }
+    }
+
+    function setupAutoPlanActivationListeners() {
+      window.addEventListener('focus', () => {
+        consumePlanActivationFromUrl();
+      });
+    }
+
+    let deferredBrechaPrompt = null;
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredBrechaPrompt = e;
+    });
+
+    function installBrechaApp() {
+      if (deferredBrechaPrompt) {
+        deferredBrechaPrompt.prompt();
+        deferredBrechaPrompt.userChoice.then(() => {
+          deferredBrechaPrompt = null;
+        });
+        return;
+      }
+      showToast('No navegador do celular, toque em Compartilhar ou no menu (⋮) e escolha "Adicionar à tela inicial".');
+    }
+
+    // Utilitários de UI (Toast, Modal de confirmação e Escape HTML)
+    function showToast(message) {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const toast = document.createElement('div');
+      toast.className = 'px-4 py-2 rounded-full text-xs font-medium bg-ink-light text-paper-light dark:bg-ink-dark dark:text-paper-dark shadow-lg animate-rhyme';
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => toast.remove(), 260);
+      }, 2400);
+    }
+
+    function openConfirmModal(title, body, onConfirm) {
+      const modal = document.getElementById('custom-modal');
+      const titleEl = document.getElementById('modal-title');
+      const bodyEl = document.getElementById('modal-body');
+      const cancelBtn = document.getElementById('modal-cancel');
+      const confirmBtn = document.getElementById('modal-confirm');
+      if (!modal) return;
+
+      if (titleEl) titleEl.textContent = title;
+      if (bodyEl) bodyEl.textContent = body;
+
+      const close = () => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      };
+
+      if (cancelBtn) cancelBtn.onclick = close;
+      if (confirmBtn) {
+        confirmBtn.onclick = () => {
+          close();
+          if (typeof onConfirm === 'function') onConfirm();
+        };
+      }
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // =========================================================================
+    // 7. INICIALIZAÇÃO E REGISTRO DO SERVICE WORKER (PWA / APK)
+    // =========================================================================
+    if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.protocol === 'http:')) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js', { scope: './' })
+          .then((registration) => {
+            registration.update();
+          })
+          .catch((err) => {
+            console.error('Erro ao registrar Service Worker:', err);
+          });
+      });
+    }
+
     window.addEventListener('DOMContentLoaded', () => {
       loadState();
       applyTheme();
