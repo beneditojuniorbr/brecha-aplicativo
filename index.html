@@ -1685,21 +1685,16 @@
         }));
       } catch (e) {}
 
-      const isStandalone =
-        window.matchMedia('(display-mode: standalone)').matches ||
-        window.navigator.standalone === true;
-
-      if (isStandalone) {
-        const popup = window.open(url, '_blank', 'noopener,noreferrer');
-        if (!popup || popup.closed || typeof popup.closed === 'undefined') {
+      // Em links curtos do Mercado Pago (especialmente mpago.la) ou em modo standalone (PWA/APK),
+      // dispara navegação direta imediata para evitar bloqueios de pop-up ou WebView.
+      try {
+        window.top.location.href = url;
+      } catch (e) {
+        try {
+          window.location.assign(url);
+        } catch (err) {
           window.location.href = url;
         }
-        return;
-      }
-
-      const popup = window.open(url, '_blank', 'noopener,noreferrer');
-      if (!popup || popup.closed || typeof popup.closed === 'undefined') {
-        window.location.href = url;
       }
     }
 
