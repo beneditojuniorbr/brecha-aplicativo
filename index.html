@@ -1673,36 +1673,10 @@
         }));
       } catch (e) {}
 
-      window.open(url, '_blank', 'noopener,noreferrer');
-    }
-
-    function activatePlanFromCheckoutKey(checkoutKey) {
-      if (checkoutKey === 'sublime_monthly' || checkoutKey === 'sublime_yearly' || checkoutKey === 'ultra' || checkoutKey === 'ultra_anual') {
-        appState.plan = 'ultra';
-        appState.billingCycle = (checkoutKey.includes('yearly') || checkoutKey.includes('anual')) ? 'yearly' : 'monthly';
-      } else {
-        appState.plan = 'pro';
-        appState.billingCycle = (checkoutKey.includes('yearly') || checkoutKey.includes('anual')) ? 'yearly' : 'monthly';
-      }
-      appState.wordUsage.count = 0;
-      appState.wordUsage.windowStart = Date.now();
-      saveState();
-      updatePlanUI();
-      renderPoemsList();
-      updateEditorMetricsAndRhymes();
-      showToast(`${getActivePlanConfig().name} ativado com sucesso!`);
-    }
-
-    function selectPlan(planId) {
-      if (planId === 'free') {
-        appState.plan = 'free';
-        appState.wordUsage.count = 0;
-        appState.wordUsage.windowStart = Date.now();
-        saveState();
-        updatePlanUI();
-        renderPoemsList();
-        updateEditorMetricsAndRhymes();
-        showToast('Plano Gratuito selecionado');
+      // Abre na mesma aba quando window.open for bloqueado ou restrito no navegador/webview
+      const popup = window.open(url, '_blank', 'noopener,noreferrer');
+      if (!popup || popup.closed || typeof popup.closed === 'undefined') {
+        window.location.assign(url);
       }
     }
 
