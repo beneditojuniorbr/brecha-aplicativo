@@ -118,6 +118,56 @@
     </div>
   </div>
 
+  <!-- MODAL DE TERMO DE USO (PRIMEIRA ENTRADA) -->
+  <div id="terms-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/55 backdrop-blur-sm p-4">
+    <div class="bg-paper-light dark:bg-paper-darkSubtle border border-gray-200 dark:border-zinc-800 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+      <div class="space-y-1">
+        <span class="text-[11px] font-medium text-accent dark:text-accent-light">Termo de Uso do Brecha</span>
+        <h2 class="font-serif text-xl font-medium text-ink-light dark:text-ink-dark">Antes de abrir sua folha</h2>
+      </div>
+
+      <div class="text-xs sm:text-sm text-ink-muted dark:text-ink-darkMuted leading-relaxed space-y-2.5 max-h-60 overflow-y-auto pr-1">
+        <p>
+          O <strong class="text-ink-light dark:text-ink-dark">Brecha</strong> nasce da originalidade, da autenticidade e da verdade de quem escreve: um espaço sincero para a poesia, sem artificiais atalhos vazios.
+        </p>
+        <p>
+          Por enquanto, seu acesso e suas folhas ficam salvos <strong class="text-ink-light dark:text-ink-dark">apenas no dispositivo que você usar</strong>, e não em outros aparelhos, pois ainda estamos aprendendo a configurar o backend de aplicativos.
+        </p>
+        <p>
+          A arrecadação com os planos é necessária para manter o projeto vivo e evoluindo, e tudo isso ainda é novo para <strong class="text-ink-light dark:text-ink-dark">Benedito Junior</strong>, autor do Brecha.
+        </p>
+      </div>
+
+      <div class="pt-2 flex flex-col items-center gap-3 border-t border-gray-200 dark:border-zinc-800">
+        <button
+          id="agree-terms-circle-btn"
+          type="button"
+          onclick="toggleAgreeTerms()"
+          aria-pressed="false"
+          class="flex items-center gap-2.5 px-4 py-2 rounded-full text-xs font-medium text-ink-light dark:text-ink-dark hover:bg-paper-subtle dark:hover:bg-paper-dark transition cursor-pointer"
+        >
+          <span
+            id="agree-terms-indicator"
+            class="w-6 h-6 rounded-full bg-accent/15 border-2 border-accent flex items-center justify-center transition-all duration-200"
+          >
+            <span id="agree-terms-dot" class="w-2.5 h-2.5 rounded-full bg-white scale-0 transition-transform duration-200"></span>
+          </span>
+          <span>Concordo com o Termo do Brecha</span>
+        </button>
+
+        <button
+          id="confirm-terms-btn"
+          type="button"
+          onclick="confirmTermsAcceptance()"
+          disabled
+          class="w-full py-2.5 px-5 rounded-full text-xs font-medium bg-accent text-white opacity-45 cursor-not-allowed transition"
+        >
+          Confirmar
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL DE NOTIFICAÇÃO / CONFIRMAÇÃO -->
   <div id="toast-container" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col items-center gap-2"></div>
 
@@ -857,6 +907,7 @@
     // 2. ESTADO GLOBAL DA APLICAÇÃO
     // =========================================================================
     const STORAGE_KEY = 'brecha_poetic_state_v1';
+    const TERMS_ACCEPTED_KEY = 'brecha_terms_accepted_v1';
     const PENDING_CHECKOUT_KEY = 'brecha_pending_checkout_v1';
     const ACTIVATION_CHANNEL_NAME = 'brecha_plan_activation_channel';
     const MAX_FREE_POEMS = 6;
@@ -913,6 +964,7 @@
     }
 
     let plansBillingCycle = 'monthly';
+    let termsAgreedSelection = false;
     let appState = {
       plan: 'free',
       theme: 'dark',
@@ -1973,6 +2025,81 @@
       }
     }
 
+    function hasAcceptedTerms() {
+      try {
+        return localStorage.getItem(TERMS_ACCEPTED_KEY) === 'true';
+      } catch (_) {
+        return false;
+      }
+    }
+
+    function updateTermsSelectionUI() {
+      const indicator = document.getElementById('agree-terms-indicator');
+      const dot = document.getElementById('agree-terms-dot');
+      const circleBtn = document.getElementById('agree-terms-circle-btn');
+      const confirmBtn = document.getElementById('confirm-terms-btn');
+
+      if (circleBtn) {
+        circleBtn.setAttribute('aria-pressed', String(termsAgreedSelection));
+      }
+      if (indicator) {
+        if (termsAgreedSelection) {
+          indicator.classList.remove('bg-accent/15');
+          indicator.classList.add('bg-accent', 'shadow-sm');
+        } else {
+          indicator.classList.remove('bg-accent', 'shadow-sm');
+          indicator.classList.add('bg-accent/15');
+        }
+      }
+      if (dot) {
+        dot.classList.toggle('scale-100', termsAgreedSelection);
+        dot.classList.toggle('scale-0', !termsAgreedSelection);
+      }
+      if (confirmBtn) {
+        confirmBtn.disabled = !termsAgreedSelection;
+        if (termsAgreedSelection) {
+          confirmBtn.classList.remove('opacity-45', 'cursor-not-allowed');
+          confirmBtn.classList.add('hover:opacity-95', 'cursor-pointer');
+        } else {
+          confirmBtn.classList.add('opacity-45', 'cursor-not-allowed');
+          confirmBtn.classList.remove('hover:opacity-95', 'cursor-pointer');
+        }
+      }
+    }
+
+    function toggleAgreeTerms() {
+      termsAgreedSelection = !termsAgreedSelection;
+      updateTermsSelectionUI();
+    }
+
+    function openTermsModalIfFirstVisit() {
+      if (hasAcceptedTerms()) return;
+      const modal = document.getElementById('terms-modal');
+      if (!modal) return;
+      termsAgreedSelection = false;
+      updateTermsSelectionUI();
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function confirmTermsAcceptance() {
+      if (!termsAgreedSelection) {
+        showToast('Selecione "Concordo com o Termo do Brecha" para continuar');
+        return;
+      }
+      try {
+        localStorage.setItem(TERMS_ACCEPTED_KEY, 'true');
+      } catch (err) {
+        console.error('Erro ao salvar aceite do termo:', err);
+      }
+      const modal = document.getElementById('terms-modal');
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+      showToast('Bem-vindo ao Brecha');
+    }
+
     function copyCurrentPoem() {
       const poem = getCurrentPoem();
       const fullText = [poem.title, poem.content].filter(Boolean).join('\n\n').trim();
@@ -2072,8 +2199,13 @@
       if (splash) {
         setTimeout(() => {
           splash.classList.add('splash-exit');
-          setTimeout(() => splash.remove(), 650);
+          setTimeout(() => {
+            splash.remove();
+            openTermsModalIfFirstVisit();
+          }, 650);
         }, 700);
+      } else {
+        openTermsModalIfFirstVisit();
       }
     });
   </script>
