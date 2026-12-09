@@ -9,8 +9,8 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Brecha" />
   <link rel="manifest" href="manifest.json" />
-  <link rel="icon" type="image/png" href="icon-512.png" />
-  <link rel="apple-touch-icon" href="icon-512.png" />
+  <link rel="icon" type="image/png" href="icon.png" />
+  <link rel="apple-touch-icon" href="icon.png" />
   <title>Brecha — Oficina Poética em Tempo Real</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -1514,7 +1514,7 @@
         const preview = (poem.content || '').trim().split('\n')[0] || 'Folha em branco';
         const title = (poem.title || '').trim() || 'Sem título';
         return `
-          <div class="group flex items-center justify-between gap-2 px-3 py-2 rounded-xl transition ${isActive ? 'bg-paper-light dark:bg-paper-dark border border-accent/40' : 'hover:bg-paper-light/60 dark:hover:bg-paper-dark/60'}">
+          <div class="group flex items-center justify-between gap-2 px-4 py-2 rounded-full transition ${isActive ? 'bg-neutral-300/90 dark:bg-zinc-900' : 'hover:bg-neutral-200/70 dark:hover:bg-paper-dark/60'}">
             <button type="button" onclick="selectPoem('${poem.id}')" class="flex-1 text-left min-w-0 cursor-pointer">
               <div class="font-serif text-xs font-medium text-ink-light dark:text-ink-dark truncate">${escapeHtml(title)}</div>
               <div class="text-[11px] text-ink-muted dark:text-ink-darkMuted truncate">${escapeHtml(preview)}</div>
