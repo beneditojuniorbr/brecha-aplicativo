@@ -237,6 +237,59 @@
     </div>
   </div>
 
+  <!-- MODAL DE ANÚNCIO INTERNO DE 9 SEGUNDOS (LIBERAR MAIS PALAVRAS) -->
+  <div id="brecha-ad-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+    <div class="bg-paper-light dark:bg-paper-darkSubtle border border-gray-200 dark:border-zinc-800 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-5 relative overflow-hidden">
+      <div class="flex items-center justify-between gap-2">
+        <span id="ad-card-tag" class="px-2.5 py-1 rounded-full text-[10px] font-medium bg-accent-soft text-accent dark:text-accent-light">
+          Anúncio • Brecha Pro
+        </span>
+        <span id="ad-countdown-badge" class="px-3 py-1 rounded-full text-xs font-semibold bg-paper-subtle dark:bg-paper-dark border border-gray-200 dark:border-zinc-800 text-ink-light dark:text-ink-dark tabular-nums">
+          9s
+        </span>
+      </div>
+
+      <!-- BARRA DE CARREGAMENTO DE 9 SEGUNDOS -->
+      <div class="w-full h-1.5 rounded-full bg-gray-200 dark:bg-zinc-800 overflow-hidden">
+        <div id="ad-progress-bar" class="h-full rounded-full bg-accent dark:bg-accent-light transition-all duration-1000 ease-linear" style="width: 0%;"></div>
+      </div>
+
+      <!-- CONTEÚDO DO CARD DO ANÚNCIO (1 POR VEZ: BRECHA PRO OU BRECHA ULTRA) -->
+      <div id="ad-card-content" class="space-y-3 pt-1">
+        <h3 id="ad-card-title" class="font-serif text-2xl font-medium text-ink-light dark:text-ink-dark">
+          Brecha Pro
+        </h3>
+        <p id="ad-card-subtitle" class="text-xs sm:text-sm text-ink-muted dark:text-ink-darkMuted leading-relaxed">
+          1200 palavras (refresca a cada 60 minutos), mais rimas sugeridas e exportação completa do caderno.
+        </p>
+        <div class="pt-1 flex items-baseline gap-1.5">
+          <span id="ad-card-price" class="font-serif text-2xl font-medium text-ink-light dark:text-ink-dark">R$ 12,90</span>
+          <span id="ad-card-period" class="text-xs text-ink-muted dark:text-ink-darkMuted">/ mês</span>
+        </div>
+      </div>
+
+      <div class="pt-2 flex flex-col sm:flex-row items-center justify-between gap-2 border-t border-gray-200 dark:border-zinc-800">
+        <button
+          type="button"
+          onclick="goToPlansFromAd()"
+          class="w-full sm:w-auto px-4 py-2 rounded-full text-xs font-medium border border-accent/40 text-accent dark:text-accent-light hover:bg-accent-soft transition cursor-pointer"
+        >
+          Conhecer plano
+        </button>
+
+        <button
+          id="ad-claim-btn"
+          type="button"
+          onclick="claimMoreWordsAfterAd()"
+          disabled
+          class="w-full sm:w-auto px-5 py-2.5 rounded-full text-xs font-medium bg-accent text-white opacity-45 cursor-not-allowed transition"
+        >
+          Aguarde 9s...
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- LAYOUT PRINCIPAL -->
   <div class="flex-1 flex h-full w-full overflow-hidden relative">
 
@@ -311,6 +364,14 @@
           <p id="word-limit-refresh-info" class="text-[11px] text-ink-muted dark:text-ink-darkMuted leading-snug">
             Quando atingir 120 palavras, refresca em 15 minutos.
           </p>
+          <button
+            id="unlock-more-words-btn"
+            type="button"
+            onclick="openBrechaAdModal()"
+            class="hidden w-full py-2 px-4 rounded-full text-xs font-medium bg-accent text-white hover:opacity-95 transition cursor-pointer"
+          >
+            Liberar mais.
+          </button>
         </div>
 
         <div id="poems-list" class="mt-4 flex-1 overflow-y-auto space-y-1.5 pr-1"></div>
@@ -1191,6 +1252,7 @@
       const progressBar = document.getElementById('word-limit-progress-bar');
       const progressTrack = document.getElementById('word-limit-progress-track');
       const refreshInfo = document.getElementById('word-limit-refresh-info');
+      const unlockMoreBtn = document.getElementById('unlock-more-words-btn');
       if (!btn || !icon) return;
 
       checkAndRefreshHourlyLimit();
@@ -1198,7 +1260,7 @@
       const limit = getCurrentWordUsageLimit();
       const used = Math.min(limit, Number(appState.wordUsageCount || 0));
       const pct = Math.min(100, Math.round((used / limit) * 100));
-      const limitReached = used >= limit;
+      const limitReached = used >= limit || pct >= 100;
       const minsLeft = getRemainingRefreshMinutes();
       const refreshRuleText = getCurrentRefreshRuleText();
 
@@ -1208,6 +1270,9 @@
       if (progressTrack) {
         progressTrack.setAttribute('aria-valuemax', String(limit));
         progressTrack.setAttribute('aria-valuenow', String(used));
+      }
+      if (unlockMoreBtn) {
+        unlockMoreBtn.classList.toggle('hidden', !limitReached);
       }
 
       if (limitReached) {
@@ -1240,6 +1305,129 @@
     function closeWordLimitPopover() {
       const popover = document.getElementById('word-limit-popover');
       if (popover) popover.classList.add('hidden');
+    }
+
+    let adCountdownTimer = null;
+    let adCardAlternateIndex = 0;
+
+    const BRECHA_AD_CARDS = [
+      {
+        tag: 'Anúncio • Brecha Pro',
+        title: 'Brecha Pro',
+        subtitle: '1200 palavras (refresca a cada 60 minutos), limite maior de rimas sugeridas e exportação completa do caderno.',
+        price: 'R$ 12,90',
+        period: '/ mês'
+      },
+      {
+        tag: 'Anúncio • Brecha Ultra',
+        title: 'Brecha Ultra',
+        subtitle: '120.000 palavras (refresca a cada 24h), vocabulário raro, expansão prioritária do Caderno e acesso antecipado.',
+        price: 'R$ 60',
+        period: '/ mês'
+      }
+    ];
+
+    function openBrechaAdModal() {
+      const modal = document.getElementById('brecha-ad-modal');
+      const tagEl = document.getElementById('ad-card-tag');
+      const titleEl = document.getElementById('ad-card-title');
+      const subtitleEl = document.getElementById('ad-card-subtitle');
+      const priceEl = document.getElementById('ad-card-price');
+      const periodEl = document.getElementById('ad-card-period');
+      const badgeEl = document.getElementById('ad-countdown-badge');
+      const progressEl = document.getElementById('ad-progress-bar');
+      const claimBtn = document.getElementById('ad-claim-btn');
+      if (!modal) return;
+
+      closeWordLimitPopover();
+
+      const card = BRECHA_AD_CARDS[adCardAlternateIndex % BRECHA_AD_CARDS.length];
+      adCardAlternateIndex += 1;
+
+      if (tagEl) tagEl.textContent = card.tag;
+      if (titleEl) titleEl.textContent = card.title;
+      if (subtitleEl) subtitleEl.textContent = card.subtitle;
+      if (priceEl) priceEl.textContent = card.price;
+      if (periodEl) periodEl.textContent = card.period;
+
+      if (adCountdownTimer) {
+        clearInterval(adCountdownTimer);
+        adCountdownTimer = null;
+      }
+
+      let remaining = 9;
+      if (badgeEl) badgeEl.textContent = `${remaining}s`;
+      if (progressEl) {
+        progressEl.style.transition = 'none';
+        progressEl.style.width = '0%';
+        void progressEl.offsetWidth;
+        progressEl.style.transition = 'width 1s linear';
+      }
+
+      if (claimBtn) {
+        claimBtn.disabled = true;
+        claimBtn.textContent = `Assistindo anúncio (${remaining}s)...`;
+        claimBtn.classList.add('opacity-45', 'cursor-not-allowed');
+        claimBtn.classList.remove('hover:opacity-95', 'cursor-pointer');
+      }
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      requestAnimationFrame(() => {
+        if (progressEl) progressEl.style.width = `${Math.round((1 / 9) * 100)}%`;
+      });
+
+      adCountdownTimer = setInterval(() => {
+        remaining -= 1;
+        const elapsed = 9 - remaining;
+        if (progressEl) {
+          progressEl.style.width = `${Math.min(100, Math.round((elapsed / 9) * 100))}%`;
+        }
+
+        if (remaining > 0) {
+          if (badgeEl) badgeEl.textContent = `${remaining}s`;
+          if (claimBtn) claimBtn.textContent = `Assistindo anúncio (${remaining}s)...`;
+        } else {
+          clearInterval(adCountdownTimer);
+          adCountdownTimer = null;
+          if (badgeEl) badgeEl.textContent = 'Concluído';
+          if (claimBtn) {
+            claimBtn.disabled = false;
+            claimBtn.textContent = 'Liberar mais palavras';
+            claimBtn.classList.remove('opacity-45', 'cursor-not-allowed');
+            claimBtn.classList.add('hover:opacity-95', 'cursor-pointer');
+          }
+        }
+      }, 1000);
+    }
+
+    function closeBrechaAdModal() {
+      if (adCountdownTimer) {
+        clearInterval(adCountdownTimer);
+        adCountdownTimer = null;
+      }
+      const modal = document.getElementById('brecha-ad-modal');
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+    }
+
+    function goToPlansFromAd() {
+      closeBrechaAdModal();
+      openPlansView();
+    }
+
+    function claimMoreWordsAfterAd() {
+      appState.wordUsageCount = 0;
+      appState.lastUsageWindowStart = Date.now();
+      appState.lastMilestoneShown = 0;
+      saveState();
+      updateHourglassUI();
+      updateEditorMetricsAndRhymes();
+      closeBrechaAdModal();
+      showToast('Mais palavras liberadas! Bom fluxo de escrita.');
     }
 
     function updatePlanUI() {
