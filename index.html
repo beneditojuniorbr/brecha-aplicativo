@@ -706,7 +706,7 @@
       currentPoemId: null,
       wordUsage: {
         count: 0,
-        windowStart: Date.now(),
+        windowStart: null,
         lastWordTotal: 0
       }
     };
@@ -964,27 +964,46 @@
       const cfg = getActivePlanConfig();
       const windowMs = cfg.refreshMinutes * 60 * 1000;
       const now = Date.now();
-      if (!appState.wordUsage.windowStart || (now - appState.wordUsage.windowStart) >= windowMs) {
+
+      // A contagem de refrescamento só existe após atingir o limite de palavras
+      if (!appState.wordUsage.windowStart) {
+        if ((appState.wordUsage.count || 0) >= cfg.wordLimit) {
+          appState.wordUsage.windowStart = now;
+        }
+        return;
+      }
+
+      if ((now - appState.wordUsage.windowStart) >= windowMs) {
         appState.wordUsage.count = 0;
-        appState.wordUsage.windowStart = now;
+        appState.wordUsage.windowStart = null;
       }
     }
 
     function recordWrittenWordsUsage(newText) {
       refreshWordWindowIfExpired();
+      const cfg = getActivePlanConfig();
       const currentTotal = countWords(newText);
       const prevTotal = appState.wordUsage.lastWordTotal || 0;
       if (currentTotal > prevTotal) {
         appState.wordUsage.count += (currentTotal - prevTotal);
       }
       appState.wordUsage.lastWordTotal = currentTotal;
+
+      // Inicia a janela de refrescamento somente no momento em que atinge o limite
+      if ((appState.wordUsage.count || 0) >= cfg.wordLimit && !appState.wordUsage.windowStart) {
+        appState.wordUsage.windowStart = Date.now();
+      }
+
       updateHourglassPopoverUI();
     }
 
     function getRemainingRefreshMinutes() {
       const cfg = getActivePlanConfig();
+      if (!appState.wordUsage.windowStart || (appState.wordUsage.count || 0) < cfg.wordLimit) {
+        return `${cfg.refreshMinutes} minuto${cfg.refreshMinutes === 1 ? '' : 's'}`;
+      }
       const windowMs = cfg.refreshMinutes * 60 * 1000;
-      const elapsed = Date.now() - (appState.wordUsage.windowStart || Date.now());
+      const elapsed = Date.now() - appState.wordUsage.windowStart;
       const remainingMs = Math.max(0, windowMs - elapsed);
       const mins = Math.ceil(remainingMs / 60000);
       if (mins >= 60) {
@@ -1000,6 +1019,7 @@
       const used = Math.min(appState.wordUsage.count || 0, cfg.wordLimit);
       const limit = cfg.wordLimit;
       const percent = Math.min(100, Math.round((used / limit) * 100));
+      const reachedLimit = (appState.wordUsage.count || 0) >= limit || percent >= 100;
 
       const usedLabel = document.getElementById('word-limit-used-label');
       const percentLabel = document.getElementById('word-limit-percent-label');
@@ -1017,13 +1037,16 @@
       }
       if (progressBar) progressBar.style.width = `${percent}%`;
       if (refreshInfo) {
-        refreshInfo.textContent = `Quando atingir ${limit.toLocaleString('pt-BR')} palavras, refresca em ${getRemainingRefreshMinutes()}.`;
+        if (reachedLimit) {
+          refreshInfo.textContent = `Limite atingido. Refresca em ${getRemainingRefreshMinutes()}.`;
+        } else {
+          refreshInfo.textContent = `A contagem de refrescamento começa ao atingir ${limit.toLocaleString('pt-BR')} palavras (${cfg.refreshMinutes} min).`;
+        }
       }
       if (hourglassBtn) {
         hourglassBtn.title = `Limite de uso: ${used}/${limit} palavras (${percent}%)`;
       }
 
-      const reachedLimit = (appState.wordUsage.count || 0) >= limit || percent >= 100;
       if (unlockBtn) {
         unlockBtn.classList.toggle('hidden', !reachedLimit);
       }
@@ -1140,7 +1163,7 @@
     function claimMoreWordsAfterAd() {
       const cfg = getActivePlanConfig();
       appState.wordUsage.count = 0;
-      appState.wordUsage.windowStart = Date.now();
+      appState.wordUsage.windowStart = null;
       saveState();
       updateHourglassPopoverUI();
       closeBrechaAdModal();
