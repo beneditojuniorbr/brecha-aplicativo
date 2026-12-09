@@ -479,8 +479,7 @@
                 </div>
               </div>
               <ul class="space-y-2.5 text-xs text-ink-muted dark:text-ink-darkMuted pt-3 border-t border-gray-200 dark:border-zinc-800">
-                <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> Rimas em tempo real (até 9)</li>
-                <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> Contagem silenciosa de sílabas</li>
+                <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> Rimas em tempo real</li>
                 <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> Até 6 poemas no Caderno</li>
                 <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> Exportação em texto (.txt)</li>
               </ul>
@@ -505,10 +504,10 @@
                 </div>
               </div>
               <ul class="space-y-2.5 text-xs text-ink-muted dark:text-ink-darkMuted pt-3 border-t border-gray-200 dark:border-zinc-800">
-                <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> <strong>Rimas ilimitadas</strong> (consoantes e toantes)</li>
-                <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> <strong>Limite maior de uso</strong> para assinantes</li>
-                <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> <strong>Sinônimos poéticos</strong> ao tocar na rima</li>
-                <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> <strong>Caderno ilimitado</strong> de poemas</li>
+                <li class="text-[11px] font-semibold tracking-wide text-accent dark:text-accent-light">+ Produtividade</li>
+                <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> Limite maior de rimas sugeridas,</li>
+                <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> Limite maior de uso,</li>
+                <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> Limite maior do Caderno de poemas</li>
                 <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> Exportação completa do caderno</li>
               </ul>
               <button id="btn-plan-pro" onclick="openPixCheckout(plansBillingCycle === 'yearly' ? 'yearly' : 'monthly')" class="mt-2 w-full py-2.5 px-5 rounded-full text-xs font-medium bg-accent text-white hover:opacity-95 transition cursor-pointer">
@@ -532,11 +531,12 @@
                 </p>
               </div>
               <ul class="space-y-2.5 text-xs text-ink-muted dark:text-ink-darkMuted pt-3 border-t border-gray-200 dark:border-zinc-800">
-                <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> Tudo do <strong>Brecha Pro</strong> incluído</li>
-                <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> <strong>Uso ilimitado</strong> sem restrições de palavras</li>
-                <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> Léxico raro e sinônimos avançados</li>
-                <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> Cadernos ilimitados com prioridade</li>
-                <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> Acesso antecipado a novos recursos</li>
+                <li class="text-[11px] font-semibold tracking-wide text-accent dark:text-accent-light">+ Produtividade</li>
+                <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> Tudo do Brecha Pro incluído</li>
+                <li class="text-[11px] font-semibold tracking-wide text-accent dark:text-accent-light pt-1">+ Criatividade</li>
+                <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> Expanda o limite do Caderno com prioridade,</li>
+                <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> Vocabulário raro,</li>
+                <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> Acesso antecipado a novos recursos.</li>
               </ul>
               <button id="btn-plan-sublime" onclick="openPixCheckout(plansBillingCycle === 'yearly' ? 'sublime_yearly' : 'sublime_monthly')" class="mt-2 w-full py-2.5 px-5 rounded-full text-xs font-medium bg-accent text-white hover:opacity-95 transition cursor-pointer">
                 Assinar Brecha Ultra
@@ -765,14 +765,56 @@
     const ACTIVATION_CHANNEL_NAME = 'brecha_plan_activation_channel';
     const MAX_FREE_POEMS = 6;
     const MAX_FREE_RHYMES = 9;
-    const DAILY_WORD_USAGE_LIMIT = 120;
+    const FREE_WORD_USAGE_LIMIT = 120;
+    const PRO_WORD_USAGE_LIMIT = 600;
     const HOUR_REFRESH_MS = 15 * 60 * 1000;
+    const VALID_PLANS = ['free', 'pro_monthly', 'pro_yearly', 'ultra_monthly', 'ultra_yearly', 'monthly', 'yearly'];
     const MERCADO_PAGO_CHECKOUT_URLS = {
-      monthly: 'https://mpago.la/1ZFZe44',
-      yearly: 'https://mpago.li/2qXvB4z',
-      sublime_monthly: 'https://mpago.li/1QDwLUu',
-      sublime_yearly: 'https://mpago.li/1KxyB4a'
+      pro_monthly: 'https://mpago.la/1ZFZe44',
+      pro_yearly: 'https://mpago.li/2qXvB4z',
+      ultra_monthly: 'https://mpago.li/1QDwLUu',
+      ultra_yearly: 'https://mpago.li/1KxyB4a'
     };
+
+    function normalizePlanCode(plan) {
+      if (plan === 'monthly') return 'pro_monthly';
+      if (plan === 'yearly') return 'pro_yearly';
+      if (plan === 'sublime_monthly') return 'ultra_monthly';
+      if (plan === 'sublime_yearly') return 'ultra_yearly';
+      if (['free', 'pro_monthly', 'pro_yearly', 'ultra_monthly', 'ultra_yearly'].includes(plan)) {
+        return plan;
+      }
+      return 'free';
+    }
+
+    function isUltraPlan(plan = appState.plan) {
+      const p = normalizePlanCode(plan);
+      return p === 'ultra_monthly' || p === 'ultra_yearly';
+    }
+
+    function isProTierPlan(plan = appState.plan) {
+      const p = normalizePlanCode(plan);
+      return p === 'pro_monthly' || p === 'pro_yearly';
+    }
+
+    function isPaidPlan(plan = appState.plan) {
+      return normalizePlanCode(plan) !== 'free';
+    }
+
+    function getCurrentWordUsageLimit() {
+      if (isUltraPlan()) return Infinity;
+      if (isProTierPlan()) return PRO_WORD_USAGE_LIMIT;
+      return FREE_WORD_USAGE_LIMIT;
+    }
+
+    function getPlanDisplayName(plan = appState.plan) {
+      const p = normalizePlanCode(plan);
+      if (p === 'ultra_yearly') return 'Brecha Ultra Anual';
+      if (p === 'ultra_monthly') return 'Brecha Ultra Mensal';
+      if (p === 'pro_yearly') return 'Brecha Pro Anual';
+      if (p === 'pro_monthly') return 'Brecha Pro Mensal';
+      return 'Plano Gratuito';
+    }
 
     let plansBillingCycle = 'monthly';
     let appState = {
@@ -791,7 +833,6 @@
         id: 'poem_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
         title: '',
         content: '',
-        favorite: false,
         updatedAt: Date.now()
       };
     }
@@ -808,15 +849,38 @@
       }
     }
 
+    function checkAndRefreshHourlyLimit() {
+      const now = Date.now();
+      if (!appState.lastUsageWindowStart) {
+        appState.lastUsageWindowStart = now;
+        return;
+      }
+      if (now - Number(appState.lastUsageWindowStart) >= HOUR_REFRESH_MS) {
+        appState.wordUsageCount = 0;
+        appState.lastUsageWindowStart = now;
+        appState.lastMilestoneShown = 0;
+        saveState();
+      }
+    }
+
+    function getRemainingRefreshMinutes() {
+      const elapsed = Date.now() - Number(appState.lastUsageWindowStart || Date.now());
+      const remainingMs = Math.max(0, HOUR_REFRESH_MS - elapsed);
+      return Math.max(1, Math.ceil(remainingMs / 60000));
+    }
+
     function hasValidPaymentConfirmation(planType, token = '') {
-      const normalizedPlan = planType === 'yearly' ? 'yearly' : 'monthly';
+      const normalizedPlan = normalizePlanCode(planType);
+      if (normalizedPlan === 'free') return false;
       try {
         const raw = localStorage.getItem(PENDING_CHECKOUT_KEY);
         if (!raw) return false;
         const pending = JSON.parse(raw);
-        if (!pending || pending.plan !== normalizedPlan || !pending.startedAt) return false;
+        if (!pending || !pending.plan || !pending.startedAt) return false;
 
-        // Exige que o checkout tenha sido iniciado e não esteja expirado (máx. 24h)
+        const pendingNormalized = normalizePlanCode(pending.plan);
+        if (pendingNormalized !== normalizedPlan) return false;
+
         const elapsedMs = Date.now() - Number(pending.startedAt);
         if (elapsedMs < 0 || elapsedMs > 24 * 60 * 60 * 1000) return false;
 
@@ -831,7 +895,7 @@
     }
 
     function activatePlanAutomatically(planType, notify = true, token = '') {
-      const normalizedPlan = planType === 'yearly' ? 'yearly' : 'monthly';
+      const normalizedPlan = normalizePlanCode(planType);
       if (!hasValidPaymentConfirmation(normalizedPlan, token)) {
         if (notify) {
           showToast('Aguardando confirmação de pagamento do Mercado Pago para atualizar o plano.');
@@ -839,7 +903,7 @@
         return false;
       }
 
-      const alreadyActiveSamePlan = appState.plan === normalizedPlan;
+      const alreadyActiveSamePlan = normalizePlanCode(appState.plan) === normalizedPlan;
 
       appState.plan = normalizedPlan;
       try {
@@ -855,17 +919,14 @@
       closePlansView();
 
       if (notify && !alreadyActiveSamePlan) {
-        showToast(
-          normalizedPlan === 'yearly'
-            ? 'Pagamento confirmado! Brecha Pro Anual ativado.'
-            : 'Pagamento confirmado! Brecha Pro Mensal ativado.'
-        );
+        showToast(`Pagamento confirmado! ${getPlanDisplayName(normalizedPlan)} ativado.`);
       }
       return true;
     }
 
     function recordPendingCheckout(planType) {
-      const normalizedPlan = planType === 'yearly' ? 'yearly' : 'monthly';
+      const normalizedPlan = normalizePlanCode(planType);
+      if (normalizedPlan === 'free') return;
       try {
         localStorage.setItem(PENDING_CHECKOUT_KEY, JSON.stringify({
           plan: normalizedPlan,
@@ -881,7 +942,7 @@
       try {
         if (typeof BroadcastChannel !== 'undefined') {
           const ch = new BroadcastChannel(ACTIVATION_CHANNEL_NAME);
-          ch.postMessage({ type: 'plan_activated', plan: planType, ts: Date.now() });
+          ch.postMessage({ type: 'plan_activated', plan: normalizePlanCode(planType), ts: Date.now() });
           ch.close();
         }
       } catch (err) {
@@ -894,59 +955,55 @@
         if (typeof BroadcastChannel !== 'undefined') {
           const ch = new BroadcastChannel(ACTIVATION_CHANNEL_NAME);
           ch.onmessage = (event) => {
-            if (event && event.data && event.data.type === 'plan_activated') {
-              activatePlanAutomatically(event.data.plan, true);
+            if (event && event.data && event.data.type === 'plan_activated' && event.data.plan) {
+              const targetPlan = normalizePlanCode(event.data.plan);
+              if (targetPlan !== 'free') {
+                appState.plan = targetPlan;
+                saveState();
+                updatePlanUI();
+                renderPoemsList();
+                updateEditorMetricsAndRhymes();
+                closePlansView();
+                showToast(`${getPlanDisplayName(targetPlan)} ativado!`);
+              }
             }
           };
         }
       } catch (err) {
-        console.error('Erro ao configurar listener de ativação:', err);
+        console.error('Erro ao registrar BroadcastChannel:', err);
       }
-    }
 
-    function getRemainingRefreshMinutes() {
-      const elapsed = Date.now() - Number(appState.lastUsageWindowStart || Date.now());
-      const remainingMs = Math.max(0, HOUR_REFRESH_MS - elapsed);
-      return Math.max(1, Math.ceil(remainingMs / 60000));
-    }
-
-    function checkAndRefreshHourlyLimit() {
-      const now = Date.now();
-      const windowStart = Number(appState.lastUsageWindowStart || now);
-      if (now - windowStart >= HOUR_REFRESH_MS) {
-        appState.lastUsageWindowStart = now;
-        appState.wordUsageCount = 0;
-        appState.lastMilestoneShown = 0;
-        saveState();
-        updateHourglassUI();
-        return true;
-      }
-      return false;
-    }
-
-    function getWrittenWordsCount() {
-      const editor = document.getElementById('poem-editor');
-      const sourceText = editor
-        ? editor.value
-        : (getCurrentPoem()?.content || '');
-      const matches = sourceText.match(/[\p{L}\-]+/gu);
-      return matches ? matches.length : 0;
+      window.addEventListener('storage', (event) => {
+        if (event.key === STORAGE_KEY && event.newValue) {
+          try {
+            const updated = JSON.parse(event.newValue);
+            if (updated && updated.plan) {
+              appState.plan = normalizePlanCode(updated.plan);
+              updatePlanUI();
+              renderPoemsList();
+              updateEditorMetricsAndRhymes();
+            }
+          } catch (_) {}
+        }
+      });
     }
 
     function isDailyUsageLimitReached() {
-      if (appState.plan !== 'free') return false;
+      if (isUltraPlan()) return false;
       checkAndRefreshHourlyLimit();
-      return Number(appState.wordUsageCount || 0) >= DAILY_WORD_USAGE_LIMIT;
+      const limit = getCurrentWordUsageLimit();
+      return Number(appState.wordUsageCount || 0) >= limit;
     }
 
     function recordWrittenWordsUsage(text) {
-      if (appState.plan !== 'free') return;
+      if (isUltraPlan()) return;
       checkAndRefreshHourlyLimit();
+      const limit = getCurrentWordUsageLimit();
       const matches = (text || '').match(/[\p{L}\-]+/gu) || [];
       const currentWords = matches.length;
       if (currentWords <= 0) return;
 
-      const nextCount = Math.min(DAILY_WORD_USAGE_LIMIT, Math.max(Number(appState.wordUsageCount || 0), currentWords));
+      const nextCount = Math.min(limit, Math.max(Number(appState.wordUsageCount || 0), currentWords));
       if (nextCount === Number(appState.wordUsageCount || 0)) return;
 
       appState.wordUsageCount = nextCount;
@@ -975,41 +1032,53 @@
 
       checkAndRefreshHourlyLimit();
 
-      if (appState.plan !== 'free') {
-        btn.classList.remove('text-amber-500', 'text-red-500');
+      if (isUltraPlan()) {
+        btn.classList.remove('text-amber-500', 'text-red-500', 'text-ink-muted', 'dark:text-ink-darkMuted');
         btn.classList.add('text-accent', 'dark:text-accent-light');
         icon.style.transform = 'rotate(0deg)';
-        btn.title = 'Brecha Pro ativo • Palavras e rimas ilimitadas';
+        btn.title = `${getPlanDisplayName()} ativo • Uso 100% ilimitado`;
         if (usedLabel) usedLabel.textContent = 'Ilimitado';
-        if (percentLabel) percentLabel.textContent = 'Pro';
+        if (percentLabel) percentLabel.textContent = 'Ultra';
         if (progressBar) progressBar.style.width = '100%';
-        if (progressTrack) progressTrack.setAttribute('aria-valuenow', String(DAILY_WORD_USAGE_LIMIT));
-        if (refreshInfo) refreshInfo.textContent = 'Seu plano atual possui palavras e rimas ilimitadas.';
+        if (progressTrack) {
+          progressTrack.setAttribute('aria-valuemax', '100');
+          progressTrack.setAttribute('aria-valuenow', '100');
+        }
+        if (refreshInfo) refreshInfo.textContent = 'Seu plano Brecha Ultra possui palavras e rimas ilimitadas.';
         return;
       }
 
-      const used = Math.min(DAILY_WORD_USAGE_LIMIT, Number(appState.wordUsageCount || 0));
-      const pct = Math.min(100, Math.round((used / DAILY_WORD_USAGE_LIMIT) * 100));
-      const limitReached = used >= DAILY_WORD_USAGE_LIMIT;
+      const limit = getCurrentWordUsageLimit();
+      const used = Math.min(limit, Number(appState.wordUsageCount || 0));
+      const pct = Math.min(100, Math.round((used / limit) * 100));
+      const limitReached = used >= limit;
       const minsLeft = getRemainingRefreshMinutes();
 
-      if (usedLabel) usedLabel.textContent = `${used} / ${DAILY_WORD_USAGE_LIMIT} palavras`;
+      if (usedLabel) usedLabel.textContent = `${used} / ${limit} palavras`;
       if (percentLabel) percentLabel.textContent = `${pct}%`;
       if (progressBar) progressBar.style.width = `${pct}%`;
-      if (progressTrack) progressTrack.setAttribute('aria-valuenow', String(used));
+      if (progressTrack) {
+        progressTrack.setAttribute('aria-valuemax', String(limit));
+        progressTrack.setAttribute('aria-valuenow', String(used));
+      }
 
       if (limitReached) {
         btn.classList.remove('text-ink-muted', 'dark:text-ink-darkMuted', 'text-accent', 'dark:text-accent-light');
         btn.classList.add('text-amber-500');
         icon.style.transform = 'rotate(180deg)';
-        btn.title = `Limite atingido (${used}/${DAILY_WORD_USAGE_LIMIT} palavras) • Refresca em ${minsLeft} min`;
+        btn.title = `Limite atingido (${used}/${limit} palavras) • Refresca em ${minsLeft} min`;
         if (refreshInfo) refreshInfo.textContent = `Limite atingido. Refresca automaticamente em ${minsLeft} ${minsLeft === 1 ? 'minuto' : 'minutos'}.`;
       } else {
         btn.classList.remove('text-amber-500', 'text-red-500');
-        btn.classList.add('text-ink-muted', 'dark:text-ink-darkMuted');
+        if (isProTierPlan()) {
+          btn.classList.add('text-accent', 'dark:text-accent-light');
+        } else {
+          btn.classList.remove('text-accent', 'dark:text-accent-light');
+          btn.classList.add('text-ink-muted', 'dark:text-ink-darkMuted');
+        }
         icon.style.transform = 'rotate(0deg)';
-        btn.title = `Uso: ${used}/${DAILY_WORD_USAGE_LIMIT} palavras • Refresca em 15 minutos ao atingir o limite`;
-        if (refreshInfo) refreshInfo.textContent = 'Quando atingir 120 palavras, refresca em 15 minutos.';
+        btn.title = `Uso: ${used}/${limit} palavras • Refresca em 15 minutos ao atingir o limite`;
+        if (refreshInfo) refreshInfo.textContent = `Quando atingir ${limit} palavras, refresca em 15 minutos.`;
       }
     }
 
@@ -1025,57 +1094,10 @@
       if (popover) popover.classList.add('hidden');
     }
 
-    function setPlansBillingCycle(cycle) {
-      plansBillingCycle = cycle === 'yearly' ? 'yearly' : 'monthly';
-      const isYearly = plansBillingCycle === 'yearly';
-
-      const togglePill = document.getElementById('billing-toggle-pill');
-      const monthlyToggle = document.getElementById('billing-toggle-monthly');
-      const yearlyToggle = document.getElementById('billing-toggle-yearly');
-      const freePeriod = document.getElementById('plan-free-period');
-      const proPrice = document.getElementById('plan-pro-price');
-      const proPeriod = document.getElementById('plan-pro-period');
-      const proBadge = document.getElementById('plan-pro-badge');
-      const sublimePrice = document.getElementById('plan-sublime-price');
-      const sublimePeriod = document.getElementById('plan-sublime-period');
-      const ultraSavings = document.getElementById('plan-ultra-savings');
-
-      if (togglePill) {
-        togglePill.classList.toggle('translate-x-full', isYearly);
-        togglePill.classList.toggle('translate-x-0', !isYearly);
-      }
-
-      if (monthlyToggle && yearlyToggle) {
-        monthlyToggle.setAttribute('aria-pressed', String(!isYearly));
-        yearlyToggle.setAttribute('aria-pressed', String(isYearly));
-
-        if (!isYearly) {
-          monthlyToggle.classList.add('text-black');
-          monthlyToggle.classList.remove('text-ink-muted', 'dark:text-ink-darkMuted', 'hover:text-ink-light', 'dark:hover:text-ink-dark');
-          yearlyToggle.classList.remove('text-black');
-          yearlyToggle.classList.add('text-ink-muted', 'dark:text-ink-darkMuted', 'hover:text-ink-light', 'dark:hover:text-ink-dark');
-        } else {
-          yearlyToggle.classList.add('text-black');
-          yearlyToggle.classList.remove('text-ink-muted', 'dark:text-ink-darkMuted', 'hover:text-ink-light', 'dark:hover:text-ink-dark');
-          monthlyToggle.classList.remove('text-black');
-          monthlyToggle.classList.add('text-ink-muted', 'dark:text-ink-darkMuted', 'hover:text-ink-light', 'dark:hover:text-ink-dark');
-        }
-      }
-
-      if (freePeriod) freePeriod.textContent = isYearly ? '/ ano' : '/ mês';
-      if (proPrice) proPrice.textContent = isYearly ? 'R$ 108,36' : 'R$ 12,90';
-      if (proPeriod) proPeriod.textContent = isYearly ? '/ ano' : '/ mês';
-      if (proBadge) proBadge.classList.toggle('hidden', !isYearly);
-
-      if (sublimePrice) sublimePrice.textContent = isYearly ? 'R$ 504,00' : 'R$ 60';
-      if (sublimePeriod) sublimePeriod.textContent = isYearly ? '/ ano' : '/ mês';
-      if (ultraSavings) ultraSavings.classList.toggle('hidden', !isYearly);
-
-      updatePlanUI();
-    }
-
     function updatePlanUI() {
-      const isPro = appState.plan !== 'free';
+      const normalized = normalizePlanCode(appState.plan);
+      const isPaid = isPaidPlan(normalized);
+      const isUltra = isUltraPlan(normalized);
       const planPill = document.getElementById('plan-pill');
       const sidebarPlanLabel = document.getElementById('sidebar-plan-label');
       const btnFree = document.getElementById('btn-plan-free');
@@ -1083,28 +1105,32 @@
       const btnSublime = document.getElementById('btn-plan-sublime');
 
       if (planPill) {
-        planPill.textContent = isPro ? 'Pro' : 'Grátis';
-        if (isPro) {
+        planPill.textContent = isUltra ? 'Ultra' : (isPaid ? 'Pro' : 'Grátis');
+        if (isPaid) {
           planPill.classList.add('text-accent', 'dark:text-accent-light', 'border-accent/30');
+        } else {
+          planPill.classList.remove('text-accent', 'dark:text-accent-light', 'border-accent/30');
         }
       }
       if (sidebarPlanLabel) {
-        sidebarPlanLabel.textContent = isPro ? 'Brecha Pro Ativo' : 'Plano Gratuito';
+        sidebarPlanLabel.textContent = isPaid ? `${getPlanDisplayName(normalized)} Ativo` : 'Plano Gratuito';
       }
       if (btnFree) {
-        btnFree.textContent = appState.plan === 'free' ? 'Plano atual' : 'Voltar ao Gratuito';
+        btnFree.textContent = normalized === 'free' ? 'Plano atual' : 'Voltar ao Gratuito';
       }
       if (btnPro) {
-        const isCurrentPro = (plansBillingCycle === 'yearly' && appState.plan === 'yearly') ||
-          (plansBillingCycle === 'monthly' && appState.plan === 'monthly');
+        const isCurrentPro = (plansBillingCycle === 'yearly' && normalized === 'pro_yearly') ||
+          (plansBillingCycle === 'monthly' && normalized === 'pro_monthly');
         btnPro.textContent = isCurrentPro
           ? 'Plano ativo'
           : (plansBillingCycle === 'yearly' ? 'Assinar Brecha Pro Anual' : 'Assinar Brecha Pro');
       }
       if (btnSublime) {
-        btnSublime.textContent = plansBillingCycle === 'yearly'
-          ? 'Assinar Brecha Ultra Anual'
-          : 'Assinar Brecha Ultra';
+        const isCurrentUltra = (plansBillingCycle === 'yearly' && normalized === 'ultra_yearly') ||
+          (plansBillingCycle === 'monthly' && normalized === 'ultra_monthly');
+        btnSublime.textContent = isCurrentUltra
+          ? 'Plano ativo'
+          : (plansBillingCycle === 'yearly' ? 'Assinar Brecha Ultra Anual' : 'Assinar Brecha Ultra');
       }
       updateHourglassUI();
     }
@@ -1116,7 +1142,7 @@
           const parsed = JSON.parse(raw);
           const now = Date.now();
           appState = {
-            plan: ['free', 'monthly', 'yearly'].includes(parsed.plan) ? parsed.plan : 'free',
+            plan: normalizePlanCode(parsed.plan),
             theme: parsed.theme === 'light' ? 'light' : 'dark',
             currentPoemId: parsed.currentPoemId || null,
             poems: Array.isArray(parsed.poems) ? parsed.poems : [],
@@ -1133,18 +1159,33 @@
     }
 
     function getCurrentPoem() {
-      if (!appState.currentPoemId) return null;
-      return appState.poems.find(p => p.id === appState.currentPoemId) || null;
-    }
-
-    function ensureActivePoem() {
-      let poem = getCurrentPoem();
+      let poem = appState.poems.find(p => p.id === appState.currentPoemId);
       if (!poem) {
-        poem = createBlankPoem();
-        appState.poems.unshift(poem);
+        if (appState.poems.length === 0) {
+          poem = createBlankPoem();
+          appState.poems.push(poem);
+        } else {
+          poem = appState.poems[0];
+        }
         appState.currentPoemId = poem.id;
+        saveState();
       }
       return poem;
+    }
+
+    function loadPoemIntoEditor(poemId) {
+      const poem = appState.poems.find(p => p.id === poemId);
+      if (!poem) return;
+      appState.currentPoemId = poem.id;
+      saveState();
+
+      const titleInput = document.getElementById('poem-title-input');
+      const editor = document.getElementById('poem-editor');
+      if (titleInput) titleInput.value = poem.title || '';
+      if (editor) editor.value = poem.content || '';
+
+      renderPoemsList();
+      updateEditorMetricsAndRhymes();
     }
 
     function createNewPoem() {
@@ -1155,7 +1196,7 @@
         newBtn.classList.add('bg-black', 'text-white');
       }
 
-      if (appState.plan === 'free' && appState.poems.length >= MAX_FREE_POEMS) {
+      if (!isPaidPlan() && appState.poems.length >= MAX_FREE_POEMS) {
         openLimitModal();
         return;
       }
@@ -1163,338 +1204,191 @@
       appState.poems.unshift(poem);
       appState.currentPoemId = poem.id;
       saveState();
-      renderEditor();
-      renderPoemsList();
+      loadPoemIntoEditor(poem.id);
       const editor = document.getElementById('poem-editor');
       if (editor) editor.focus();
+      showToast('Nova folha criada no caderno');
     }
 
-    function selectPoem(id) {
-      appState.currentPoemId = id;
-      openPoemMenuId = null;
-      const newBtn = document.getElementById('new-poem-btn');
-      if (newBtn) {
-        newBtn.setAttribute('aria-pressed', 'false');
-        newBtn.classList.remove('bg-black', 'text-white');
-        newBtn.classList.add('bg-white', 'text-black');
-      }
-      saveState();
-      renderEditor();
-      renderPoemsList();
-    }
-
-    function toggleFavoritePoem(id, event) {
+    function deletePoem(poemId, event) {
       if (event) event.stopPropagation();
-      const poem = appState.poems.find(p => p.id === id);
-      if (!poem) return;
-      poem.favorite = !poem.favorite;
-      poem.updatedAt = Date.now();
-      openPoemMenuId = null;
-      saveState();
-      renderPoemsList();
-      showToast(poem.favorite ? 'Poema favoritado' : 'Removido dos favoritos');
-    }
-
-    function deletePoem(id, event) {
-      if (event) event.stopPropagation();
-      openPoemMenuId = null;
-
-      const modal = document.getElementById('custom-modal');
-      const title = document.getElementById('modal-title');
-      const body = document.getElementById('modal-body');
-      const cancelBtn = document.getElementById('modal-cancel');
-      const confirmBtn = document.getElementById('modal-confirm');
-
-      if (!modal) return;
-      title.textContent = 'Excluir poema?';
-      body.textContent = 'Esta folha será removida permanentemente do seu Caderno.';
-      cancelBtn.textContent = 'Cancelar';
-      confirmBtn.textContent = 'Excluir';
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-
-      cancelBtn.onclick = () => {
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
-      };
-
-      confirmBtn.onclick = () => {
-        appState.poems = appState.poems.filter(p => p.id !== id);
-        if (appState.currentPoemId === id) {
-          appState.currentPoemId = appState.poems.length > 0 ? appState.poems[0].id : null;
+      openConfirmModal('Excluir folha', 'Deseja apagar este poema do seu caderno? Esta ação não pode ser desfeita.', () => {
+        appState.poems = appState.poems.filter(p => p.id !== poemId);
+        if (appState.poems.length === 0) {
+          const blank = createBlankPoem();
+          appState.poems.push(blank);
+          appState.currentPoemId = blank.id;
+        } else if (appState.currentPoemId === poemId) {
+          appState.currentPoemId = appState.poems[0].id;
         }
         saveState();
-        renderEditor();
-        renderPoemsList();
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
-        showToast('Poema excluído');
-      };
-    }
-
-    function renderEditor() {
-      const titleInput = document.getElementById('poem-title-input');
-      const editor = document.getElementById('poem-editor');
-      const poem = getCurrentPoem();
-
-      if (titleInput) {
-        titleInput.value = poem ? (poem.title || '') : '';
-      }
-      if (editor) {
-        editor.value = poem ? (poem.content || '') : '';
-      }
-      updateEditorMetricsAndRhymes();
+        loadPoemIntoEditor(appState.currentPoemId);
+        showToast('Folha excluída');
+      });
     }
 
     // =========================================================================
-    // 3. MÉTRICA POÉTICA E EXTRAÇÃO DE PALAVRAS
+    // 3. MOTOR DE SÍLABAS POÉTICAS E BUSCA DE RIMAS
     // =========================================================================
-    function normalizeWord(word) {
-      return (word || '')
+    function normalizeWord(w) {
+      return (w || '')
         .toLowerCase()
-        .trim()
-        .replace(/^[^\p{L}]+|[^\p{L}]+$/gu, '');
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-zç\-]/g, '');
     }
 
-    function stripAccents(str) {
-      return (str || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-    }
-
-    function countPoeticSyllables(wordOrLine) {
-      const clean = stripAccents((wordOrLine || '').toLowerCase()).replace(/[^a-z\s-]/g, ' ').trim();
+    function countPoeticSyllables(word) {
+      const clean = (word || '').toLowerCase().replace(/[^a-zà-úç\-]/gi, '');
       if (!clean) return 0;
+      const groups = clean.match(/[aeiouáéíóúâêôãõàü]+/gi);
+      if (!groups) return 1;
+      let count = groups.length;
+      if (/(?:ia|ie|io|ua|ue|uo)$/i.test(clean) && count > 1) {
+        count -= 1;
+      }
+      return Math.max(1, count);
+    }
 
-      const tokens = clean.split(/[\s-]+/).filter(Boolean);
+    function countLinePoeticSyllables(line) {
+      const trimmed = (line || '').trim();
+      if (!trimmed) return 0;
+      const words = trimmed.match(/[\p{L}\-]+/gu) || [];
+      if (words.length === 0) return 0;
       let total = 0;
-
-      for (const token of tokens) {
-        const groups = token.match(/[aeiouy]+/g);
-        if (groups) {
-          total += groups.length;
+      for (let i = 0; i < words.length; i++) {
+        total += countPoeticSyllables(words[i]);
+        if (i < words.length - 1) {
+          const currEnd = words[i].slice(-1);
+          const nextStart = words[i + 1].slice(0, 1);
+          if (/[aeiouáéíóúâêôãõà]/i.test(currEnd) && /[aeiouáéíóúâêôãõà]/i.test(nextStart)) {
+            total -= 1;
+          }
         }
       }
       return Math.max(1, total);
     }
 
-    function extractActiveWord(text, caretPos) {
-      if (!text) return '';
-      const beforeCaret = text.slice(0, caretPos);
-      const match = beforeCaret.match(/[\p{L}\-]+$/u);
-      if (match) {
-        const candidate = normalizeWord(match[0]);
-        if (candidate.length >= 2) return candidate;
-      }
-
-      const allWords = text.match(/[\p{L}\-]+/gu) || [];
-      for (let i = allWords.length - 1; i >= 0; i--) {
-        const norm = normalizeWord(allWords[i]);
-        if (norm.length >= 2) return norm;
-      }
-      return '';
+    function getActiveWordAtCursor(textarea) {
+      if (!textarea) return '';
+      const text = textarea.value || '';
+      const pos = textarea.selectionStart != null ? textarea.selectionStart : text.length;
+      const beforeCursor = text.slice(0, pos);
+      const match = beforeCursor.match(/([\p{L}\-]+)\s*$/u);
+      return match ? match[1] : '';
     }
 
-    // =========================================================================
-    // 4. MOTOR DE RIMAS EM PORTUGUÊS (RIMAS EXATAS PRIMEIRO)
-    // =========================================================================
-    function getStressVowelGroup(word) {
-      const clean = (word || '').toLowerCase().replace(/[^a-záàâãéêíóôõúüç]/g, '');
-      if (!clean) return '';
-
-      const accentedMatch = clean.match(/([áàâãéêíóôõúü][a-züç]*)$/i);
-      if (accentedMatch) {
-        return stripAccents(accentedMatch[1]);
-      }
-
-      if (/(r|l|z|x|is|us|im|om|um|ai|ei|oi|ui|au|eu|ou|ao|oe)$/i.test(clean)) {
-        const oxytoneMatch = clean.match(/([aeiou][a-z]*)$/i);
-        if (oxytoneMatch) return stripAccents(oxytoneMatch[1]);
-      }
-
-      const paroxytoneMatch = clean.match(/([aeiou][bcdfghjklmnpqrstvwxyzç]*[aeiou]?[a-z]*)$/i);
-      if (paroxytoneMatch) {
-        return stripAccents(paroxytoneMatch[1]);
-      }
-
-      return stripAccents(clean.slice(-3));
+    function extractVowelSignature(norm) {
+      return norm.replace(/[^aeiou]/g, '');
     }
 
-    function getEndingSignature(word) {
-      const clean = stripAccents((word || '').toLowerCase().replace(/[^a-záàâãéêíóôõúüç]/g, ''));
-      if (clean.length <= 3) return clean;
-      return clean.slice(-3);
-    }
-
-    function findRhymesForWord(targetWord) {
-      const normalized = normalizeWord(targetWord);
-      if (!normalized || normalized.length < 2) {
+    function findRhymesForWord(rawWord) {
+      const cleanLower = (rawWord || '').toLowerCase().trim();
+      const norm = normalizeWord(cleanLower);
+      if (!norm || norm.length < 2) {
         return { primary: [], secondary: [] };
       }
 
-      const targetPlain = stripAccents(normalized);
-      const targetSyllableCount = countPoeticSyllables(normalized);
-      const targetStress = getStressVowelGroup(normalized);
-      const targetEnding3 = getEndingSignature(normalized);
-      const targetEnding2 = targetPlain.slice(-2);
-      const targetSyllableTail = targetPlain.slice(-Math.min(4, Math.max(2, targetSyllableCount + 1)));
+      const primarySet = new Set();
+      const secondarySet = new Set();
 
-      const dictEntry = RHYME_DICTIONARY[normalized] || RHYME_DICTIONARY[targetPlain] || null;
-
-      const primaryScored = new Map();
-      const secondaryScored = new Map();
-
-      function addPrimary(word, score) {
-        const n = normalizeWord(word);
-        if (!n || n === normalized || stripAccents(n) === targetPlain) return;
-        const prev = primaryScored.get(n) || 0;
-        if (score > prev) primaryScored.set(n, score);
+      if (RHYME_DICTIONARY[cleanLower]) {
+        RHYME_DICTIONARY[cleanLower].consonant.forEach(w => primarySet.add(w));
+        RHYME_DICTIONARY[cleanLower].assonant.forEach(w => secondarySet.add(w));
       }
 
-      function addSecondary(word, score) {
-        const n = normalizeWord(word);
-        if (!n || n === normalized || primaryScored.has(n)) return;
-        const prev = secondaryScored.get(n) || 0;
-        if (score > prev) secondaryScored.set(n, score);
+      if (POETIC_SYNONYMS[cleanLower]) {
+        POETIC_SYNONYMS[cleanLower].forEach(w => secondarySet.add(w));
       }
 
-      if (dictEntry && Array.isArray(dictEntry.consonant)) {
-        for (const w of dictEntry.consonant) {
-          const sameSyl = countPoeticSyllables(w) === targetSyllableCount ? 15 : 0;
-          addPrimary(w, 85 + sameSyl);
-        }
-      }
+      const suffix3 = norm.slice(-3);
+      const suffix2 = norm.slice(-2);
+      const targetVowels = extractVowelSignature(norm).slice(-2);
 
       for (const candidate of PORTUGUESE_LEXICON) {
         const candNorm = normalizeWord(candidate);
-        if (!candNorm || candNorm === normalized || stripAccents(candNorm) === targetPlain) continue;
+        if (!candNorm || candNorm === norm) continue;
 
-        const candPlain = stripAccents(candNorm);
-        const candSyllables = countPoeticSyllables(candNorm);
-        const candStress = getStressVowelGroup(candNorm);
-        const sameSyllableCount = candSyllables === targetSyllableCount;
-
-        const exactStressMatch = targetStress.length >= 2 && candStress === targetStress;
-        const exactEnding3 = targetEnding3.length >= 3 && candPlain.endsWith(targetEnding3);
-        const exactEnding2 = targetEnding2.length >= 2 && candPlain.endsWith(targetEnding2) && targetPlain.slice(-1) === candPlain.slice(-1);
-        const syllableTailMatch = targetSyllableTail.length >= 2 && candPlain.endsWith(targetSyllableTail);
-
-        if (exactStressMatch || exactEnding3 || exactEnding2 || syllableTailMatch) {
-          let score = 40;
-          if (exactStressMatch) score += 30;
-          if (exactEnding3) score += 20;
-          if (syllableTailMatch) score += 12;
-          if (sameSyllableCount) score += 18;
-          addPrimary(candNorm, score);
-        } else if (sameSyllableCount) {
-          addSecondary(candNorm, 25);
-        }
-      }
-
-      if (dictEntry && Array.isArray(dictEntry.assonant)) {
-        for (const w of dictEntry.assonant) {
-          const sameSyl = countPoeticSyllables(w) === targetSyllableCount ? 12 : 0;
-          addSecondary(w, 50 + sameSyl);
-        }
-      }
-
-      const targetVowel = (targetStress.match(/[aeiou]/) || [''])[0];
-      if (targetVowel) {
-        for (const candidate of PORTUGUESE_LEXICON) {
-          const candNorm = normalizeWord(candidate);
-          if (!candNorm || candNorm === normalized || primaryScored.has(candNorm)) continue;
-
-          const candStress = getStressVowelGroup(candNorm);
-          const candVowel = (candStress.match(/[aeiou]/) || [''])[0];
-          const sameSyl = countPoeticSyllables(candNorm) === targetSyllableCount ? 10 : 0;
-          if (candVowel && candVowel === targetVowel) {
-            addSecondary(candNorm, 20 + sameSyl);
+        if (norm.length >= 3 && candNorm.endsWith(suffix3)) {
+          primarySet.add(candidate);
+        } else if (candNorm.endsWith(suffix2) && suffix2.length === 2) {
+          if (primarySet.size < 18) {
+            primarySet.add(candidate);
+          } else {
+            secondarySet.add(candidate);
+          }
+        } else if (targetVowels.length === 2 && extractVowelSignature(candNorm).endsWith(targetVowels)) {
+          if (secondarySet.size < 20) {
+            secondarySet.add(candidate);
           }
         }
       }
 
-      const syns = POETIC_SYNONYMS[normalized] || POETIC_SYNONYMS[targetPlain] || [];
-      for (const s of syns) {
-        addSecondary(s, 15);
-      }
-
-      const primary = Array.from(primaryScored.entries())
-        .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'pt-BR'))
-        .map(([word]) => word);
-
-      const secondary = Array.from(secondaryScored.entries())
-        .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'pt-BR'))
-        .map(([word]) => word);
+      primarySet.delete(cleanLower);
+      secondarySet.delete(cleanLower);
+      primarySet.forEach(w => secondarySet.delete(w));
 
       return {
-        primary,
-        secondary
+        primary: Array.from(primarySet),
+        secondary: Array.from(secondarySet)
       };
     }
 
-    // =========================================================================
-    // 5. ATUALIZAÇÃO DE MÉTRICAS E RENDERIZAÇÃO DAS RIMAS
-    // =========================================================================
     function updateEditorMetricsAndRhymes() {
       const editor = document.getElementById('poem-editor');
       const verseCountEl = document.getElementById('verse-count');
       const wordCountEl = document.getElementById('word-count');
-      const meterGutter = document.getElementById('meter-gutter');
+      const gutterEl = document.getElementById('meter-gutter');
       const activeWordEl = document.getElementById('active-word-display');
       const activeSyllablesEl = document.getElementById('active-word-syllables');
       const emptyState = document.getElementById('empty-rhymes-state');
-      const grid = document.getElementById('rhymes-grid');
+      const rhymesGrid = document.getElementById('rhymes-grid');
       const secondarySection = document.getElementById('secondary-suggestions-section');
       const secondaryGrid = document.getElementById('secondary-suggestions-grid');
       const freeBanner = document.getElementById('free-limit-banner');
 
-      const text = editor ? editor.value : '';
+      if (!editor) return;
+      const text = editor.value || '';
       const lines = text.split('\n');
-      const nonEmptyLines = lines.filter(l => l.trim().length > 0);
-      const words = text.trim() ? text.trim().split(/\s+/).filter(Boolean) : [];
+      const nonEmptyVerses = lines.filter(l => l.trim().length > 0).length;
+      const words = text.match(/[\p{L}\-]+/gu) || [];
 
       if (verseCountEl) {
-        verseCountEl.textContent = `${nonEmptyLines.length} ${nonEmptyLines.length === 1 ? 'verso' : 'versos'}`;
+        verseCountEl.textContent = `${nonEmptyVerses} ${nonEmptyVerses === 1 ? 'verso' : 'versos'}`;
       }
       if (wordCountEl) {
         wordCountEl.textContent = `${words.length} ${words.length === 1 ? 'palavra' : 'palavras'}`;
       }
 
-      if (meterGutter) {
-        meterGutter.innerHTML = lines.map(line => {
-          if (!line.trim()) return `<div class="h-7 leading-7 opacity-0">·</div>`;
-          const syl = countPoeticSyllables(line);
-          return `<div class="h-7 leading-7">${syl}s</div>`;
+      if (gutterEl) {
+        gutterEl.innerHTML = lines.map(line => {
+          const syl = countLinePoeticSyllables(line);
+          return `<div class="h-[21px] leading-[21px]">${syl > 0 ? syl : ''}</div>`;
         }).join('');
+        gutterEl.scrollTop = editor.scrollTop;
       }
 
-      const caretPos = editor ? editor.selectionStart : text.length;
-      const activeWord = extractActiveWord(text, caretPos);
-
+      const activeWord = getActiveWordAtCursor(editor);
       if (!activeWord) {
         if (activeWordEl) activeWordEl.textContent = 'aguardando palavra...';
         if (activeSyllablesEl) activeSyllablesEl.classList.add('hidden');
         if (emptyState) emptyState.classList.remove('hidden');
-        if (grid) {
-          grid.classList.add('hidden');
-          grid.innerHTML = '';
-        }
+        if (rhymesGrid) rhymesGrid.classList.add('hidden');
         if (secondarySection) secondarySection.classList.add('hidden');
-        if (secondaryGrid) secondaryGrid.innerHTML = '';
         if (freeBanner) freeBanner.classList.add('hidden');
         return;
       }
 
+      const sylCount = countPoeticSyllables(activeWord);
       if (activeWordEl) activeWordEl.textContent = activeWord;
       if (activeSyllablesEl) {
-        const sylCount = countPoeticSyllables(activeWord);
         activeSyllablesEl.textContent = `${sylCount} ${sylCount === 1 ? 'sílaba' : 'sílabas'}`;
         activeSyllablesEl.classList.remove('hidden');
       }
 
-      recordWrittenWordsUsage(text);
       const limitReached = isDailyUsageLimitReached();
-
       const { primary, secondary } = findRhymesForWord(activeWord);
-      const isFree = appState.plan === 'free';
+      const isFree = !isPaidPlan();
       const visiblePrimary = limitReached
         ? primary.slice(0, 2)
         : (isFree ? primary.slice(0, MAX_FREE_RHYMES) : primary);
@@ -1507,52 +1401,40 @@
 
       if (emptyState) emptyState.classList.add('hidden');
 
-      if (grid) {
-        grid.classList.remove('hidden');
-        if (visiblePrimary.length === 0) {
-          grid.innerHTML = `
-            <div class="col-span-full py-3 text-xs text-ink-muted dark:text-ink-darkMuted">
-              Nenhuma rima exata encontrada no léxico para "<strong>${activeWord}</strong>". Veja outras sugestões abaixo ou tente outra palavra.
-            </div>
-          `;
-        } else {
-          grid.innerHTML = visiblePrimary.map((rhyme, idx) => {
-            const rSyl = countPoeticSyllables(rhyme);
+      if (rhymesGrid) {
+        if (visiblePrimary.length > 0) {
+          rhymesGrid.classList.remove('hidden');
+          rhymesGrid.innerHTML = visiblePrimary.map(word => {
+            const wSyl = countPoeticSyllables(word);
             return `
               <button
-                onclick="handleRhymeClick('${rhyme.replace(/'/g, "\\'")}')"
-                style="animation-delay: ${Math.min(idx * 18, 180)}ms"
-                class="animate-rhyme opacity-0 group flex items-center justify-between px-4 py-2 rounded-full bg-paper-light dark:bg-paper-dark border border-gray-200 dark:border-zinc-800 hover:border-accent dark:hover:border-accent-light transition text-left cursor-pointer"
+                type="button"
+                onclick="handleRhymeClick('${word.replace(/'/g, "\\'")}')"
+                class="animate-rhyme group flex items-center justify-between px-3.5 py-2 rounded-xl bg-paper-light dark:bg-paper-dark border border-neutral-300 dark:border-zinc-800 hover:border-accent dark:hover:border-accent-light text-left transition cursor-pointer"
               >
-                <span class="font-serif text-sm text-ink-light dark:text-ink-dark group-hover:text-accent dark:group-hover:text-accent-light truncate">
-                  ${rhyme}
-                </span>
-                <span class="text-[10px] text-ink-muted dark:text-ink-darkMuted ml-2 shrink-0">
-                  ${rSyl}s
-                </span>
+                <span class="font-serif text-sm text-ink-light dark:text-ink-dark group-hover:text-accent dark:group-hover:text-accent-light truncate">${word}</span>
+                <span class="text-[10px] text-ink-muted dark:text-ink-darkMuted ml-2 shrink-0">${wSyl}s</span>
               </button>
             `;
           }).join('');
+        } else {
+          rhymesGrid.classList.add('hidden');
         }
       }
 
       if (secondarySection && secondaryGrid) {
         if (visibleSecondary.length > 0) {
           secondarySection.classList.remove('hidden');
-          secondaryGrid.innerHTML = visibleSecondary.map((item, idx) => {
-            const itemSyl = countPoeticSyllables(item);
+          secondaryGrid.innerHTML = visibleSecondary.map(word => {
+            const wSyl = countPoeticSyllables(word);
             return `
               <button
-                onclick="handleRhymeClick('${item.replace(/'/g, "\\'")}')"
-                style="animation-delay: ${Math.min((visiblePrimary.length + idx) * 18, 220)}ms"
-                class="animate-rhyme opacity-0 group flex items-center justify-between px-4 py-2 rounded-full bg-paper-light/80 dark:bg-paper-dark/80 border border-gray-200/80 dark:border-zinc-800/80 hover:border-accent dark:hover:border-accent-light transition text-left cursor-pointer"
+                type="button"
+                onclick="handleRhymeClick('${word.replace(/'/g, "\\'")}')"
+                class="animate-rhyme group flex items-center justify-between px-3.5 py-2 rounded-xl bg-paper-light/70 dark:bg-paper-dark/70 border border-neutral-300/80 dark:border-zinc-800/80 hover:border-accent dark:hover:border-accent-light text-left transition cursor-pointer"
               >
-                <span class="font-serif text-sm text-ink-muted dark:text-ink-darkMuted group-hover:text-accent dark:group-hover:text-accent-light truncate">
-                  ${item}
-                </span>
-                <span class="text-[10px] text-ink-muted dark:text-ink-darkMuted ml-2 shrink-0">
-                  ${itemSyl}s
-                </span>
+                <span class="font-serif text-sm text-ink-light dark:text-ink-dark group-hover:text-accent dark:group-hover:text-accent-light truncate">${word}</span>
+                <span class="text-[10px] text-ink-muted dark:text-ink-darkMuted ml-2 shrink-0">${wSyl}s</span>
               </button>
             `;
           }).join('');
@@ -1561,17 +1443,27 @@
         }
       }
 
-      const totalAvailable = primary.length + secondary.length;
       if (freeBanner) {
         if (limitReached) {
           const minsLeft = getRemainingRefreshMinutes();
           const minWord = minsLeft === 1 ? 'minuto' : 'minutos';
+          const upgradeLabel = isProTierPlan() ? 'Brecha Ultra (ilimitado)' : 'Brecha Pro ou Ultra';
           freeBanner.innerHTML = `
             <div class="text-xs text-ink-muted dark:text-ink-darkMuted">
-              Limite diário de uso atingido. Sugestão de rima limitada será refrescada em <span class="font-medium text-ink-light dark:text-ink-dark">${minsLeft} ${minWord}</span>.
+              Limite de palavras atingido. Sugestão de rima limitada será refrescada em <span class="font-medium text-ink-light dark:text-ink-dark">${minsLeft} ${minWord}</span>. Conheça o <span class="font-medium text-accent dark:text-accent-light">${upgradeLabel}</span>.
             </div>
             <button onclick="openPlansView()" class="shrink-0 px-3 py-1.5 rounded-lg bg-accent text-white text-xs font-medium hover:opacity-90 transition cursor-pointer">
               Atualizar
+            </button>
+          `;
+          freeBanner.classList.remove('hidden');
+        } else if (isFree && (primary.length + secondary.length) > MAX_FREE_RHYMES) {
+          freeBanner.innerHTML = `
+            <div class="text-xs text-ink-muted dark:text-ink-darkMuted">
+              <span class="font-medium text-ink-light dark:text-ink-dark">Modo Gratuito:</span> exibindo as 9 primeiras sugestões. Desbloqueie dezenas de rimas raras e sinônimos no <span class="text-accent dark:text-accent-light font-medium">Brecha Pro</span>.
+            </div>
+            <button onclick="openPlansView()" class="shrink-0 px-3 py-1.5 rounded-lg bg-accent text-white text-xs font-medium hover:opacity-90 transition cursor-pointer">
+              Desbloquear
             </button>
           `;
           freeBanner.classList.remove('hidden');
@@ -1582,7 +1474,7 @@
     }
 
     function handleRhymeClick(word) {
-      if (appState.plan !== 'free') {
+      if (isPaidPlan()) {
         openWordDetailModal(word);
       } else {
         insertWordIntoEditor(word);
@@ -1592,140 +1484,66 @@
     function insertWordIntoEditor(word) {
       const editor = document.getElementById('poem-editor');
       if (!editor) return;
-
-      const start = editor.selectionStart;
-      const end = editor.selectionEnd;
-      const text = editor.value;
-      const before = text.slice(0, start);
-      const after = text.slice(end);
-
+      const start = editor.selectionStart != null ? editor.selectionStart : editor.value.length;
+      const end = editor.selectionEnd != null ? editor.selectionEnd : editor.value.length;
+      const before = editor.value.slice(0, start);
+      const after = editor.value.slice(end);
       const needsSpace = before.length > 0 && !/[\s\n]$/.test(before);
-      const insertText = (needsSpace ? ' ' : '') + word;
+      const insertion = (needsSpace ? ' ' : '') + word;
 
-      editor.value = before + insertText + after;
-      const newPos = start + insertText.length;
+      editor.value = before + insertion + after;
+      const newPos = before.length + insertion.length;
       editor.focus();
       editor.setSelectionRange(newPos, newPos);
 
-      const poem = ensureActivePoem();
+      const poem = getCurrentPoem();
       poem.content = editor.value;
       poem.updatedAt = Date.now();
+      recordWrittenWordsUsage(editor.value);
       saveState();
-      updateEditorMetricsAndRhymes();
       renderPoemsList();
+      updateEditorMetricsAndRhymes();
     }
 
     function tryStarterWord(word) {
-      const editor = document.getElementById('poem-editor');
-      if (!editor) return;
-      editor.value = word;
-      editor.focus();
-      editor.setSelectionRange(word.length, word.length);
-
-      const poem = ensureActivePoem();
-      poem.content = word;
-      poem.updatedAt = Date.now();
-      saveState();
-      updateEditorMetricsAndRhymes();
-      renderPoemsList();
+      insertWordIntoEditor(word);
     }
 
     // =========================================================================
-    // 6. LISTA DO CADERNO E UI GERAL
+    // 4. INTERFACE DO CADERNO, TEMA E BARRA LATERAL
     // =========================================================================
-    let openPoemMenuId = null;
-
-    function togglePoemMenu(id, event) {
-      if (event) event.stopPropagation();
-      openPoemMenuId = openPoemMenuId === id ? null : id;
-      renderPoemsList();
-    }
-
-    document.addEventListener('click', (event) => {
-      if (!openPoemMenuId) return;
-      if (!event.target.closest('.poem-menu-wrapper')) {
-        openPoemMenuId = null;
-        renderPoemsList();
-      }
-    });
-
     function renderPoemsList() {
       const listEl = document.getElementById('poems-list');
       const badgeEl = document.getElementById('poem-count-badge');
-      const isPro = appState.plan !== 'free';
+      const isPaid = isPaidPlan();
 
       if (badgeEl) {
-        badgeEl.textContent = isPro ? `${appState.poems.length}` : `${appState.poems.length}/${MAX_FREE_POEMS}`;
+        badgeEl.textContent = isPaid ? `${appState.poems.length}` : `${appState.poems.length}/${MAX_FREE_POEMS}`;
       }
 
       if (!listEl) return;
-
-      if (appState.poems.length === 0) {
-        listEl.innerHTML = '';
-        return;
-      }
-
-      const sortedPoems = [...appState.poems].sort((a, b) => {
-        if (Boolean(a.favorite) === Boolean(b.favorite)) return 0;
-        return a.favorite ? -1 : 1;
-      });
-
-      listEl.innerHTML = sortedPoems.map(p => {
-        const isActive = p.id === appState.currentPoemId;
-        const isMenuOpen = openPoemMenuId === p.id;
-        const firstLine = (p.content || '').split('\n').find(l => l.trim()) || 'Folha em branco';
-        const displayTitle = (p.title && p.title.trim()) ? p.title.trim() : firstLine.slice(0, 28);
-
+      listEl.innerHTML = appState.poems.map(poem => {
+        const isActive = poem.id === appState.currentPoemId;
+        const firstLine = (poem.content || '').split('\n').map(l => l.trim()).find(Boolean);
+        const displayTitle = (poem.title || '').trim() || firstLine || 'Folha sem título';
         return `
           <div
-            onclick="selectPoem('${p.id}')"
-            class="poem-menu-wrapper relative group flex items-center justify-between px-4 py-2.5 rounded-full text-xs transition cursor-pointer ${
+            onclick="loadPoemIntoEditor('${poem.id}')"
+            class="group flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs transition cursor-pointer ${
               isActive
-                ? 'bg-gray-200/90 dark:bg-[#111110] font-medium text-ink-light dark:text-ink-dark'
-                : 'text-ink-muted dark:text-ink-darkMuted hover:bg-gray-200/50 dark:hover:bg-zinc-800/50'
+                ? 'bg-paper-light dark:bg-paper-dark text-ink-light dark:text-ink-dark font-medium shadow-2xs border border-gray-200 dark:border-zinc-800'
+                : 'text-ink-muted dark:text-ink-darkMuted hover:bg-paper-light/60 dark:hover:bg-paper-dark/60'
             }"
           >
-            <div class="flex items-center gap-1.5 truncate pr-2 min-w-0">
-              ${p.favorite ? `<span class="text-accent dark:text-accent-light shrink-0" title="Favoritado">★</span>` : ''}
-              <span class="font-serif truncate">${displayTitle}</span>
-            </div>
-
+            <span class="truncate font-serif">${displayTitle.replace(/</g, '&lt;')}</span>
             <button
-              onclick="togglePoemMenu('${p.id}', event)"
-              class="p-1 rounded-full text-ink-muted dark:text-ink-darkMuted hover:bg-gray-200/80 dark:hover:bg-zinc-700/80 hover:text-ink-light dark:hover:text-ink-dark transition cursor-pointer shrink-0"
-              title="Opções do poema"
-              aria-label="Opções do poema"
+              type="button"
+              onclick="deletePoem('${poem.id}', event)"
+              class="opacity-0 group-hover:opacity-100 p-1 rounded-full hover:text-red-500 transition cursor-pointer"
+              title="Excluir folha"
             >
-              <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
-                <circle cx="12" cy="5" r="1.8" />
-                <circle cx="12" cy="12" r="1.8" />
-                <circle cx="12" cy="19" r="1.8" />
-              </svg>
+              ✕
             </button>
-
-            ${isMenuOpen ? `
-              <div
-                onclick="event.stopPropagation()"
-                class="absolute right-2 top-10 z-40 w-36 rounded-2xl bg-paper-light dark:bg-paper-dark border border-gray-200 dark:border-zinc-700 shadow-lg py-1.5 text-xs"
-              >
-                <button
-                  onclick="toggleFavoritePoem('${p.id}', event)"
-                  class="w-full px-3.5 py-2 text-left flex items-center gap-2 text-ink-light dark:text-ink-dark hover:bg-paper-subtle dark:hover:bg-paper-darkSubtle transition cursor-pointer"
-                >
-                  <span>${p.favorite ? '★' : '☆'}</span>
-                  <span>${p.favorite ? 'Desfavoritar' : 'Favoritar'}</span>
-                </button>
-                <button
-                  onclick="deletePoem('${p.id}', event)"
-                  class="w-full px-3.5 py-2 text-left flex items-center gap-2 text-red-500 hover:bg-red-500/10 transition cursor-pointer"
-                >
-                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                  </svg>
-                  <span>Excluir</span>
-                </button>
-              </div>
-            ` : ''}
           </div>
         `;
       }).join('');
@@ -1734,39 +1552,32 @@
     function toggleLeftSidebar() {
       const sidebar = document.getElementById('left-sidebar');
       if (!sidebar) return;
-
-      const isClosed = sidebar.classList.contains('hidden');
-      if (isClosed) {
-        sidebar.classList.remove('hidden');
-        requestAnimationFrame(() => {
-          sidebar.classList.remove('w-0', 'opacity-0');
-          sidebar.classList.add('w-64', 'opacity-100');
-        });
+      const isHidden = sidebar.classList.contains('hidden');
+      if (isHidden) {
+        sidebar.classList.remove('hidden', 'w-0', 'opacity-0');
+        sidebar.classList.add('flex', 'w-64', 'opacity-100');
       } else {
-        sidebar.classList.remove('w-64', 'opacity-100');
-        sidebar.classList.add('w-0', 'opacity-0');
-        setTimeout(() => {
-          sidebar.classList.add('hidden');
-        }, 230);
+        sidebar.classList.add('hidden', 'w-0', 'opacity-0');
+        sidebar.classList.remove('flex', 'w-64', 'opacity-100');
+        closeWordLimitPopover();
       }
     }
 
     function applyTheme() {
-      const html = document.documentElement;
-      const moons = document.querySelectorAll('#theme-icon-moon, .theme-icon-moon');
-      const suns = document.querySelectorAll('#theme-icon-sun, .theme-icon-sun');
-
-      if (appState.theme === 'dark') {
-        html.classList.add('dark');
-        html.classList.remove('light');
-        moons.forEach(el => el.classList.add('hidden'));
-        suns.forEach(el => el.classList.remove('hidden'));
+      const htmlEl = document.documentElement;
+      const isDark = appState.theme === 'dark';
+      if (isDark) {
+        htmlEl.classList.add('dark');
       } else {
-        html.classList.remove('dark');
-        html.classList.add('light');
-        moons.forEach(el => el.classList.remove('hidden'));
-        suns.forEach(el => el.classList.add('hidden'));
+        htmlEl.classList.remove('dark');
       }
+
+      document.querySelectorAll('#theme-icon-moon, .theme-icon-moon').forEach(el => {
+        el.classList.toggle('hidden', isDark);
+      });
+      document.querySelectorAll('#theme-icon-sun, .theme-icon-sun').forEach(el => {
+        el.classList.toggle('hidden', !isDark);
+      });
     }
 
     function toggleTheme() {
@@ -1775,215 +1586,96 @@
       applyTheme();
     }
 
-    function updatePlanUI() {
-      const isPro = appState.plan !== 'free';
-      const planPill = document.getElementById('plan-pill');
-      const sidebarPlanLabel = document.getElementById('sidebar-plan-label');
-      const btnFree = document.getElementById('btn-plan-free');
-      const btnMonthly = document.getElementById('btn-plan-monthly');
-      const btnYearly = document.getElementById('btn-plan-yearly');
-
-      if (planPill) {
-        planPill.textContent = isPro ? 'Pro' : 'Grátis';
-        if (isPro) {
-          planPill.classList.add('text-accent', 'dark:text-accent-light', 'border-accent/30');
-        }
-      }
-      if (sidebarPlanLabel) {
-        sidebarPlanLabel.textContent = isPro ? 'Brecha Pro Ativo' : 'Plano Gratuito';
-      }
-      if (btnFree) {
-        btnFree.textContent = appState.plan === 'free' ? 'Plano atual' : 'Voltar ao Gratuito';
-      }
-      if (btnMonthly) {
-        btnMonthly.textContent = appState.plan === 'monthly' ? 'Plano ativo' : 'Tenha o Plano Mensal';
-      }
-      if (btnYearly) {
-        btnYearly.textContent = appState.plan === 'yearly' ? 'Plano ativo' : 'Tenha o plano Anual';
-      }
-      updateHourglassUI();
-    }
-
     // =========================================================================
-    // 7. AÇÕES DA FOLHA (COPIAR, BAIXAR, LIMPAR) E MODAIS
-    // =========================================================================
-    function copyCurrentPoem() {
-      const poem = getCurrentPoem();
-      if (!poem) {
-        showToast('A folha está vazia');
-        return;
-      }
-      const fullText = [poem.title, poem.content].filter(Boolean).join('\n\n').trim();
-      if (!fullText) {
-        showToast('A folha está vazia');
-        return;
-      }
-
-      const temp = document.createElement('textarea');
-      temp.value = fullText;
-      document.body.appendChild(temp);
-      temp.select();
-      document.execCommand('copy');
-      document.body.removeChild(temp);
-      showToast('Poema copiado para a área de transferência');
-    }
-
-    function downloadCurrentPoem() {
-      const poem = getCurrentPoem();
-      if (!poem) {
-        showToast('Escreva algo antes de baixar');
-        return;
-      }
-      const fullText = [poem.title, poem.content].filter(Boolean).join('\n\n').trim();
-      if (!fullText) {
-        showToast('Escreva algo antes de baixar');
-        return;
-      }
-
-      const blob = new Blob([fullText], { type: 'text/plain;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      const safeName = (poem.title || 'poema-brecha').toLowerCase().replace(/[^a-z0-9-_]+/g, '-');
-      a.href = url;
-      a.download = `${safeName}.txt`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-      showToast('Arquivo .txt baixado');
-    }
-
-    function confirmClearSheet() {
-      const modal = document.getElementById('custom-modal');
-      const title = document.getElementById('modal-title');
-      const body = document.getElementById('modal-body');
-      const cancelBtn = document.getElementById('modal-cancel');
-      const confirmBtn = document.getElementById('modal-confirm');
-
-      if (!modal) return;
-      title.textContent = 'Limpar folha atual?';
-      body.textContent = 'Todo o texto desta folha será apagado. Essa ação não pode ser desfeita.';
-      cancelBtn.textContent = 'Cancelar';
-      confirmBtn.textContent = 'Confirmar';
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-
-      cancelBtn.onclick = () => {
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
-      };
-
-      confirmBtn.onclick = () => {
-        const poem = getCurrentPoem();
-        if (poem) {
-          poem.title = '';
-          poem.content = '';
-          poem.updatedAt = Date.now();
-          saveState();
-        }
-        renderEditor();
-        renderPoemsList();
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
-        showToast('Folha limpa');
-      };
-    }
-
-    function openLimitModal() {
-      const modal = document.getElementById('limit-modal');
-      if (!modal) return;
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    }
-
-    function closeLimitModal() {
-      const modal = document.getElementById('limit-modal');
-      if (!modal) return;
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    }
-
-    function openWordDetailModal(word) {
-      const modal = document.getElementById('word-detail-modal');
-      const wordEl = document.getElementById('detail-word');
-      const sylEl = document.getElementById('detail-syllables');
-      const listEl = document.getElementById('detail-synonyms-list');
-      const insertBtn = document.getElementById('detail-insert-btn');
-
-      if (!modal) return;
-      const norm = normalizeWord(word);
-      const syl = countPoeticSyllables(norm);
-      const synonyms = POETIC_SYNONYMS[norm] || ['verso', 'canto', 'imagem', 'voz', 'ritmo'];
-
-      wordEl.textContent = word;
-      sylEl.textContent = `${syl} ${syl === 1 ? 'sílaba poética' : 'sílabas poéticas'}`;
-      listEl.innerHTML = synonyms.map(syn => `
-        <button
-          onclick="insertWordIntoEditor('${syn.replace(/'/g, "\\'")}'); closeWordDetailModal();"
-          class="px-3 py-1.5 rounded-xl text-xs font-serif bg-paper-light dark:bg-paper-dark border border-gray-200 dark:border-zinc-700 hover:border-accent transition cursor-pointer"
-        >
-          ${syn} (${countPoeticSyllables(syn)}s)
-        </button>
-      `).join('');
-
-      insertBtn.onclick = () => {
-        insertWordIntoEditor(word);
-        closeWordDetailModal();
-      };
-
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    }
-
-    function closeWordDetailModal() {
-      const modal = document.getElementById('word-detail-modal');
-      if (!modal) return;
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    }
-
-    // =========================================================================
-    // 8. NAVEGAÇÃO DE PLANOS E CHECKOUT
+    // 5. PLANOS, CHECKOUT E ATIVAÇÃO MERCADO PAGO
     // =========================================================================
     function openPlansView() {
-      document.getElementById('editor-view')?.classList.add('hidden');
-      document.getElementById('plans-view')?.classList.remove('hidden');
-      document.getElementById('back-to-editor-btn')?.classList.remove('hidden');
+      const plansView = document.getElementById('plans-view');
+      if (plansView) {
+        plansView.classList.remove('hidden');
+        setPlansBillingCycle(plansBillingCycle);
+        updatePlanUI();
+      }
     }
 
     function closePlansView() {
-      document.getElementById('plans-view')?.classList.add('hidden');
-      document.getElementById('editor-view')?.classList.remove('hidden');
-      document.getElementById('back-to-editor-btn')?.classList.add('hidden');
+      const plansView = document.getElementById('plans-view');
+      if (plansView) {
+        plansView.classList.add('hidden');
+      }
     }
 
-    function selectPlan(plan) {
-      if (plan === 'free') {
+    function setPlansBillingCycle(cycle) {
+      plansBillingCycle = cycle === 'yearly' ? 'yearly' : 'monthly';
+      const pill = document.getElementById('billing-toggle-pill');
+      const btnMonthly = document.getElementById('billing-toggle-monthly');
+      const btnYearly = document.getElementById('billing-toggle-yearly');
+      const proPrice = document.getElementById('plan-pro-price');
+      const proPeriod = document.getElementById('plan-pro-period');
+      const proBadge = document.getElementById('plan-pro-badge');
+      const sublimePrice = document.getElementById('plan-sublime-price');
+      const sublimePeriod = document.getElementById('plan-sublime-period');
+      const ultraSavings = document.getElementById('plan-ultra-savings');
+      const freePeriod = document.getElementById('plan-free-period');
+
+      const isYearly = plansBillingCycle === 'yearly';
+
+      if (pill) {
+        pill.classList.toggle('translate-x-0', !isYearly);
+        pill.classList.toggle('translate-x-full', isYearly);
+      }
+
+      if (btnMonthly && btnYearly) {
+        btnMonthly.setAttribute('aria-pressed', String(!isYearly));
+        btnYearly.setAttribute('aria-pressed', String(isYearly));
+
+        if (isYearly) {
+          btnMonthly.className = 'relative z-10 px-5 py-1.5 rounded-full text-xs font-medium text-ink-muted dark:text-ink-darkMuted hover:text-ink-light dark:hover:text-ink-dark transition-colors duration-300 cursor-pointer';
+          btnYearly.className = 'relative z-10 px-5 py-1.5 rounded-full text-xs font-medium text-black transition-colors duration-300 cursor-pointer';
+        } else {
+          btnMonthly.className = 'relative z-10 px-5 py-1.5 rounded-full text-xs font-medium text-black transition-colors duration-300 cursor-pointer';
+          btnYearly.className = 'relative z-10 px-5 py-1.5 rounded-full text-xs font-medium text-ink-muted dark:text-ink-darkMuted hover:text-ink-light dark:hover:text-ink-dark transition-colors duration-300 cursor-pointer';
+        }
+      }
+
+      if (freePeriod) freePeriod.textContent = isYearly ? '/ ano' : '/ mês';
+      if (proPrice) proPrice.textContent = isYearly ? 'R$ 108,36' : 'R$ 12,90';
+      if (proPeriod) proPeriod.textContent = isYearly ? '/ ano' : '/ mês';
+      if (proBadge) proBadge.classList.toggle('hidden', !isYearly);
+      if (sublimePrice) sublimePrice.textContent = isYearly ? 'R$ 504,00' : 'R$ 60';
+      if (sublimePeriod) sublimePeriod.textContent = isYearly ? '/ ano' : '/ mês';
+      if (ultraSavings) ultraSavings.classList.toggle('hidden', !isYearly);
+
+      updatePlanUI();
+    }
+
+    function selectPlan(planType) {
+      if (planType === 'free') {
         appState.plan = 'free';
         saveState();
         updatePlanUI();
         renderPoemsList();
         updateEditorMetricsAndRhymes();
+        closePlansView();
         showToast('Plano Gratuito selecionado');
       }
     }
 
     function openPixCheckout(planType) {
-      const isSublime = String(planType || '').startsWith('sublime');
-      const isYearly = String(planType || '').includes('yearly');
-      const normalizedPlan = isYearly ? 'yearly' : 'monthly';
-      const checkoutKey = isSublime
-        ? (isYearly ? 'sublime_yearly' : 'sublime_monthly')
-        : normalizedPlan;
-      const checkoutUrl = MERCADO_PAGO_CHECKOUT_URLS[checkoutKey];
+      const normalizedPlan = normalizePlanCode(planType);
+      const checkoutUrl = MERCADO_PAGO_CHECKOUT_URLS[normalizedPlan];
       if (!checkoutUrl) {
         showToast('Link do Mercado Pago não configurado para este plano');
         return;
       }
 
-      const label = isSublime
-        ? (isYearly ? 'Brecha Ultra Anual (R$ 504,00)' : 'Brecha Ultra Mensal (R$ 60,00)')
-        : (isYearly ? 'Brecha Pro Anual (R$ 108,36)' : 'Brecha Pro Mensal (R$ 12,90)');
+      const priceMap = {
+        pro_monthly: 'R$ 12,90',
+        pro_yearly: 'R$ 108,36',
+        ultra_monthly: 'R$ 60,00',
+        ultra_yearly: 'R$ 504,00'
+      };
+      const label = `${getPlanDisplayName(normalizedPlan)} (${priceMap[normalizedPlan] || ''})`;
       recordPendingCheckout(normalizedPlan);
 
       showToast(`Redirecionando para o pagamento do ${label}...`);
@@ -1993,11 +1685,15 @@
     function consumePlanActivationFromUrl() {
       try {
         const url = new URL(window.location.href);
-        const activation = (
-          url.searchParams.get('ativar') ||
-          url.searchParams.get('plano') ||
+        const statusParam = (
           url.searchParams.get('status') ||
           url.searchParams.get('collection_status') ||
+          url.searchParams.get('ativar') ||
+          ''
+        ).toLowerCase();
+        const planParam = (
+          url.searchParams.get('plano') ||
+          url.searchParams.get('plan') ||
           ''
         ).toLowerCase();
         const paymentToken = (
@@ -2009,24 +1705,45 @@
 
         let activatedPlan = null;
 
-        if (activation === 'pro_anual_ok' || activation === 'yearly' || activation === 'anual') {
-          activatedPlan = 'yearly';
-        } else if (activation === 'pro_mensal_ok' || activation === 'monthly' || activation === 'mensal' || activation === 'pro_ok') {
-          activatedPlan = 'monthly';
-        } else if (activation === 'approved' || activation === 'pago') {
+        if (planParam === 'ultra_anual' || planParam === 'ultra_yearly' || planParam === 'sublime_yearly') {
+          activatedPlan = 'ultra_yearly';
+        } else if (planParam === 'ultra' || planParam === 'ultra_mensal' || planParam === 'ultra_monthly' || planParam === 'sublime') {
+          activatedPlan = 'ultra_monthly';
+        } else if (planParam === 'pro_anual' || planParam === 'pro_yearly' || planParam === 'yearly' || planParam === 'anual') {
+          activatedPlan = 'pro_yearly';
+        } else if (planParam === 'pro' || planParam === 'pro_mensal' || planParam === 'pro_monthly' || planParam === 'monthly' || planParam === 'mensal') {
+          activatedPlan = 'pro_monthly';
+        }
+
+        if (!activatedPlan) {
+          if (statusParam === 'ultra_anual_ok') activatedPlan = 'ultra_yearly';
+          else if (statusParam === 'ultra_mensal_ok' || statusParam === 'ultra_ok') activatedPlan = 'ultra_monthly';
+          else if (statusParam === 'pro_anual_ok' || statusParam === 'yearly' || statusParam === 'anual') activatedPlan = 'pro_yearly';
+          else if (statusParam === 'pro_mensal_ok' || statusParam === 'monthly' || statusParam === 'mensal' || statusParam === 'pro_ok') activatedPlan = 'pro_monthly';
+        }
+
+        const isApprovedStatus = [
+          'approved', 'pago',
+          'pro_anual_ok', 'pro_mensal_ok', 'pro_ok',
+          'ultra_anual_ok', 'ultra_mensal_ok', 'ultra_ok'
+        ].includes(statusParam);
+
+        if (!activatedPlan && isApprovedStatus) {
           try {
             const pendingRaw = localStorage.getItem(PENDING_CHECKOUT_KEY);
             const pending = pendingRaw ? JSON.parse(pendingRaw) : null;
-            activatedPlan = pending && pending.plan === 'yearly' ? 'yearly' : 'monthly';
+            if (pending && pending.plan) {
+              activatedPlan = normalizePlanCode(pending.plan);
+            } else {
+              activatedPlan = 'pro_monthly';
+            }
           } catch (_) {
-            activatedPlan = 'monthly';
+            activatedPlan = 'pro_monthly';
           }
         }
 
-        if (activatedPlan) {
-          const isApprovedParam = ['pro_anual_ok', 'pro_mensal_ok', 'pro_ok', 'approved', 'pago'].includes(activation);
-          if (isApprovedParam || paymentToken) {
-            // Garante registro de sessão de checkout quando vier com retorno explícito de pagamento aprovado
+        if (activatedPlan && activatedPlan !== 'free') {
+          if (isApprovedStatus || paymentToken) {
             if (!hasValidPaymentConfirmation(activatedPlan)) {
               recordPendingCheckout(activatedPlan);
             }
@@ -2038,6 +1755,7 @@
 
           url.searchParams.delete('ativar');
           url.searchParams.delete('plano');
+          url.searchParams.delete('plan');
           url.searchParams.delete('status');
           url.searchParams.delete('collection_status');
           url.searchParams.delete('token');
@@ -2051,82 +1769,215 @@
       }
     }
 
+    // =========================================================================
+    // 6. AÇÕES DA FOLHA (COPIAR, BAIXAR) E MODAIS
+    // =========================================================================
     function showToast(message) {
       const container = document.getElementById('toast-container');
       if (!container) return;
-
-      const toast = document.createElement('div');
-      toast.className = 'px-4 py-2 rounded-full bg-ink-light text-white dark:bg-ink-dark dark:text-ink-light text-xs font-medium shadow-lg animate-rhyme';
-      toast.textContent = message;
-      container.appendChild(toast);
-
+      const el = document.createElement('div');
+      el.className = 'px-4 py-2 rounded-full bg-ink-light text-paper-light dark:bg-zinc-800 dark:text-ink-dark text-xs font-medium shadow-lg animate-rhyme';
+      el.textContent = message;
+      container.appendChild(el);
       setTimeout(() => {
-        toast.style.opacity = '0';
-        toast.style.transition = 'opacity 0.25s ease';
-        setTimeout(() => toast.remove(), 260);
-      }, 2400);
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => el.remove(), 260);
+      }, 2800);
+    }
+
+    function openConfirmModal(title, body, onConfirm) {
+      const modal = document.getElementById('custom-modal');
+      const titleEl = document.getElementById('modal-title');
+      const bodyEl = document.getElementById('modal-body');
+      const cancelBtn = document.getElementById('modal-cancel');
+      const confirmBtn = document.getElementById('modal-confirm');
+      if (!modal) return;
+
+      if (titleEl) titleEl.textContent = title;
+      if (bodyEl) bodyEl.textContent = body;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      const close = () => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      };
+
+      if (cancelBtn) cancelBtn.onclick = close;
+      if (confirmBtn) {
+        confirmBtn.onclick = () => {
+          close();
+          if (typeof onConfirm === 'function') onConfirm();
+        };
+      }
+    }
+
+    function openLimitModal() {
+      const modal = document.getElementById('limit-modal');
+      if (modal) {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+    }
+
+    function closeLimitModal() {
+      const modal = document.getElementById('limit-modal');
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+    }
+
+    function openWordDetailModal(word) {
+      const modal = document.getElementById('word-detail-modal');
+      const wordEl = document.getElementById('detail-word');
+      const sylEl = document.getElementById('detail-syllables');
+      const synListEl = document.getElementById('detail-synonyms-list');
+      const insertBtn = document.getElementById('detail-insert-btn');
+      if (!modal) return;
+
+      const sylCount = countPoeticSyllables(word);
+      const lower = (word || '').toLowerCase();
+      const synonyms = POETIC_SYNONYMS[lower] || findRhymesForWord(word).secondary.slice(0, 6);
+
+      if (wordEl) wordEl.textContent = word;
+      if (sylEl) sylEl.textContent = `${sylCount} ${sylCount === 1 ? 'sílaba poética' : 'sílabas poéticas'}`;
+
+      if (synListEl) {
+        synListEl.innerHTML = synonyms.length > 0
+          ? synonyms.map(syn => `
+              <button
+                type="button"
+                onclick="closeWordDetailModal(); insertWordIntoEditor('${syn.replace(/'/g, "\\'")}')"
+                class="px-3 py-1.5 rounded-full text-xs font-serif bg-paper-subtle dark:bg-paper-dark border border-gray-200 dark:border-zinc-800 hover:border-accent transition cursor-pointer"
+              >
+                ${syn}
+              </button>
+            `).join('')
+          : `<span class="text-xs text-ink-muted dark:text-ink-darkMuted">Sem sinônimos cadastrados para esta palavra.</span>`;
+      }
+
+      if (insertBtn) {
+        insertBtn.onclick = () => {
+          closeWordDetailModal();
+          insertWordIntoEditor(word);
+        };
+      }
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeWordDetailModal() {
+      const modal = document.getElementById('word-detail-modal');
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+    }
+
+    function copyCurrentPoem() {
+      const poem = getCurrentPoem();
+      const fullText = [poem.title, poem.content].filter(Boolean).join('\n\n').trim();
+      if (!fullText) {
+        showToast('A folha está vazia para copiar');
+        return;
+      }
+      const tempArea = document.createElement('textarea');
+      tempArea.value = fullText;
+      tempArea.style.position = 'fixed';
+      tempArea.style.opacity = '0';
+      document.body.appendChild(tempArea);
+      tempArea.select();
+      try {
+        document.execCommand('copy');
+        showToast('Poema copiado para a área de transferência');
+      } catch (err) {
+        showToast('Não foi possível copiar o texto');
+      }
+      document.body.removeChild(tempArea);
+    }
+
+    function downloadCurrentPoem() {
+      const poem = getCurrentPoem();
+      const fullText = [poem.title, poem.content].filter(Boolean).join('\n\n').trim();
+      if (!fullText) {
+        showToast('Escreva algo antes de baixar');
+        return;
+      }
+      const fileNameBase = (poem.title || 'poema-brecha')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-|-$/g, '') || 'poema-brecha';
+
+      const blob = new Blob([fullText], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${fileNameBase}.txt`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Arquivo .txt baixado');
     }
 
     // =========================================================================
-    // 9. INICIALIZAÇÃO E EVENTOS
+    // 7. INICIALIZAÇÃO
     // =========================================================================
     window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      applyTheme();
+      setupAutoPlanActivationListeners();
+      consumePlanActivationFromUrl();
+
+      const poem = getCurrentPoem();
       const titleInput = document.getElementById('poem-title-input');
       const editor = document.getElementById('poem-editor');
 
-      loadState();
-      applyTheme();
-      setPlansBillingCycle('monthly');
-      updateHourglassUI();
-      setupAutoPlanActivationListeners();
-      consumePlanActivationFromUrl();
-      renderEditor();
-      renderPoemsList();
-
-      setInterval(() => {
-        const refreshed = checkAndRefreshHourlyLimit();
-        updateHourglassUI();
-        if (refreshed) {
-          updateEditorMetricsAndRhymes();
-        }
-      }, 30000);
-
       if (titleInput) {
+        titleInput.value = poem.title || '';
         titleInput.addEventListener('input', () => {
-          const poem = ensureActivePoem();
-          poem.title = titleInput.value;
-          poem.updatedAt = Date.now();
+          const current = getCurrentPoem();
+          current.title = titleInput.value;
+          current.updatedAt = Date.now();
           saveState();
           renderPoemsList();
         });
       }
 
       if (editor) {
+        editor.value = poem.content || '';
         editor.addEventListener('input', () => {
-          const poem = ensureActivePoem();
-          poem.content = editor.value;
-          poem.updatedAt = Date.now();
+          const current = getCurrentPoem();
+          current.content = editor.value;
+          current.updatedAt = Date.now();
+          recordWrittenWordsUsage(editor.value);
           saveState();
-          updateEditorMetricsAndRhymes();
           renderPoemsList();
+          updateEditorMetricsAndRhymes();
         });
-
         editor.addEventListener('click', updateEditorMetricsAndRhymes);
         editor.addEventListener('keyup', updateEditorMetricsAndRhymes);
-
         editor.addEventListener('scroll', () => {
-          const gutter = document.getElementById('meter-gutter');
-          if (gutter) gutter.scrollTop = editor.scrollTop;
+          const gutterEl = document.getElementById('meter-gutter');
+          if (gutterEl) gutterEl.scrollTop = editor.scrollTop;
         });
       }
 
-      // Remove a tela de abertura (splash screen) suavemente
+      renderPoemsList();
+      updatePlanUI();
+      updateEditorMetricsAndRhymes();
+
       const splash = document.getElementById('splash-screen');
       if (splash) {
         setTimeout(() => {
           splash.classList.add('splash-exit');
           setTimeout(() => splash.remove(), 650);
-        }, 650);
+        }, 700);
       }
     });
   </script>
