@@ -182,7 +182,7 @@
   <div id="custom-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/40 backdrop-blur-sm p-4">
     <div class="bg-paper-light dark:bg-paper-darkSubtle border border-gray-200 dark:border-zinc-800 rounded-2xl max-w-sm w-full p-5 shadow-xl space-y-4">
       <h3 id="modal-title" class="font-serif text-lg font-medium text-ink-light dark:text-ink-dark">Confirmar ação</h3>
-      <p id="modal-body" class="text-sm text-ink-muted dark:text-ink-darkMuted leading-relaxed">Tem certeza?</p>
+      <p id="modal-body" class="text-sm text-ink-muted dark:text-ink-darkMuted leading-relaxed whitespace-pre-line">Tem certeza?</p>
       <div class="flex items-center justify-end gap-2 pt-2">
         <button id="modal-cancel" class="px-4 py-2 rounded-xl text-xs font-medium text-ink-muted dark:text-ink-darkMuted hover:bg-gray-100 dark:hover:bg-zinc-800 transition cursor-pointer">
           Cancelar
@@ -257,12 +257,10 @@
         </span>
       </div>
 
-      <!-- BARRA DE CARREGAMENTO DE 9 SEGUNDOS -->
       <div class="w-full h-1.5 rounded-full bg-gray-200 dark:bg-zinc-800 overflow-hidden">
         <div id="ad-progress-bar" class="h-full rounded-full bg-accent dark:bg-accent-light transition-all duration-1000 ease-linear" style="width: 0%;"></div>
       </div>
 
-      <!-- CONTEÚDO DO CARD DO ANÚNCIO (1 POR VEZ: BRECHA PRO OU BRECHA ULTRA) -->
       <div id="ad-card-content" class="space-y-3 pt-1">
         <h3 id="ad-card-title" class="font-serif text-2xl font-medium text-ink-light dark:text-ink-dark">
           Brecha Pro
@@ -384,9 +382,9 @@
 
         <div id="poems-list" class="mt-4 flex-1 overflow-y-auto space-y-1.5 pr-1"></div>
 
-        <div class="pt-3 border-t border-gray-200 dark:border-zinc-800 flex items-center justify-between text-[11px] text-ink-muted dark:text-ink-darkMuted">
+        <div class="pt-3 border-t border-gray-200 dark:border-zinc-800 flex flex-wrap items-center justify-between gap-2 text-[11px] text-ink-muted dark:text-ink-darkMuted">
           <span id="sidebar-plan-label">Plano Gratuito</span>
-          <div class="flex items-center gap-2.5">
+          <div class="flex items-center gap-2.5 shrink-0">
             <button onclick="openPlansView()" class="text-accent dark:text-accent-light font-medium hover:underline cursor-pointer">
               Ver planos
             </button>
@@ -467,7 +465,7 @@
           </div>
         </section>
 
-        <!-- PAINEL INFERIOR DE RIMAS EM TEMPO REAL (PREENCHE TODA A HORIZONTAL E SOBREPÕE A BARRA DIREITA) -->
+        <!-- PAINEL INFERIOR DE RIMAS EM TEMPO REAL -->
         <section class="relative z-30 h-[42%] min-h-[210px] max-h-[340px] w-full px-4 sm:px-8 py-4 bg-paper-subtle dark:bg-paper-darkSubtle border-t border-neutral-300 dark:border-zinc-800/80 flex flex-col overflow-hidden shrink-0">
           <div class="w-full flex-1 flex flex-col min-h-0">
 
@@ -483,7 +481,6 @@
               </div>
             </div>
 
-            <!-- GRADE DE SUGESTÕES DE RIMAS -->
             <div id="rhymes-container" class="flex-1 overflow-y-auto pr-1 space-y-4">
               <div id="empty-rhymes-state" class="h-full flex flex-col items-center justify-center text-center py-4">
                 <p class="text-xs sm:text-sm text-ink-muted dark:text-ink-darkMuted max-w-md">
@@ -498,10 +495,8 @@
                 </div>
               </div>
 
-              <!-- PRIMEIRO BLOCO: RIMAS DIRETAS DA PALAVRA DIGITADA -->
-              <div id="rhymes-grid" class="hidden grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2"></div>
+              <div id="rhymes-grid" class="hidden grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2"></div>
 
-              <!-- SEGUNDO BLOCO: OUTRAS SUGESTÕES (TOANTES, SINÔNIMOS E CAMPO POÉTICO) -->
               <div id="secondary-suggestions-section" class="hidden pt-2 border-t border-gray-200/80 dark:border-zinc-800/80 space-y-2">
                 <div class="flex items-center justify-between">
                   <span class="text-[11px] font-medium text-ink-muted dark:text-ink-darkMuted">
@@ -511,7 +506,6 @@
                 <div id="secondary-suggestions-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2"></div>
               </div>
 
-              <!-- BANNER SUTIL DE UPGRADE -->
               <div id="free-limit-banner" class="hidden mt-3 p-3 rounded-xl bg-paper-light dark:bg-paper-dark border border-gray-200 dark:border-zinc-800 flex items-center justify-between gap-3">
                 <div class="text-xs text-ink-muted dark:text-ink-darkMuted">
                   <span class="font-medium text-ink-light dark:text-ink-dark">Modo Gratuito:</span> exibindo as 9 primeiras sugestões. Desbloqueie dezenas de rimas raras e sinônimos no <span class="text-accent dark:text-accent-light font-medium">Brecha Pro</span>.
@@ -551,129 +545,121 @@
       </div>
 
       <div class="text-center space-y-2 max-w-xl mx-auto">
-            <h2 class="font-serif text-2xl sm:text-3xl font-medium text-ink-light dark:text-ink-dark">
-              Atualize para ter mais acesso ao Brecha
-            </h2>
-            <p class="text-xs sm:text-sm text-ink-muted dark:text-ink-darkMuted">
-              Cancele quando quiser. Ao assinar, você concorda com os termos do Brecha e das ofertas.
+        <h2 class="font-serif text-2xl sm:text-3xl font-medium text-ink-light dark:text-ink-dark">
+          Atualize para ter mais acesso ao Brecha
+        </h2>
+        <p class="text-xs sm:text-sm text-ink-muted dark:text-ink-darkMuted">
+          Cancele quando quiser. Ao assinar, você concorda com os termos do Brecha e das ofertas.
+        </p>
+
+        <div class="pt-3 flex justify-center">
+          <div class="relative inline-grid grid-cols-2 items-center" role="tablist" aria-label="Periodicidade dos planos">
+            <span
+              id="billing-toggle-pill"
+              aria-hidden="true"
+              class="pointer-events-none absolute inset-y-0 left-0 w-1/2 rounded-full bg-white border border-gray-200 dark:border-zinc-700 shadow-xs transition-transform duration-300 ease-out translate-x-0"
+            ></span>
+            <button
+              id="billing-toggle-monthly"
+              type="button"
+              onclick="setPlansBillingCycle('monthly')"
+              aria-pressed="true"
+              class="relative z-10 px-5 py-1.5 rounded-full text-xs font-medium text-black transition-colors duration-300 cursor-pointer"
+            >
+              Mensal
+            </button>
+            <button
+              id="billing-toggle-yearly"
+              type="button"
+              onclick="setPlansBillingCycle('yearly')"
+              aria-pressed="false"
+              class="relative z-10 px-5 py-1.5 rounded-full text-xs font-medium text-ink-muted dark:text-ink-darkMuted hover:text-ink-light dark:hover:text-ink-dark transition-colors duration-300 cursor-pointer"
+            >
+              Anual
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 md:grid-rows-[auto_auto_1fr_auto] gap-x-5 gap-y-4 items-stretch">
+        <div class="rounded-2xl p-6 bg-paper-subtle dark:bg-paper-darkSubtle border border-gray-200 dark:border-zinc-800 hover:border-accent dark:hover:border-accent-light transition-colors grid grid-rows-[auto_auto_1fr_auto] md:row-span-4 md:grid-rows-subgrid gap-y-4 h-full">
+          <div>
+            <h3 class="font-serif text-lg font-medium">Gratuito</h3>
+            <p class="text-xs text-ink-muted dark:text-ink-darkMuted mt-1">120 palavras</p>
+          </div>
+          <div class="min-h-[3.25rem] flex flex-col justify-start">
+            <div class="flex items-baseline gap-1">
+              <span class="font-serif text-3xl font-medium">R$ 0</span>
+              <span id="plan-free-period" class="text-xs text-ink-muted dark:text-ink-darkMuted">/ mês</span>
+            </div>
+          </div>
+          <ul class="space-y-2.5 text-xs text-ink-muted dark:text-ink-darkMuted pt-3 border-t border-gray-200 dark:border-zinc-800">
+            <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> Rimas em tempo real</li>
+            <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> Até 6 poemas no Caderno</li>
+            <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> Exportação em texto (.txt)</li>
+          </ul>
+          <button id="btn-plan-free" onclick="selectPlan('free')" class="mt-2 w-full py-2.5 px-5 rounded-full text-xs font-medium bg-accent text-white hover:opacity-95 transition cursor-pointer">
+            Plano atual
+          </button>
+        </div>
+
+        <div class="rounded-2xl p-6 bg-paper-subtle dark:bg-paper-darkSubtle border border-gray-200 dark:border-zinc-800 hover:border-accent dark:hover:border-accent-light transition-colors grid grid-rows-[auto_auto_1fr_auto] md:row-span-4 md:grid-rows-subgrid gap-y-4 relative h-full">
+          <span id="plan-pro-badge" class="hidden absolute -top-3 right-5 px-2.5 py-0.5 rounded-full text-[10px] font-medium bg-accent text-white">
+            Economize 30%
+          </span>
+          <div>
+            <h3 class="font-serif text-lg font-medium">Brecha Pro</h3>
+            <p id="plan-pro-subtitle" class="text-xs text-ink-muted dark:text-ink-darkMuted mt-1">1200 palavras (refresca a cada 60 minutos)</p>
+          </div>
+          <div class="min-h-[3.25rem] flex flex-col justify-start">
+            <div class="flex items-baseline gap-1">
+              <span id="plan-pro-price" class="font-serif text-3xl font-medium">R$ 12,90</span>
+              <span id="plan-pro-period" class="text-xs text-ink-muted dark:text-ink-darkMuted">/ mês</span>
+            </div>
+          </div>
+          <ul class="space-y-2.5 text-xs text-ink-muted dark:text-ink-darkMuted pt-3 border-t border-gray-200 dark:border-zinc-800">
+            <li class="text-[11px] font-semibold tracking-wide text-accent dark:text-accent-light">+ Produtividade</li>
+            <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> Limite maior de rimas sugeridas</li>
+            <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> Limite maior de uso</li>
+            <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> Limite maior do Caderno de poemas</li>
+            <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> Exportação completa do caderno</li>
+          </ul>
+          <button id="btn-plan-pro" onclick="openPixCheckout(plansBillingCycle === 'yearly' ? 'yearly' : 'monthly')" class="mt-2 w-full py-2.5 px-5 rounded-full text-xs font-medium bg-accent text-white hover:opacity-95 transition cursor-pointer">
+            Assinar Brecha Pro
+          </button>
+        </div>
+
+        <div class="rounded-2xl p-6 bg-paper-subtle dark:bg-paper-darkSubtle border border-gray-200 dark:border-zinc-800 hover:border-accent dark:hover:border-accent-light transition-colors grid grid-rows-[auto_auto_1fr_auto] md:row-span-4 md:grid-rows-subgrid gap-y-4 relative h-full">
+          <div>
+            <h3 class="font-serif text-lg font-medium">Brecha Ultra</h3>
+            <p class="text-xs text-ink-muted dark:text-ink-darkMuted mt-1">120.000 palavras (refresca a cada 24h)</p>
+          </div>
+          <div class="min-h-[3.25rem] flex flex-col justify-start">
+            <div class="flex items-baseline gap-1">
+              <span id="plan-sublime-price" class="font-serif text-3xl font-medium">R$ 60</span>
+              <span id="plan-sublime-period" class="text-xs text-ink-muted dark:text-ink-darkMuted">/ mês</span>
+            </div>
+            <p id="plan-ultra-savings" class="hidden text-[11px] font-medium text-accent dark:text-accent-light mt-1">
+              Economize R$216,00
             </p>
-
-            <!-- SELETOR EM CÁPSULA: MENSAL / ANUAL -->
-            <div class="pt-3 flex justify-center">
-              <div class="relative inline-grid grid-cols-2 items-center" role="tablist" aria-label="Periodicidade dos planos">
-                <span
-                  id="billing-toggle-pill"
-                  aria-hidden="true"
-                  class="pointer-events-none absolute inset-y-0 left-0 w-1/2 rounded-full bg-white border border-gray-200 dark:border-zinc-700 shadow-xs transition-transform duration-300 ease-out translate-x-0"
-                ></span>
-                <button
-                  id="billing-toggle-monthly"
-                  type="button"
-                  onclick="setPlansBillingCycle('monthly')"
-                  aria-pressed="true"
-                  class="relative z-10 px-5 py-1.5 rounded-full text-xs font-medium text-black transition-colors duration-300 cursor-pointer"
-                >
-                  Mensal
-                </button>
-                <button
-                  id="billing-toggle-yearly"
-                  type="button"
-                  onclick="setPlansBillingCycle('yearly')"
-                  aria-pressed="false"
-                  class="relative z-10 px-5 py-1.5 rounded-full text-xs font-medium text-ink-muted dark:text-ink-darkMuted hover:text-ink-light dark:hover:text-ink-dark transition-colors duration-300 cursor-pointer"
-                >
-                  Anual
-                </button>
-              </div>
-            </div>
           </div>
-
-          <!-- CARDS DOS 3 PLANOS -->
-          <div class="grid grid-cols-1 md:grid-cols-3 md:grid-rows-[auto_auto_1fr_auto] gap-x-5 gap-y-4 items-stretch">
-            <!-- Plano 1: Gratuito -->
-            <div class="rounded-2xl p-6 bg-paper-subtle dark:bg-paper-darkSubtle border border-gray-200 dark:border-zinc-800 hover:border-accent dark:hover:border-accent-light transition-colors grid grid-rows-[auto_auto_1fr_auto] md:row-span-4 md:grid-rows-subgrid gap-y-4 h-full">
-              <div>
-                <h3 class="font-serif text-lg font-medium">Gratuito</h3>
-                <p class="text-xs text-ink-muted dark:text-ink-darkMuted mt-1">120 palavras</p>
-              </div>
-              <div class="min-h-[3.25rem] flex flex-col justify-start">
-                <div class="flex items-baseline gap-1">
-                  <span class="font-serif text-3xl font-medium">R$ 0</span>
-                  <span id="plan-free-period" class="text-xs text-ink-muted dark:text-ink-darkMuted">/ mês</span>
-                </div>
-              </div>
-              <ul class="space-y-2.5 text-xs text-ink-muted dark:text-ink-darkMuted pt-3 border-t border-gray-200 dark:border-zinc-800">
-                <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> Rimas em tempo real</li>
-                <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> Até 6 poemas no Caderno</li>
-                <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> Exportação em texto (.txt)</li>
-              </ul>
-              <button id="btn-plan-free" onclick="selectPlan('free')" class="mt-2 w-full py-2.5 px-5 rounded-full text-xs font-medium bg-accent text-white hover:opacity-95 transition cursor-pointer">
-                Plano atual
-              </button>
-            </div>
-
-            <!-- Plano 2: Brecha Pro -->
-            <div class="rounded-2xl p-6 bg-paper-subtle dark:bg-paper-darkSubtle border border-gray-200 dark:border-zinc-800 hover:border-accent dark:hover:border-accent-light transition-colors grid grid-rows-[auto_auto_1fr_auto] md:row-span-4 md:grid-rows-subgrid gap-y-4 relative h-full">
-              <span id="plan-pro-badge" class="hidden absolute -top-3 right-5 px-2.5 py-0.5 rounded-full text-[10px] font-medium bg-accent text-white">
-                Economize 30%
-              </span>
-              <div>
-                <h3 class="font-serif text-lg font-medium">Brecha Pro</h3>
-                <p id="plan-pro-subtitle" class="text-xs text-ink-muted dark:text-ink-darkMuted mt-1">1200 palavras (refresca a cada 60 minutos)</p>
-              </div>
-              <div class="min-h-[3.25rem] flex flex-col justify-start">
-                <div class="flex items-baseline gap-1">
-                  <span id="plan-pro-price" class="font-serif text-3xl font-medium">R$ 12,90</span>
-                  <span id="plan-pro-period" class="text-xs text-ink-muted dark:text-ink-darkMuted">/ mês</span>
-                </div>
-              </div>
-              <ul class="space-y-2.5 text-xs text-ink-muted dark:text-ink-darkMuted pt-3 border-t border-gray-200 dark:border-zinc-800">
-                <li class="text-[11px] font-semibold tracking-wide text-accent dark:text-accent-light">+ Produtividade</li>
-                <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> Limite maior de rimas sugeridas</li>
-                <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> Limite maior de uso</li>
-                <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> Limite maior do Caderno de poemas</li>
-                <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> Exportação completa do caderno</li>
-              </ul>
-              <button id="btn-plan-pro" onclick="openPixCheckout(plansBillingCycle === 'yearly' ? 'yearly' : 'monthly')" class="mt-2 w-full py-2.5 px-5 rounded-full text-xs font-medium bg-accent text-white hover:opacity-95 transition cursor-pointer">
-                Assinar Brecha Pro
-              </button>
-            </div>
-
-            <!-- Plano 3: Brecha Ultra -->
-            <div class="rounded-2xl p-6 bg-paper-subtle dark:bg-paper-darkSubtle border border-gray-200 dark:border-zinc-800 hover:border-accent dark:hover:border-accent-light transition-colors grid grid-rows-[auto_auto_1fr_auto] md:row-span-4 md:grid-rows-subgrid gap-y-4 relative h-full">
-              <div>
-                <h3 class="font-serif text-lg font-medium">Brecha Ultra</h3>
-                <p class="text-xs text-ink-muted dark:text-ink-darkMuted mt-1">120.000 palavras (refresca a cada 24h)</p>
-              </div>
-              <div class="min-h-[3.25rem] flex flex-col justify-start">
-                <div class="flex items-baseline gap-1">
-                  <span id="plan-sublime-price" class="font-serif text-3xl font-medium">R$ 60</span>
-                  <span id="plan-sublime-period" class="text-xs text-ink-muted dark:text-ink-darkMuted">/ mês</span>
-                </div>
-                <p id="plan-ultra-savings" class="hidden text-[11px] font-medium text-accent dark:text-accent-light mt-1">
-                  Economize R$216,00
-                </p>
-              </div>
-              <ul class="space-y-2.5 text-xs text-ink-muted dark:text-ink-darkMuted pt-3 border-t border-gray-200 dark:border-zinc-800">
-                <li class="text-[11px] font-semibold tracking-wide text-accent dark:text-accent-light">+ Produtividade</li>
-                <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> Tudo do Brecha Pro incluído</li>
-                <li class="text-[11px] font-semibold tracking-wide text-accent dark:text-accent-light pt-1">+ Criatividade</li>
-                <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> Expanda o limite do Caderno com prioridade</li>
-                <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> Vocabulário raro</li>
-                <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> Acesso antecipado a novos recursos</li>
-              </ul>
-              <button id="btn-plan-sublime" onclick="openPixCheckout(plansBillingCycle === 'yearly' ? 'sublime_yearly' : 'sublime_monthly')" class="mt-2 w-full py-2.5 px-5 rounded-full text-xs font-medium bg-accent text-white hover:opacity-95 transition cursor-pointer">
-                Assinar Brecha Ultra
-              </button>
-            </div>
-          </div>
+          <ul class="space-y-2.5 text-xs text-ink-muted dark:text-ink-darkMuted pt-3 border-t border-gray-200 dark:border-zinc-800">
+            <li class="text-[11px] font-semibold tracking-wide text-accent dark:text-accent-light">+ Produtividade</li>
+            <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> Tudo do Brecha Pro incluído</li>
+            <li class="text-[11px] font-semibold tracking-wide text-accent dark:text-accent-light pt-1">+ Criatividade</li>
+            <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> Expanda o limite do Caderno com prioridade</li>
+            <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> Vocabulário raro</li>
+            <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> Acesso antecipado a novos recursos</li>
+          </ul>
+          <button id="btn-plan-sublime" onclick="openPixCheckout(plansBillingCycle === 'yearly' ? 'sublime_yearly' : 'sublime_monthly')" class="mt-2 w-full py-2.5 px-5 rounded-full text-xs font-medium bg-accent text-white hover:opacity-95 transition cursor-pointer">
+            Assinar Brecha Ultra
+          </button>
+        </div>
       </div>
     </div>
+  </div>
 
   <script>
-    // =========================================================================
-    // 1. DADOS E ESTADO DO APLICATIVO
-    // =========================================================================
     const STORAGE_KEY = 'brecha_app_state_v3';
     const TERMS_ACCEPTED_KEY = 'brecha_terms_accepted_v1';
     const PENDING_CHECKOUT_KEY = 'brecha_pending_checkout_v1';
@@ -714,8 +700,8 @@
 
     let appState = {
       theme: 'dark',
-      plan: 'free', // 'free' | 'pro' | 'ultra'
-      billingCycle: 'monthly', // 'monthly' | 'yearly'
+      plan: 'free',
+      billingCycle: 'monthly',
       poems: [],
       currentPoemId: null,
       wordUsage: {
@@ -730,11 +716,7 @@
     let adIntervalId = null;
     let adCardToggleIndex = 0;
 
-    // =========================================================================
-    // 2. LÉXICO DA LÍNGUA PORTUGUESA (1.003+ PALAVRAS ÚNICAS)
-    // =========================================================================
     const RAW_PORTUGUESE_WORDS = [
-      // Substantivos e sentimentos essenciais
       'amor', 'dor', 'flor', 'cor', 'calor', 'sabor', 'valor', 'favor', 'temor', 'clamor', 'splendor', 'esplendor', 'ardor', 'pudor', 'rumor', 'humor', 'motor', 'autor', 'doutor', 'pastor', 'cantor', 'pintor', 'escritor', 'sonhador', 'criador', 'senhor', 'melhor', 'pior', 'maior', 'menor', 'exterior', 'interior', 'superior', 'inferior', 'anterior', 'posterior', 'suor', 'rigor', 'vigor', 'terror', 'horror', 'erro', 'ferro', 'cerro', 'desterro', 'enterro',
       'mar', 'ar', 'lar', 'par', 'bar', 'olhar', 'lugar', 'altar', 'lunar', 'solar', 'pomar', 'pesar', 'andar', 'cantar', 'amar', 'sonhar', 'chorar', 'voar', 'brilhar', 'calar', 'falar', 'lembrar', 'esquecer', 'viver', 'morrer', 'nascer', 'crescer', 'sofrer', 'vencer', 'perder', 'saber', 'querer', 'poder', 'dizer', 'fazer', 'trazer', 'ver', 'ler', 'crer', 'ser', 'ter', 'estar', 'partir', 'sentir', 'sorrir', 'dormir', 'abrir', 'seguir', 'fugir', 'cair', 'sair', 'vir', 'ir',
       'saudade', 'verdade', 'liberdade', 'cidade', 'idade', 'vontade', 'bondade', 'maldade', 'vaidade', 'pietade', 'piedade', 'claridade', 'escuridão', 'solidão', 'paixão', 'canção', 'coração', 'emoção', 'razão', 'ilusão', 'visão', 'missão', 'prissão', 'prisão', 'mão', 'chão', 'pão', 'vão', 'cão', 'irmão', 'verão', 'inverno', 'eterno', 'inferno', 'caderno', 'terno', 'materno', 'paterno', 'moderno', 'governo',
@@ -839,9 +821,6 @@
       tristeza: ['melancolia', 'pesar', 'amargura', 'desalento', 'sombra', 'pranto']
     };
 
-    // =========================================================================
-    // 3. PERSISTÊNCIA, TEMA E CONTROLE DE PLANOS
-    // =========================================================================
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
@@ -926,9 +905,6 @@
       saveState();
     }
 
-    // =========================================================================
-    // 4. TERMO DE USO (PRIMEIRA ENTRADA)
-    // =========================================================================
     function openTermsModalIfFirstVisit() {
       try {
         if (localStorage.getItem(TERMS_ACCEPTED_KEY) === 'true') return;
@@ -979,9 +955,6 @@
       showToast('Bem-vindo ao Brecha.');
     }
 
-    // =========================================================================
-    // 5. CONTROLE DE PALAVRAS, AMPULHETA E ANÚNCIO INTERNO DE 9 SEGUNDOS
-    // =========================================================================
     function countWords(text) {
       const matches = (text || '').trim().match(/[A-Za-zÀ-ÖØ-öø-ÿ0-9'-]+/g);
       return matches ? matches.length : 0;
@@ -1084,7 +1057,6 @@
         adIntervalId = null;
       }
 
-      // Alterna 1 card por vez entre Brecha Pro e Brecha Ultra
       const isProCard = adCardToggleIndex % 2 === 0;
       adCardToggleIndex++;
 
@@ -1180,9 +1152,6 @@
       openPlansView();
     }
 
-    // =========================================================================
-    // 6. RIMAS EM TEMPO REAL, MÉTRICA POÉTICA E CADERNO
-    // =========================================================================
     function normalizeText(str) {
       return (str || '')
         .toLowerCase()
@@ -1244,7 +1213,6 @@
       const directSet = new Set();
       const secondarySet = new Set();
 
-      // 1. Grupos curados
       for (const group of CURATED_RHYME_GROUPS) {
         if (group.some(item => normalizeText(item) === norm)) {
           group.forEach(item => {
@@ -1253,7 +1221,6 @@
         }
       }
 
-      // 2. Sufixos fonéticos no léxico
       const suffix3 = norm.slice(-3);
       const suffix2 = norm.slice(-2);
       const vowelsOnly = norm.replace(/[^aeiou]/g, '').slice(-2);
@@ -1277,7 +1244,6 @@
         }
       }
 
-      // 3. Sinônimos poéticos
       const syns = POETIC_SYNONYMS[clean] || POETIC_SYNONYMS[norm] || [];
       syns.forEach(s => {
         if (normalizeText(s) !== norm) secondarySet.add(s);
@@ -1306,7 +1272,6 @@
       if (verseCountEl) verseCountEl.textContent = `${nonEmptyVerses} ${nonEmptyVerses === 1 ? 'verso' : 'versos'}`;
       if (wordCountEl) wordCountEl.textContent = `${totalWords} ${totalWords === 1 ? 'palavra' : 'palavras'}`;
 
-      // Régua discreta de sílabas poéticas
       const gutterEl = document.getElementById('meter-gutter');
       if (gutterEl) {
         gutterEl.innerHTML = lines
@@ -1482,7 +1447,6 @@
       }
     }
 
-    // Caderno e Barra Lateral Esquerda
     function toggleLeftSidebar() {
       const sidebar = document.getElementById('left-sidebar');
       if (!sidebar) return;
@@ -1629,9 +1593,6 @@
       showToast('Arquivo .txt baixado');
     }
 
-    // =========================================================================
-    // 6B. VIEW DE PLANOS E CHECKOUT MERCADO PAGO
-    // =========================================================================
     function openPlansView() {
       const view = document.getElementById('plans-view');
       if (view) {
@@ -1801,18 +1762,40 @@
       deferredBrechaPrompt = e;
     });
 
+    window.addEventListener('appinstalled', () => {
+      deferredBrechaPrompt = null;
+      showToast('Brecha instalado no dispositivo!');
+    });
+
     function installBrechaApp() {
+      if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true) {
+        showToast('O Brecha já está aberto como aplicativo.');
+        return;
+      }
+
       if (deferredBrechaPrompt) {
         deferredBrechaPrompt.prompt();
-        deferredBrechaPrompt.userChoice.then(() => {
+        deferredBrechaPrompt.userChoice.then((choiceResult) => {
           deferredBrechaPrompt = null;
+          if (choiceResult && choiceResult.outcome === 'accepted') {
+            showToast('Instalando o Brecha...');
+          } else {
+            showToast('Instalação cancelada. Você pode tentar novamente quando quiser.');
+          }
         });
         return;
       }
-      showToast('No navegador do celular, toque em Compartilhar ou no menu (⋮) e escolha "Adicionar à tela inicial".');
+
+      openConfirmModal(
+        'Instalar Brecha no celular',
+        'Se a janela de instalação não abriu sozinha, abra este link no Chrome do Android, toque nos 3 pontos (⋮) no canto superior direito e escolha "Instalar aplicativo" ou "Adicionar à tela inicial".\n\nLink: https://beneditojuniorbr.github.io/brecha-aplicativo/',
+        () => {
+          const targetUrl = 'https://beneditojuniorbr.github.io/brecha-aplicativo/';
+          window.open(targetUrl, '_blank', 'noopener,noreferrer');
+        }
+      );
     }
 
-    // Utilitários de UI (Toast, Modal de confirmação e Escape HTML)
     function showToast(message) {
       const container = document.getElementById('toast-container');
       if (!container) return;
@@ -1864,9 +1847,6 @@
         .replace(/'/g, '&#39;');
     }
 
-    // =========================================================================
-    // 7. INICIALIZAÇÃO E REGISTRO DO SERVICE WORKER (PWA / APK)
-    // =========================================================================
     if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.protocol === 'http:')) {
       window.addEventListener('load', () => {
         navigator.serviceWorker.register('./sw.js', { scope: './' })
