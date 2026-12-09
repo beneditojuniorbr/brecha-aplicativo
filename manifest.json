@@ -1,7 +1,7 @@
 {
 "name": "Brecha — Oficina Poética em Tempo Real",
 "short_name": "Brecha",
-"description": "Oficina poética minimalista com rimas em tempo real, métrica silenciosa e caderno de poemas.",
+"description": "Editor Numero 1 para Poetas",
 "start_url": "./",
 "scope": "./",
 "display": "standalone",
