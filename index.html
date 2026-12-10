@@ -8,10 +8,12 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Brecha" />
-  <link rel="manifest" href="manifest.json" />
-  <!-- Capa/ícone do aplicativo em ./icone 2.png -->
-  <link rel="icon" type="image/png" href="./icone 2.png" />
-  <link rel="apple-touch-icon" href="./icone 2.png" />
+  <link id="brecha-manifest-link" rel="manifest" href="manifest.json" />
+  <!-- Ícone do aplicativo / capa exibido entre os outros aplicativos (PWA / ícone da página / apple-touch-icon) em ./icon4.png -->
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon4.png" />
+  <link rel="icon" type="image/png" sizes="512x512" href="./icon4.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icon4.png" />
+  <link rel="apple-touch-icon" href="./icon4.png" />
   <title>Brecha — O 1º Editor dedicado em Poesia</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -50,6 +52,47 @@
         }
       }
     }
+  </script>
+
+  <script>
+    // Injeta um manifesto embutido via Blob apontando para ./icon4.png para que o ícone apareça entre os outros aplicativos (PWA/APK/atalho)
+    (function injectEmbeddedManifestWithIcon4() {
+      try {
+        const icon4Url = new URL('./icon4.png', window.location.href).href;
+        const manifestObj = {
+          name: 'Brecha — O 1º Editor dedicado em Poesia',
+          short_name: 'Brecha',
+          description: 'Editor poético em tempo real com rimas, métrica e caderno de versos.',
+          start_url: './',
+          scope: './',
+          display: 'standalone',
+          background_color: '#171717',
+          theme_color: '#171717',
+          icons: [
+            {
+              src: icon4Url,
+              sizes: '192x192',
+              type: 'image/png',
+              purpose: 'any maskable'
+            },
+            {
+              src: icon4Url,
+              sizes: '512x512',
+              type: 'image/png',
+              purpose: 'any maskable'
+            }
+          ]
+        };
+        const blob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+        const blobUrl = URL.createObjectURL(blob);
+        const manifestLink = document.getElementById('brecha-manifest-link');
+        if (manifestLink) {
+          manifestLink.setAttribute('href', blobUrl);
+        }
+      } catch (e) {
+        console.warn('Manifesto embutido não aplicado:', e);
+      }
+    })();
   </script>
 
   <style>
