@@ -794,7 +794,7 @@
       free: {
         name: 'Plano Gratuito',
         maxPoems: 6,
-        maxRhymes: 9,
+        maxRhymes: 10,
         wordLimit: 72,
         refreshMinutes: 15,
         adBonusWords: 72
@@ -802,7 +802,7 @@
       pro: {
         name: 'Brecha Pro',
         maxPoems: 9999,
-        maxRhymes: 45,
+        maxRhymes: 9999,
         wordLimit: 720,
         refreshMinutes: 60,
         adBonusWords: 720
@@ -810,7 +810,7 @@
       ultra: {
         name: 'Brecha Ultra',
         maxPoems: 9999,
-        maxRhymes: 120,
+        maxRhymes: 9999,
         wordLimit: 7200,
         refreshMinutes: 1440,
         adBonusWords: 7200
@@ -850,24 +850,198 @@
     let openPoemMenuId = null;
     let activeDetailWord = '';
 
+    // =========================================================================
+    // DICIONÁRIO LÉXICO E FONÉTICO DA LÍNGUA PORTUGUESA (PT-BR)
+    // =========================================================================
     const RHYME_DICTIONARY = {
-      'saudade': ['verdade', 'cidade', 'vontade', 'idade', 'metade', 'claridade', 'eternidade', 'liberdade', 'amizade', 'serenidade', 'tempestade', 'felicidade'],
-      'mar': ['amar', 'luar', 'olhar', 'sonhar', 'cantar', 'chegar', 'ficar', 'voltar', 'respirar', 'silenciar', 'navegar', 'iluminar'],
-      'noite': ['açoite', 'pernoite', 'foice', 'voz', 'luz', 'cruz', 'seduz', 'conduz', 'reluz'],
-      'silêncio': ['ausência', 'essência', 'paciência', 'presença', 'cadência', 'inocência', 'existência', 'consciência', 'clemência', 'reverência'],
-      'amor': ['flor', 'dor', 'calor', 'sabor', 'esplendor', 'ardor', 'clamor', 'temor', 'valor', 'poeta', 'sonhador', 'beija-flor'],
-      'dor': ['amor', 'flor', 'calor', 'temor', 'clamor', 'valor', 'esplendor', 'ardor', 'rigor', 'pudor'],
-      'flor': ['amor', 'dor', 'calor', 'cor', 'sabor', 'esplendor', 'primor', 'frescor', 'ardor'],
-      'coração': ['canção', 'paixão', 'solidão', 'ilusão', 'mão', 'chão', 'razão', 'emoção', 'imensidão', 'devaneio', 'perdão', 'estação'],
-      'solidão': ['coração', 'canção', 'paixão', 'ilusão', 'mão', 'chão', 'razão', 'emoção', 'imensidão', 'perdão', 'escuridão'],
-      'tempo': ['vento', 'momento', 'pensamento', 'sentimento', 'lamento', 'alento', 'tormento', 'firmamento', 'encantamento', 'esquecimento'],
-      'vento': ['tempo', 'momento', 'pensamento', 'sentimento', 'lamento', 'alento', 'tormento', 'firmamento', 'movimento', 'acalento'],
-      'luz': ['cruz', 'conduz', 'reluz', 'seduz', 'traduz', 'produz', 'reduz', 'capuz'],
-      'céu': ['véu', 'léu', 'mel', 'papel', 'cruel', 'fiel', 'anel', 'pincel'],
-      'vida': ['ferida', 'partida', 'despedida', 'perdida', 'querida', 'guarida', 'medida', 'saída', 'batida', 'esquecida'],
-      'alma': ['calma', 'palma', 'acalma', 'embalsama', 'chama', 'derrama', 'ama', 'rama'],
-      'olhar': ['mar', 'luar', 'amar', 'sonhar', 'cantar', 'chorar', 'lembrar', 'encontrar', 'esperar', 'despertar']
+      'saudade': ['verdade', 'cidade', 'vontade', 'idade', 'metade', 'claridade', 'eternidade', 'liberdade', 'amizade', 'serenidade', 'tempestade', 'felicidade', 'intimidade', 'soledade', 'ansiedade', 'vaidade', 'piedade', 'mocidade', 'imunidade', 'cumplicidade'],
+      'mar': ['amar', 'luar', 'olhar', 'sonhar', 'cantar', 'chegar', 'ficar', 'voltar', 'respirar', 'silenciar', 'navegar', 'iluminar', 'beijar', 'chorar', 'lembrar', 'despertar', 'abraçar', 'encontrar', 'voar', 'caminhar'],
+      'noite': ['açoite', 'pernoite', 'foice', 'voz', 'luz', 'cruz', 'seduz', 'conduz', 'reluz', 'foi-se'],
+      'silêncio': ['ausência', 'essência', 'paciência', 'presença', 'cadência', 'inocência', 'existência', 'consciência', 'clemência', 'reverência', 'transparência', 'permanência'],
+      'amor': ['flor', 'dor', 'calor', 'sabor', 'esplendor', 'ardor', 'clamor', 'temor', 'valor', 'sonhador', 'beija-flor', 'criador', 'escritor', 'trovador', 'fulgor', 'fervor', 'candor', 'louvor'],
+      'dor': ['amor', 'flor', 'calor', 'temor', 'clamor', 'valor', 'esplendor', 'ardor', 'rigor', 'pudor', 'sabor', 'fulgor', 'torpor', 'horrores', 'amores'],
+      'flor': ['amor', 'dor', 'calor', 'cor', 'sabor', 'esplendor', 'primor', 'frescor', 'ardor', 'beija-flor', 'fulgor', 'candor'],
+      'coração': ['canção', 'paixão', 'solidão', 'ilusão', 'mão', 'chão', 'razão', 'emoção', 'imensidão', 'perdão', 'estação', 'devaneio', 'visão', 'oração', 'multidão', 'pulsação', 'inspiração', 'redenção'],
+      'solidão': ['coração', 'canção', 'paixão', 'ilusão', 'mão', 'chão', 'razão', 'emoção', 'imensidão', 'perdão', 'escuridão', 'estação', 'vastidão', 'inquietude', 'contemplação'],
+      'tempo': ['vento', 'momento', 'pensamento', 'sentimento', 'lamento', 'alento', 'tormento', 'firmamento', 'encantamento', 'esquecimento', 'movimento', 'acalento', 'sustento', 'juramento'],
+      'vento': ['tempo', 'momento', 'pensamento', 'sentimento', 'lamento', 'alento', 'tormento', 'firmamento', 'movimento', 'acalento', 'relento', 'contento', 'amento'],
+      'luz': ['cruz', 'conduz', 'reluz', 'seduz', 'traduz', 'produz', 'reduz', 'capuz', 'avestruz'],
+      'céu': ['véu', 'léu', 'mel', 'papel', 'cruel', 'fiel', 'anel', 'pincel', 'troféu', 'chapéu', 'corcel', 'babel'],
+      'vida': ['ferida', 'partida', 'despedida', 'perdida', 'querida', 'guarida', 'medida', 'saída', 'batida', 'esquecida', 'acolhida', 'ida', 'lida', 'corrida', 'florida'],
+      'alma': ['calma', 'palma', 'acalma', 'embalsama', 'chama', 'derrama', 'ama', 'rama', 'drama', 'flama'],
+      'olhar': ['mar', 'luar', 'amar', 'sonhar', 'cantar', 'chorar', 'lembrar', 'encontrar', 'esperar', 'despertar', 'brilhar', 'tocar', 'guiar', 'calar'],
+      'casa': ['asa', 'brasa', 'rasa', 'atrasa', 'abrasa', 'devassa', 'passa', 'graça', 'praça', 'taça', 'fumaça'],
+      'lua': ['rua', 'nua', 'sua', 'tua', 'flutua', 'continua', 'recua', 'atua', 'acentua', 'insinua'],
+      'sol': ['farol', 'lençol', 'girassol', 'anzol', 'rouxinól', 'espanhol', 'arrebol', 'caracol'],
+      'chuva': ['luva', 'uva', 'viúva', 'encurva', 'turva', 'curva'],
+      'estrela': ['janela', 'bela', 'vela', 'tela', 'ela', 'donzela', 'aquarela', 'sentinela', 'cautela', 'capela', 'singela', 'passarela'],
+      'caminho': ['sozinho', 'carinho', 'ninho', 'espinho', 'vinho', 'linho', 'mansinho', 'devagarinho', 'vizinho', 'pergaminho', 'moinho'],
+      'memória': ['história', 'glória', 'vitória', 'trajetória', 'ilusória', 'transitória', 'euforia', 'escória'],
+      'poesia': ['dia', 'alegria', 'melodia', 'harmonia', 'fantasia', 'nostalgia', 'magia', 'fria', 'guia', 'sinfonia', 'utopia', 'agonia', 'companhia', 'ousadia', 'sabedoria'],
+      'mundo': ['profundo', 'segundo', 'vagabundo', 'fecundo', 'oriundo', 'moribundo', 'iracundo', 'rotundo', 'fundo'],
+      'gente': ['mente', 'frente', 'quente', 'ausente', 'presente', 'semente', 'corrente', 'silente', 'eternamente', 'serpente', 'nascente', 'poente', 'repente', 'inocente'],
+      'beijo': ['desejo', 'ensejo', 'vejo', 'lampejo', 'cotejo', 'bocejo', 'gracejo', 'sertanejo', 'arlequim', 'despejo'],
+      'sombra': ['assombra', 'alfombra', 'escombra', 'penumbra', 'deslumbra', 'vislumbra'],
+      'voz': ['nós', 'vós', 'após', 'algoz', 'veloz', 'feroz', 'atroz', 'precoce', 'sós', 'retroz'],
+      'mão': ['chão', 'pão', 'cão', 'irmão', 'verão', 'coração', 'canção', 'paixão', 'solidão', 'ilusão', 'razão', 'emoção', 'perdão', 'grão', 'vão'],
+      'fogo': ['jogo', 'logo', 'rogo', 'afogo', 'desafogo', 'monólogo', 'diálogo', 'prólogo'],
+      'água': ['mágoa', 'frágua', 'légua', 'trégua', 'deságua'],
+      'terra': ['serra', 'guerra', 'encerra', 'erra', 'aferra', 'desterra', 'soterra'],
+      'rio': ['frio', 'vazio', 'sombrío', 'estio', 'desafio', 'fio', 'navio', 'rocio', 'desvio', 'arrepio', 'murmúrio', 'delírio'],
+      'florir': ['sentir', 'partir', 'sorrir', 'abrir', 'seguir', 'dormir', 'existir', 'refletir', 'resistir', 'insistir', 'mentir', 'cair', 'sair', 'vir'],
+      'palavra': ['lavra', 'abra', 'cabra', 'macabra', 'candelabra'],
+      'verso': ['universo', 'disperso', 'imerso', 'reverso', 'inverso', 'adverso', 'diverso', 'perverso', 'converso'],
+      'canto': ['pranto', 'encanto', 'tanto', 'manto', 'espanto', 'santo', 'recanto', 'acanto', 'enquanto', 'portanto', 'entanto'],
+      'riso': ['paraíso', 'preciso', 'aviso', 'juízo', 'sorriso', 'improviso', 'indeciso', 'conciso', 'iso'],
+      'medo': ['segredo', 'cedo', 'enredo', 'dedo', 'arvoredo', 'brinquedo', 'penedo', 'rochedo', 'degredo', 'ledo'],
+      'paz': ['capaz', 'fugaz', 'audaz', 'rapaz', 'traz', 'faz', 'jaz', 'sagaz', 'voraz', 'eficaz', 'pertinaz'],
+      'fim': ['assim', 'jardim', 'mim', 'enfim', 'carmesim', 'jasmim', 'marfim', 'querubim', 'confim', 'cetim', 'ruim', 'trampolim'],
+      'bem': ['além', 'ninguém', 'alguém', 'também', 'vem', 'tem', 'refém', 'armazém', 'vintém', 'amém', 'porém', 'mantém'],
+      'mal': ['sal', 'cristal', 'final', 'sinal', 'real', 'ideal', 'igual', 'natural', 'mortal', 'imortal', 'astral', 'floral', 'ritual', 'carnaval', 'vendaval', 'madrigal']
     };
+
+    // Base léxica abrangente do Português-BR (substantivos, verbos, adjetivos, advérbios e termos poéticos)
+    // Indexada foneticamente na inicialização para gerar milhares de combinações de rimas para qualquer palavra
+    const PT_BR_LEXICON_RAW = `
+      abacate abacaxi abafar abaixar abalar abanar abandonar abarcar abastecer abater abdicar abelha abençoar aberto abertura abismo abóbada abolição abonar abordar aborrecer abraçar abraço abrandar abranger abrir abrigo abril abrilhantar absoluto absolver absorver abster abstrato absurdo abundante abundância abusar abuso acabar academia acalentar acalento acalmar acampar acanto acariciar acaso acatar acelerar acender aceno acento aceitar aceitação aceito acesso achar acidente acionar acima aclamar acolher acolhida acomodar acompanhar aconselhar acontecer acontecimento acordar acorde acordo acorrentar acostumar acreditar acrescentar acróstico atuar açúcar açucena açude acumular acusar adaptar adequado adensar adentrar adeus adiante adiar adicionar adivinhar admiração admirar admitir adocicar adoecer adolescência adorar adormecer adornar adorno adquirir adubar adulto adversário adverso advertir advogado aéreo afagar afago afastar afável afazer afetar afeto afeição afiar afinal afinidade afirmar aflição aflito afluir afogar afoito afora afrontar afrouxar afugentar afundar agachar agarrar agasalhar agência agenda agente ágil agilidade agitar agonia agonizar agora agosto agradar agradável agradecer agradecimento agreste agrião agricultura água aguardar agudo águia agulha ainda alvo alvor alvorada alvorecer
+      amado amadurecer amainar amaldiçoar amamentar amanhã amanhecer amante amar amargura amarelo amarrar amassar ambiente ambição âmbar âmbito ambrosia ameaça ameaçar amedrontar ameixa amêndoa ameno américa amigo amizade amnésia amo amor amoroso amostra amparar amparo ampliar amplo ampulheta amuleto analisar análise analogia anarquia anatomia âncora andar andorinha anedota anel anelar anêmona anexar anfiteatro anjo angústia angustiar animal animar ânimo aniversário ano anoitecer anonimato anônimo anotar ânsia ansiedade ansioso anteontem anterior antes antecipar antigo antiguidade antologia antropologia anual anunciar anúncio anzol apagar apaixonar apalpar apanhar aparato aparecer aparência aparição apartar aparte apascentar apatia apático apaziguar apegar apego apelar apelo apenas aperfeiçoar apertar aperto apetite aplaudir aplauso aplicar apogeu apoiar apoio apontar aportar após aposentar apostar apóstolo aprender aprendiz aprendizado apressar aprimorar aprisionar aprofundar aproximar apurar aquele aqui aquietar aquilo ar arado aragem arame aranha arara arbusto arca arcano arco arder ardor árduo areia arena argila argumento aridez árido arma armadilha armadura armário armazém harmonia aroma aromático arpão arquejo arquipélago arquitetura arquivar arquivo arraial arrancar arranhar arranjar arrasar arrastar arrebatar arrebol arrecadar arredor arrefecer arregalar arremessar arrepender arrependimento arrepio arriscar arroba arrochar arroio arrojar arrombar rosto arruinar arrumar arte artéria artesão artifício artificial artista árvore asa asfalto asilo asma aspecto áspero aspiração aspirar assaltar assar assassino assédio assegurar assemelhar assentar assento assim assinalar assinar assinatura assistir assoalho assobiar assobio associar assolar assombrar assombro assoprar assumir assunto assustar astro astronomia astúcia astuto atacado atacar atalho atar até atelier atenção atender atento atenuar aterrar aterrorizar atestar atingir atitude ativar ativo atlas atleta atmosfera ato atolar átomo atônito ator atormentar atracar atraente atrair atrapalhar atrás atrasar atravessar atrever atrevido atribuir atributo átrio atrofiar atropelar atroz atual atualmente atuar audácia audaz audiência audível auge augúrio aula aumentar aumento áureo aurora ausência ausente austero autêntico auto autobiografia autônomo autor autoridade autorização autorizar outono auxiliar auxílio avaliação avaliar avançar avanço avareza avaro ave avelã aveludado avenida avental aventura aventurar averiguar avesso avestruz avião avidez ávido avisar aviso avistar avô avó axila azar azedo azeitona azul azulejo
+      baba babar babel bacia bacilo badalar badalo bagagem bagunça baía bailar bailarina baile bainha bairro baixar baixo bajular bala balança balançar balanço balão balbuciar balcão balde baleia baliza balsa bálsamo bambu banal banana bancar banco banda bandeira bandeja bando banhar banho banir banquete bar baralho barato barba bárbaro barbear barco bardo barra barraca barranco barreira barriga barro barulho base básico bastante bastão bastar batalha batalhão batata bater bateria batida batismo batizar batom baú bazar beato bebê beber bebida beija-flor beijar beijo beira beiral beldade beleza belo bem bênção bendito bendizer benéfico benigno berço berinjela berrar berro besouro besta bestial beterraba bezerro biblioteca bicho bico bicicleta bigode bilhete bilhão biografia biologia biombo bisavô biscoito bispo bisturi blasfêmia bloco bloquear blusa boato bobagem bobo boca bocado bochecha bode boemia boêmio boiar boi bola bolacha boleia boletim bolha bolo bolsa bolso bom bomba bombom bondade bonde boneca boneco bonito bônus borboleta borda bordado bordar bordel borrasca bosque bota botânica botão bote boteco botija braçada braço bradar brado bramir branco brando brasa brasileiro bravo bravura brecha breu breve brevidade briga brigar brilhante brilhar brilho brincadeira brincar brinco brinde brioche brisa broa broca bronca bronze brotar broto bruxa bruxaria bucolismo búfalo buquê buraco burguesia burlar burro busca buscar busto bússola buzina
+      cá cabana cabeceira cabeleira cabelo caber cabeça cabide cabimento cabo cabra cabrito caça caçador caçar cacau cacho cachoeira cachorro cacique cada cadáver cadeia cadeira cadência caderno caducar café cafeeiro cafuné cagar cair caixa caixão caixote caju cal calado calafrio calamidade calar calça calçada calcanhar calçar calcular cálculo calda caldeira caldo caleidoscópio calendário cálice cálido caligrafia calma calmo calor caloroso calúnia calvário calvo cama camada camarada camarão camareira cambalear cambalhota caminhada caminhante caminhão caminhar caminho camisa camiseta camomila campanha campeã campeão campesino campina campo camponês camuflar cana canal canalha canário canção cancelar câncer cândido candor caneca canela caneta canga cangaceiro canhão canibal caniço canja canoa cânone cansaço cansado cansar cantar cantiga canto cantor cantora canudo caos caótico capa capacidade capacete capaz capela capim capital capitão capítulo caprichar capricho cápsula capturar capuz cara caracol caráter caravana caravela carvão cárcere cardápio cardeal cardume careca carência carente careta carga cargo carícia caridade carinho carinhoso carisma carismático carmim carnaval carne carneiro caro caroço carona carpa carpinteiro carpir carrapato carregar carreira carreta carro carroça carrossel carta cartaz carteira carteiro cartola cartucho carvalho casa casaca casaco casal casamento casar casca cascata casebre caserna caso caspa casta castanha castelo castidade castigar castigo casual casulo cataclismo catálogo catapulta catarata catástrofe catedral categoria cativeiro cativo cauda caudal caule causa causar cautela cauteloso cavalaria cavaleiro cavalgar cavalheiro cavalo caverna cavidade cear cebola cedo cedro cegar cego cegueira ceia ceifar cela celebrar célebre celebridade celeridade celeste celestial célula cem cemitério cena cenário cenoura censura censurar centelha centena centenário cento central centro cerca cercar cereal cérebro cereja cerimônia cerne cerrado cerrar certeza certo cerveja cervo cessar cesta cesto cetim cetro céu cevada chá chácara chaga chaleira chama chamar chamariz chaminé champanhe chance chancela chão chapa chapéu charada charco charme charuto chassi chatear chato chave chaveiro chegar cheia cheio cheirar cheiro chiar chicote chifre chinelo chocalho chocolate choque chorar choro chover chuva chuvisco cicatriz cidadão cidade ciência científico cientista cigana cigano cigarra cigarro cilada cílio cima cimento cinco cinema cinza cinzento cio cipó ciranda circuito circular círculo circunstância cirurgião cisma cismar cisne citar ciúme cível civil civilização clamar clamor clandestino clara clarear clareira clareza claridade clarim claro classe clássico claudicar claustro clava clave clavícula clemência clero cliente clima clímax clínico clique coalhar cobertor cobertura cobiça cobiçar cobra cobrar cobre cobrir cocaína cócegas cochichar cochilar coco código coelho coerência coeso cofre cogitar cogumelo coibir coincidência coisa coitado colaborar colapso colar colcha colchão colecionar coleção colega colégio cólera colheita colher colibri colina colisão colmeia colocar colônia colonial colono colossal colosso coluna comanda comandar comandante comando combate combater combinar comboio combustão começar começo comer comercial comércio cometa cometer cômico comida comigo comitiva como comoção comover compactar compadecer compadre compaixão companheiro companhia comparar comparecer compartilhar compasso compatível compelir compensar competir competição compilar complô compor comportamento comportar composição compositor compostura compra comprar compreender compreensão compreensível comprimido comprimir comprimento comprometer compromisso comum comunicar comunicação comunidade comunhão comutar conceber conceder conceito concentrar concepção concernente concerto concessão concha conciliar concluir conclusão concordar concorde concretizar concreto concorrência concorrer condecorar condenar condensar condição condizer condor conduzir conectar conexão conferir confessar confissão confiar confiança confidência confinar confirmar conflito conformar conforme conforto confundir confusão congelar congênere congestionar congresso conhecer conhecimento conhecido cônjuge conjugar conjuntura conquistar conquista consagrar consciência consciente conselho consentir consequência conservar consideração considerar consignar consistir consolar consolo consolidar consonância conspirar constante constar constelação consternar constituir construir construção consultar consulta consumir consumo conta contar contato contemplar contemporâneo contender contentamento contente conter contexto contido continente contingente continuar contínuo conto contornar contorno contra contradição contradizer contrair contrário contrastar contraste contratar contrato contribuir contribuição controlar controle controvérsia contudo convencer conveniência conveniente convenção convênio conversa conversar converter convés convicção convidar convite conviver convívio convocar convulsão cooperar coordenar copa copo coqueiro cor coração coragem corajoso coral corcel corda cordeiro cordel cordial cordilheira coreografia corisco corja corneta coro coroa coroar corona corpo corporação corpóreo correção corredor carregar correr correspondência corresponder corrente correr correria corrida corrigir corroer corromper corrupção cortar corte cortês cortesia cortiça cortina coruja corvo coser cósmico cosmos costa costas costela costume costurar costura cotidiana cotidiano cotovelo couro couve cova covarde covardia coxa cozinhar cozinha crânio cravar cravo crescer crescimento creche crédito credo credulidade crença crepúsculo crer crespo cria criação criador criança criar criatura crime criminal criminoso crina crise crisma cristal cristalino critério crítica criticar crítico crosta cru crucial cruel crueldade cruz cruzar cubo cueca cuidado cuidar culinária culminar culpa culpar culpado cultivar cultivo cultura cume cumprir cumplicidade cúmplice cunha cunhado cupido cúpula cura curar curiosidade curioso curso curto curva curvar custar custo custódia cutucar
+      dádiva dado dama dança dançar dançarina danificar dano danoso dar dardo data datar debaixo debater debate débil debilidade debilitar debruçar década decadência decair decência decente decepção decepcionar decidir decimal decifrar decisão decisivo declamar declaração declarar declinar declínio decolar decorar decorrer decote decretar decreto dedicar dedo deduzir defeito defender defesa deferir deficiência definir definitivo definhar deflagrar deformar defrontar defunto degelar degrau degredo degustar deitar deixar delatar delegar deleitar deleite delfim deliberação deliberar delicadeza delicado delícia delicioso delimitar delinear delírio delirar delito delta demais demandar demarcar demasia demasiado demência demente demitir democracia democrático demolição demolir demônio demora demorar demonstrar dengo denso densidade dentada dente dentro denunciar deparar departamento depender dependurar depois depositar depósito depressa depressão deprimir depurar deputado derivar derradeiro derramar derrapar derreter derribar derrotar derrota derrubar desabafar desabafo desabar desabrochar desacato desacordo desafiar desafio desafinar desafogo desagradar desagravo deságua desaguar desajuste desalento desalmado desamparo desandar desanimar desânimo desaparecer desaparecimento desapegar desapego desapontar desarmar desarrumar desastre desatar desatino desavença desbaratar desbastar desbotar descabelado descair descalço descansar descanso descarado descarregar descartar descaso descendente descender descer descida descortinar descrença descrer descrever descrição descuido desculpa desculpar desde desdém desdenhar desdobrar desejar desejo desembarcar desembocar desempenhar desempenho desencadear desencantar desencanto desenhar desenho desenlace desenrolar desenvolver desenvolvimento deserto desesperança desesperar desespero desfalecer desfavor desfazer desfecho desferir desfiar desfilar desfile desfolhar desgastar desgaste desgosto desgraça desgraçado desgrenhado designar desigual desilusão desinibir desintegrar desistir deslizar deslumbrante deslumbrar desmaiar desmaio desmanchar desmantelar desmarcar desmatar desmedido desmentir desmerecer desmoronar desnaturado desnecessário desnível desnudar desnutrido desobedecer desocupado desolação desolar desonra desordem desorganizar desorientar despachar despacho despedaçado despedaçar despedida despedir despejar despejo despencar despender despensa despertar desperto despido despir despojar despojo desporto desprender despreocupado desprezar desprezo desprotegido desprovido destaque destacar desterrar desterro destilar destinar destino destituir destreza destruir destruição desumano desunião desvairado desvalido desvanecer desvantagem desvario desvendar desventura desviar desvio detalhar detalhe deter deteriorar determinar detestar detonar detrás deus deusa devastar devagar devaneio devedor dever devido devorar devoção devoto dez dezembro dia diabo diadema diálogo diamante diante diário dibre dica dicionário ditado ditar ditadura diferente diferença diferenciar difícil dificuldade difamar difundir difuso digerir digestão digital dignidade digno dilacerar dilatar dilema diligência diluir dilúvio dimensão diminuir diminuto dinâmica dinâmico dinheiro diocese diploma diplomacia direcionar direção direita direito dirigir dirimir disciplina discípulo disco discórdia discorrer discrição discreto discriminar discurso discutir discussão disfarçar disfarce disparar disparate dispersar disperso dispor disponível disposição disputar disputa distância distante distar distinção distinguir distorcer distrair distração distribuir distrito ditame dito diurno divagar diverso diversão divertir dívida dividir divindade divino divisa divisar divisão divorciar divórcio dizer dobro doce doçura documento doer doença doente doentio dogma dois dolo doloroso dom domar domesticar doméstico domicílio dominar domínio domingo dono dor dormência dorminhoco dormir dorso dose dotar dote dourado dourar doutor doutrina dragão drama dramático drenar droga dublê duelar duelo duende dulce duna duplo duque duração durar durante dureza duro dúvida duvidar duvidoso
+      ébano ébrio eclipse eco ecoar economia econômico economizar edifício editar editor edição educação educar efeito efervescência eficaz eficiência eficiente ego egoísmo eira eixo ela elaboração elaborar elástico ele elefante elegância elegante eleger elemento elenco elevar elipse elite elo elogiar elogio elucidar emagrecer emanação emanar emaranhado embaçar embaixada embalar embalo embalsamar embaralhar embarcar embargo embarque embate embater embeber embelezar emboscada embriagar embriaguez embrião embrulhar embrulho embutir emergência emergir emigrar emissão emitir emoção emocionar empada empalidecer empanar empatar empate empecilho empedernido empenhar empenho emperrar empinar emplacar empoeirado empolgar emporcalhar empreender empreendimento empregar emprego empreitada empresa empresário emprestar empréstimo empurrar emudecer enaltecer enamorar encadear encaixar encantar encanto encarar encarcerar encarnar encarregado encarregar encenar encerrar encher enchente encolher encomendar encontrar encontro encostar encosto encruzilhada encurtar endereçar endereço endireitar endoidecer endossar energia enérgico enervar enfadar enfado enfaixar enfeitar enfeite enfeitiçar enfermaria enfermeiro enfermidade enfermo enfiar enfim enflorecer enfraquecer enfrentar enfurecer engajar enganar engano engasgar engatar engatinhar engenho engenhoso engessar englobar engolir engordar engraçado engrandecer engravidar engrenagem engulir enigma enigmático enjaular enjoar enjoo enlaçar enlace enlatado enlouquecer enlutar enobrecer enorme enquadrar enquanto enraizar enredar enredo enregelar enriquecer enrolar enroscar enrugar ensaiar ensaio enseada ensejo ensinar ensino ensombrecer ensopar entardecer ente entender entendimento enternecer enterrar enterro entoar entornar entorpecer entrada entrar entre entregar entrelaçar entreabrir entrelinha entremeio entretela entreter entretenimento entrevista entristecer entronizar entrosar entulhar entupir entusiasmo entusiasmar enumerar enunciar envaidecer envelhecer envelope envenenar enveredar envergonhar enviar envio enviesar envolto envoltório envolver enxada enxaguar enxame enxergar enxoval enxugar enxurrada enxuto época epopeia equação equador equidade equilíbrio equilibrar equipar equipe equivaler equívoco era erguer erigir ermida ermo erradicar errado errante errar erro erudição erudito erupção erva esbanjar esbarrar esbelto esboçar esboço esbravejar escada escadaria escala escalar escaldar escama escândalo escandalizar escancarar escapar escapatória escape escaramuça escarlate escarnecer escárnio escassez escasso escavar esclarecer esclarecimento escola escolar escolha escolher esconder esconderijo escorpião escorregar escorrer escova escovar escravidão escravo escrever escrita escritor escritório escrúpulo escudar escudo esculpir escultura escuma escurecer escuridão escuro escutar esfarrapado esfera esfinge esforçar esforço esfregar esfriar esganar esgotar esgrimir esguio esmagar esmalte esmola esmorecer espaço espaçoso espada espelho espelhar esperança esperar esperto espessura espetáculo espetar espiar espiga espinafre espinha espinho espião espiral espírito espiritual espirrar espirro esplendor esplêndido espólio esponja espontâneo esporão esposa esposo espraiar espreitar espremer espuma espumar esquecer esquecimento esqueleto esquema esquerda esquerdo esquife esquilo esquina esquivar essa esse essência essencial esta estabilizar estação estaca estacar estadia estado estalar estalo estampa estampar estancar estandarte estante estar estátua estatura estatuto este esteira estender estéril esterlina estética estilo estimar estímulo estio estipular estirar estocada estômago estontear estopim estoque estourar estouro estrada estragar estrago estrangeiro estranhar estranho estrangular estratégia estrela estrelado estremecer estrepitoso estreia estrear estreitar estreito estrépito estria estribilho estricto estridente estrofe estrutura estudar estudo estufa estupefato estupendo estupidez estúpido eternidade eterno ética ético etiqueta eu euforia eufórico evacuar evadir evangelho evaporar evasão evento eventual evidência evidente evitar evocar evolução evoluir exagero exagerar exalar exaltar exame examinar exaurir exaustão exausto exceção excelente excelência excêntrico excepcional excesso excitar exclamar excluir exclusivo excurso execução executar exemplo exercer exercício exército exibir exigência exigir exilar exílio existência existir êxito êxodo exonerar exorcizar exótico expandir expansão expectativa expedir expelir experiência experimentar experimento especialista especialidade espécie específico espetacular expiar expirar explanar explicar explicação explorar explosão explodir expor exportar exposição expressão expressar expressivo exprimir expulsar expurgar extensão extenso exterior exterminar externo extinção extinguir extinto extirpar extrair estranheza extraordinário extravasar extraviar extremo exuberante exultar
+      fábrica fabricar fábula fabuloso faca facada façanha face fácil facilidade facilitar faculdade fada fadiga fadigar fado fagulha faia faixa fala falar falácia falcão falecer falência falha falhar falso falsidade falta faltar fama família familiar famoso fanático fantasia fantasiar fantasma fantástico farejar farinha faro farol farpa farrapo farsa fartar farto fartura fascinar fascínio fase fatal fatalidade fatia fato fator fauna favor favorável favorecer favorito faxina fazenda fazendeiro fazer fé febre febril fechar fecho fecundar fecundo federação federal federar feição feijão feio feira feitiço feiticeiro feito feixe felicidade feliz felino feltro fêmea feminino fenda fender fenômeno fera ferida ferido ferir fermento feroz ferradura ferramenta ferreiro ferro ferrugem fértil fertilidade fervor fervoroso festa festejar festival festivo fetiche feudo fevereiro fiação fiapo fiar fibra ficção ficar ficha fidelidade fiel figo figura figurar fila fileira filharada filha filho filigrana filme filosofia filosofar filtro fim final finalidade finalmente finanças financiar fino finura fio firma firmar firme firmeza fiscal físico fisionomia fita fixar fixo flácido flagelo flagrante flama flamejar flanco flanela flauta flecha flexível flor flora floral florescer floresta florido fluir fluxo foca foco fofoca fogaça fogão fogo fogueira foguete foice folclore fôlego folga folgar folha folhagem folhear folheto folia fome fomentar fonte fora forasteiro força forçar forja forjar forma formação formal formar formato formiga formoso formosura fórmula formular fornada forno foro forte fortaleza fortuna fóssil foto fotografia fotografar fração fraco fragata frágil fragilidade fragmento fragrância fralda framboesa franco frango franja franquia fraqueza frasco frase fraude frear freio freira frente fresco frescor fretar frevo frieza frio friorento frisar fritar frito frondoso fronte fronteira frota fruir frustrar fruta fruto fuga fugaz fugir fulgor fuligem fumaça fumar função funcionar fundamental fundamento fundar fundir fundo funeral funesto fungo furacão furar fúria furioso furna furor furtar furtivo fusão fuso futebol fútil futuro
+      gabar gabinete gado gafanhoto gaguejar gaiola gaita gaivota gala galáxia galeria galho galinha galo galopar galope gama gamela ganância ganhar ganho ganso garagem garantir garantia garça garfo gargalhada garganta garimpo garoa garota garoto garra garrafa garupa gás gasosa gastar gasto gatilho gato gaveta gaze gazela geada geladeira gelar geleia gelo gema gemer gemido gene genealogia general generalizar genérico gênero generosidade generoso gênese genial gênio genro gente gentil gentileza genuíno geografia geometria geração gerar germe germinar gesto gigante gigantesco ginásio girar girassol giro giz glacial glândula global globo glória glorioso glossário goela goiaba gola gole goleiro golfinho golfo golpe golpear goma gongo gordura gordo gorjeta gorjear gorjeio gostar gosto gostoso gota gotejar governar governo gozar gozo graça gracejo gracioso grade graduar gráfico gralha grama gramática grande grandeza grandioso granito grão gratidão grato gratuito gravar gravata grave gravidade gravura grelha grêmio greve grifar grifo grilhão grilo gripe gritar grito grosso grossura gruta grua grupo grutar guardar guarda guardanapo guarida guarnição guerra guerreiro guerrear guia guiar guilhotina guirlanda guitarra gula guloso gume guri
+      hábil habilidade habitação habitar hábito habitual hálito halo harmonia harmonioso harpa haste hastear haver hélice hemisfério herança herdar herdeiro herege heresia hermético herói heroico heroísmo hesitar hiato hibernar híbrido hidratação hidratar hiena higiene hino hipnose hipocrisia hipótese história histórico hoje holofote homem homenagem homenagear homicídio honestidade honesto honra honrar hora horda horizonte hormonal hormônio horrendo horrível horror horta hortelã hospedar hóspede hospital hostil hostilidade hotel humanidade humano humildade humilde humilhar humor humorístico
+      içar ícone idade ideal idealizar ideia idêntico identidade identificar idioma idiota ídolo idoso igreja igual igualdade igualar iguaçu ilha ilharga iludir iluminação iluminar ilusão ilusório ilustração ilustrar imagem imaginar imaginação ímã imaculado imaturo imediato imensidão imenso imergir imersão imigrante iminente imitar imortal impacto ímpar imparcial impassível impedir impelir imperador imperatriz império imperfeito imperialismo ímpeto impetuoso implacável implantar implicar implorar impor importância importante importar impossível impostor imposto impotência impregnação imprensa impressionar impressão imprevisto imprimir improvável improviso imprudente impugnar impulsar impulso imundo imunidade imutável inabalável inacabado inacessível inaceitável inalar inalterado inanimado inaugurar incansável incapacidade incapaz incendiar incêndio incenso incerteza incerto incessante inchar inchaço incidente incinerar inclinação inclinar incluir inclusão inclusive incógnita incomodar incômodo incomparável incompleto incompreensível inconsciente incontável inconveniente incorporar incorreto incrível incrustar incubar inculcar inculto incursão indagar indeciso indefinido indelével indenizar independência independente indestrutível indicação indicar índice indício indiferença indiferente indígena indignação indignar indireto indispensável individual indivíduo indócil índole indulgência indústria industrial inebriar inédito inefável inerente inércia inerte inesgotável inesquecível inevitável inexorável infâmia infância infantil infatigável infecundo infelicidade infeliz inferior inferno infiel infiltrar infinito inflamar inflar influência influenciar informação informar infraestrutura infringir infundir ingênuo ingratidão ingrato ingrediente ingresso inhame iniciar início inimigo inimizade ininterrupto injustiça injusto inócuo inocência inocente inovar inquietação inquieto inquirir insano insatisfeito inscrever inscrição inseto insinuar insípido insistência insistir insolente insônia inspeção inspiração inspirar instalar instante instantâneo instaurar instigar instinto instituição instituir instrução instruir instrumento insuportável intacto íntegro inteireza inteiro intelectual inteligência inteligente intenção intenso intensidade intentar interagir intercalar intercâmbio interceder interceptar interesse interessar interferir interior interjeição intermediário intermédio interminável interno interpelar interpretar interrogar interromper intervalo intervir intimidade íntimo intitular intolerância intrépido intriga intrigante introduzir intromissão intuição intuir inundar inútil invadir invalidar invasão inveja invejar invenção inventar inventário inverno inverso inverter investigar invisível invocar envolver ir ira irado irascível iris ironia irônico irradiar irreal irregular irremediável irreparável irresponsável irreversível irrigar irritar ilha isolar isqueiro isso isto item itinerário
+      já jabuticaba jacaré jade jagunço jamais janela jangada jantar jaqueta jardim jardineiro jarra jarro jasmim jaula javali jazer jeito jejum joia joelho jogar jogador jogo jornal jornalista jovem jovial juventude juba júbilo judiciário juiz juízo julgar julho junho juntar junto juramento jurar juro justiça justificar justo
+      lábio labor laboratório labuta laço lacrar lacuna ladeira lado ladrão ladrilho lagarta lagarto lago lagoa lágrima lama lambada lamber lambida lamentar lamento lâmina lâmpada lance lançar lanche lanço lantejoula lanterna lápis lapso lar laranja lareira largura largo larva lasca lascar lástima lastimar lata latejar lateral latido latim latir lavanda lavar lavoura lavrar lazer leal lealdade leão lebre legado legal legião legítimo légua legume lei leitura leitor leito leite leme lembrança lembrar lenço lençol lenda lenha lentidão lento leopardo ler lerdo lesma leste letal letargia letra levantar levante leve leveza levitar léxico lhama libélula liberal libertar liberdade libra lição licor lidar líder liderança lido liga ligação ligar ligeiro lilás limão limitar limite limo limoeiro limpar limpeza limpo lindo língua linguagem linha linho líquido lírica lírico lírio liso lista listar literatura litoral livrar livraria livre livro lixa lixar lixo lobo local localizar locomoção lodo lógico logo lograr loja lombo lona longe longínquo longo lonjura loquaz lorde louça louco loucura louro lousa louvar louvor lua luar lucidez lúcido lucro lugar lugarejo lúgubre lume luminescência luminoso lunar luneta lupa lustro lutar luta luto luva luxo luxúria luz luzir
+      maca macaco maçã macabro macaco macio madeira madrepérola madrugada madrugar maduro mãe maestro magia mágico magistral magistrado magnânimo magnético magnífico magnitude mago mágoa magoar magreza magro maio maior maioria mais maisena maiúsculo majestade majestoso mal mala maldade maldição maldizer maledicência malefício maleta malha malhar malícia maligno malta maltratar maluco malva mama mamão mamar mamilo manada manancial mancha manchar mandar mandamento mandíbula manejo maneira manga mangueira manhã mania manifestação manifestar manifesto manipular manjar manobra mansão mansidão manso manta manter mantimento manto manual manufatura manuscrito mão mapa maquiar máquina mar maracujá maravilha maravilhoso marca marcar marcha marchar maré maremoto maresia marfim margarida margem marginal marinha marinheiro marinho mariposa marido marítima mármore maroto marreco marrom marte martelo mártir máscara mascarar masculino massa massacrar mastigar mastro mata matar matéria material maternal maternidade matilha matina matinal matiz mato matriz maturidade matutar mau máximo mazela meada meandro mecha medalha média mediar medicina médico medida medíocre meditação meditar medo medonho medrar medula meia meio mel melancia melancolia melancólico melodia melodioso melodrama melro membro memória memorizar menção mencionar mendigo menestrel menina menino menor menos mensagem mensageiro mental mente mentir mentira mercado mercadoria mercê merecer mergulhar mergulho mérito mérito mero mês mesa mescla mesclar mesquinho mestre metade metal metamorfose meteoro método metrópole meu mexer mexerica miado miar microscópio migalha migrar mil milagre milênio milhar milho militar mimar mimo mina mineral minhoca miniatura mínimo ministério ministro minoria minúcia minúsculo minuto miolo miragem mirar mirra miscelânea miséria misericórdia mísero missa missão missiva mistério misterioso mística místico mistura misturar mito mobília moça mocidade moço moda modelar modelo moderação moderar modernidade moderno modéstia modesto modificar modo moeda moinho moldar molde moldura mole molécula molestar molhar molho momento monarca monarquia monastério monge monitor monólogo monotonia monótono monstro monstruoso montanha montar monte monumento morada moradia morador moral morango morar morcego morder mordida morena moreno moribundo mornidão morno morro mortal mortalidade morte mortificar mosca mosquito mostrar mostra mote motivo motor mover movimento mozarabismo mucama mudança mudar mudez mudo mugir muito mulher multidão multiplicar múltiplo múmia mundano mundo munição muralha murcho murmurar murmúrio muro musa muscular músculo museu música musical músico mutação mutilar mútuo
+      nação nacional nada nadar nádega nado namorar namoro não nariz narração narrar narrativa nascente nascer nascimento nata natal nativo natural natureza nau naufragar naufrágio náusea navalha nave navegar navegação navio neblina necessário necessidade necessitar néctar negação negar negativo negligência negociar negócio negra negro névoa nervoso nervura nêspera neta neto nevar neve névoa nexo nicho ninar ninho ninguém nítido nitidez nível nobre nobreza noção nocivo nódoa nó noiva noivado noivo nome nomear norma normal norte nostalgia nostálgico nota notar notícia notificar notório noturno nova novidade novo noz nu nuvem nuca nudez nulo número numeroso nunca núpcias nutrir nutrição
+      oásis obedecer obediência obediente obervar objetivo objeto oblíquo obra obrigação obrigar obsceno obscuridade obscuro observar obsessão obstáculo obstinação obstruir obter obtuso ocasião ocaso ocidente oco ocorrer ocorrência oceano ócio ocioso ocre outubro ocular ocultar oculto ocupação ocupar odiar ódio odor oeste ofegar ofender ofensa oferecer oferecimento oferta oficial ofício ofuscar ogiva oitavo oito óleo olhar olho olimpo oliveira olmo ombro omissão omitir onda onde ondular ônus opaco opção operar operação opinião ópio opor oportunidade oposto oprimir opressão optar opulência ora oração oráculo orar órbita orçar orçamento ordem ordenar ordenhar orelha órfão orgânico organismo organizar órgão orgulho orgulhoso orientação orientar oriente origem original originar oriundo ornamentar ornamento orquestra orquídea ortografia orvalho oscilar osso ostra outeiro outono outorga outorgar outro outrora ouvir ouvido ouvinte ovelha ovo oxalá oxigênio
+      pá paciência paciente pacífico pacote pacto padaria padecer padrasto padre padrão padrinho pagão pagar página pago pai paina painel paixão pajem palácio paladar palavra palco palha palhaço palidez pálido palma palmeira palmo palpitar palpite panaceia pancada pandemia panela pânico panorama pântano pão papa papagaio papel papelão paquera par parabéns parada parado paradoxo paraíso paralelo paralisar parâmetro parar parcela parecer parede parelha parente parêntese pária parir parque parte participar particular partida partir parto parvo páscoa pasmar pasmo passagem passageiro passar pássaro passear passeio passo pasta pastel pastor pata patamar patente paterno patético patinar pátio pátria patrimônio patrono pausa pauta pavão pavio pavor paz pé peça pecado pecador pecar pechincha pedaço pedal pedalar pedido pedir pedra pedregulho pegar peito peixe pele peleja peregrino perene perfeição perfeito perfil pergaminho pergunta perguntar perigo perigoso perímetro período perito permanecer permanente permissão permitir perna pernilongo pernoitar pérola perpétuo perplexo perseguir perseverança persistir personagem personalizar perspectiva perspicaz persuadir pertencer perto perturbar perverso pesar pesadelo pesado pesaroso pesca pescador pescar pescoço peso pesquisa pesquisar pêssego pessoa pessoal pestana pétala petição petrificar petróleo piada piano picada picante picar pico piedade piedoso pilar pílula pimenta pincel pingar pingo pinheiro pino pintar pintor pintura piolho pioneiro pior pipa pirâmide pirata pires pisar piscar piscina piso pista pistola pitada placa placar plácido plágio plaina planar planeta plano planta plantar plasma plástico plataforma plateia pluma plural pneu pobre pobreza poça poço poda podar poder poderoso poema poesia poeta poética polêmica polêmico polir política político polvo poltrona pomar pomba pombo pomo pompa ponderar ponta pontal ponte ponteiro ponto pontual população popular povo povoar praça prado praga praia prancha pranto prata prato prazer prazo prece preceder preceito precioso precipício precisão precisar preciso precoce predador prédio predição predileto predominar preencher prefácio preferência preferir pregar preguiça preguiçoso preliminar prelúdio premiar prêmio prender prensa preocupação preocupar preparar presa prescrever presença presente preservar presidir pressão pressa presságio pressentir prestigiar prestígio presumir preto prevalecer prevenir prever previsão prezar prima primavera primeiro primo princesa principal príncipe princípio priorizar prisão prisioneiro privar privilégio problema proceder processo proclamar procura procurar prodígio produzir produção produto proeza profano profecia profeta professor profissão profundo prognóstico programa progredir progresso proibir projeção projetar projeto prolongar promessa prometer promover promulgar pronome pronto pronúncia pronunciar propagar propensão propício propor proporção propósito proposta proprietário propriedade próprio prorrogar prosa prosseguir prosperar prosseguir proteger proteção protestar protesto prova provar provável proveito proveniência provérbio providência província provisão provocar prudência prudente prumo psique público pudor pueril pular pulga pulmão pulso pulverizar punhal punho punição punir pupila pureza purificar puro púrpura puxar
+      quadra quadrado quadrilha quadro qual qualidade qualquer quando quantia quantidade quanto quarenta quarta quarto quase quatro quebra quebrar queda quedar queijo queima queimar queixa queixar queimadura quente querela querer querido questão questionar quieto quietude quilate quilômetro quimera quinta quinto quinze quiosque quitar
+      rã rabanete rabisco rabo raça raciocínio racionar radar radiação radiante radical rádio raiz raja ralar ralo rama ramalhete ramo rancho rancor ranger ranho rápido rapaz rapidez rapina raposa raro rasgar rasgo raso rastro rato razão reação reagir real realidade realizar reanimar rebanho rebelar rebelde rebeldia rebentar rebolar rebote recado recair recanto recato recear receio receita receber recente recesso recheio recipiente recíproco recitar reclamar recluir recolher recomeçar recompensa reconciliar reconhecer recordar recorrer recortar recriar recuar recurso redação redor reduzir redundar refazer refeição referência referir refletir reflexo reforma reformar reforçar refrear refrão refrescar refugiar refúgio refutar regaço regalia regar regata reger região registrar registro regra regressar regresso rei reino reiterar rejeitar rejuvenescer relação relacionar relâmpago relatar relato relento relevante relevo religião relíquia relógio relutante reluzir remanso remar remédio remendar remendo remessa remeter remexer remo remoto remover renascer renda render rendição renegado renome renovar rente renunciar reparar repartir repassar repente repertório repetir repicar replicar repolho repor repousar repouso repreender representar repressão reproduzir réptil república repudiar repúdio reputação requerer requisito resenha reserva reservar resfriar resgatar resgate residir resíduo resignação resistir resolução resolver resplandecer responder resposta responsabilidade responsável ressaca ressalva ressoar ressurreição restar restaurar resto restringir resultado resultar resumir resumo retalho retardar reter retidão retirar retiro reto retornar retorno retratar retrato retroceder reunir reunião revelar revelia revenda rever reverência reverso revés revestir revigorar revirar revisar revista reviver revoada revolta revoltar revolução revolver rezar reza ribeira ribeiro rico riqueza ridículo rigor rigoroso rima rimar rinoceronte rio ripa rir risada risco riscar riso ríspido ritmo ritual rival roça roçar rocha rochedo roda rodar rodear rodopiar roer rogar rogo rojão rolar rolo romance romântico romper ronda rondar rosa rosário rosca roseira rosto rota rotação roteiro rotina roto rótulo roubar roubo rouco roupa rouxinol roxo rua rubi rubro rude rudeza ruga rugido rugir ruído ruína ruim ruivo rumar rumo ruptura rural
+      sábado sabão saber sabedoria sabido sábio sabor saborear saboroso sacar saciar saciedade saco sacola sacramento sacrifício sacrificar sacudir sagrado sair saída sal sala salada salário saldo salgar saliente salina salitre saliva salmo salão salpicar salsa saltar salto saudade saudar saudação saúde saudável salvar salvação salvo samba sambar sanar sanção sandália sangue sangrar sangrento sanidade santo sapato sapo saque saquear sarau sarcasmo sardinha sarjeta sarna satisfação satisfazer saturar saudoso saxofone seção secar seco secreta secretário segredo seguidor seguir segunda segundo segurança seguro seio seis seita seiva selar selo selva selvagem semana semear semelhança semelhante semente sementeira sempre senador senão senda senhor senhora sensação sensatez sensato sensibilidade sensível senso sensual sentar sentença sentir sentimento separado separar sepulcro sepultar sequência sequer ser serena serenata serenidade sereno seria série sério sermão serpente serra serrar sertão servente servir serviço servo sessão seta sete setembro sétimo seu severidade severo sexo sexta sexto si sibilante sigilo signo significado significar silaba silenciar silêncio silencioso silhueta silvestre símbolo simetria simpatia simpático simples simplicidade simplificar sinal sinalizar sincero sinceridade sinfonia singular sinistro sino sintaxe síntese sintoma sirene siri sistema situado situar só sob soberania soberano soberba sobra sobrar sobre sobrecarga sobreiro sobrenome sobrepor sobressair sobretudo sobreviver sobriedade sóbrio socar soco socorrer socorro sofá sofrer sofrimento sogra sogro sol sola solapa solar soldado soletrar solicitação solicitar solidão solidariedade sólido solitário solo soltar solteiro solução solucionar som sombra sombrio somente sonhar sonho sono sonolência sonoridade sonoro sopa soprar sopro sorrir sorriso sorte sorteio sossegar sossego soterrar sótão suavidade suave subconsciente súbito subjugar sublime sublinhar submergir submeter suborno subscrever subsequente subsistir substância substituir subterrâneo subtrair subúrbio subverter sucata suceder sucesso sucessão sucumbir sudeste suor suar suficiente sufixo sufocar sugerir sugestão suicídio sujar sujeira sujeito sujo sul sulco suma sumir sumo suntuoso superação superar superfície supérfluo superior superar superstição suplicar suplício supor suportar supremo surdez surdo surgir surpresa surpreender surreal surto suscitar suspeita suspeitar suspender suspirar suspiro sussurrar sussurro sustentar sustento susto sutil sutileza
+      tabaco tabela taberna tábua taça tacha tacho tacito tato tática talento talhar talher talismã talo talvez tamanho tamanco tambor tampa tampar tanque tanto tapa tapar tapete tardar tarde tardio tarefa tarifa tarja tartamudear tartaruga tatuagem taxa taxar tchau teatro tecer tecido tecla teclado técnica técnico tédio tedioso teia teimar teimosia teimoso tela telefone telegrama telha telhado tema temer temeroso temor temperamento temperar tempero tempestade templo tempo temporada temporal temporário tenaz tendência tender tenda tenebroso tenente tensão tenso tentar tentativa tento tênue teoria ter terça terceiro terço terminar término terno ternura terra terraço terremoto terreno terrestre terrível território terror tesoura tesouro testa testar testemunha testemunho teste teto texto textura tia tição tigela tigre tijolo tilintar timbre timidez tímido tina tingir tinta tinteiro tintura tio típico tipo tira tirar tirania tirano tiro título toa toalha tocar toca tocha todo tolerância tolerar tolher tolice tolo tomar tomate tom tombar tonalidade tonelada tonto topada topar topo toque torcer tormenta tormento tornar torno torre torrente torto tortura torturar tosse tossir total touca touro trabalhar trabalho traçar traço tradição traduzir tráfego tragédia trágico trago traição trair traje trajeto trama tramar tranca trancar tranquilidade tranquilo transbordar transcender transcorrer transcrever transe transferir transformar transgredir transitar trânsito transitório translúcido transmitir transparência transparente transpirar transportar transporte transtorno transversal trapacear trapo trás traseiro trasladar tratamento tratar trato trauma travar trave travessia travesso trazer trégua treinar treino trem tremer tremendo tremor tremular trenó trepar trepidação três treva tribo tribunal tributo trilha trilhar trilho trinar trinca trincar trinta tripa triplo triste tristeza triunfar triunfo trivial troca trocar troço trombeta trono tropa tropeçar tropeço tropical tropo trote trovão trovejar trovador truque tubarão tubo tudo tufão túmulo tumulto túnel túnica turba turbante turbilhão turismo turista turno turvo tutela tutor
+      ufanar último ultrapassar ultraje um umbigo umbral umidade úmido unanimidade unânime unção ungir unha união único unidade uniformidade uniforme unir universal universo urbano urdir urgência urgente urna urso urubu usar uso usufruir usura utensílio útil utilidade utopia utópico uva
+      vaca vacilar vacina vácuo vadiar vadio vaga vagabundo vagar vagaroso vagem vagina vago vaidade vaidoso vaiar vale valente valentia valer valia válido valioso valor valorizar válvula vampiro vangloriar vanguarda vão vapor vara varanda varão varejo variar variedade vários varrer vaso vassoura vastidão vasto vazar vazio veado vedar vegetação vegetal veia vela velar velhice velho velocidade veloz veludo vencer vencedor venda vender veneno venerar veneta vênia venta ventania ventar ventilador vento ventre ventura ver verão veracidade veraz verbal verbo verdade verdadeiro verde verdura vereador vergonha verificar verme vermelho verniz verruga versão verso vertente vertical vertigem vespa véspera veste vestir vestígio vestimenta vestuário veto vetusto véu vexame vez via viabilidade viagem viajar viatura vibração vibrar vício vicioso viço viçoso vida videira vidro viela vigia vigiar vigília vigor vigoroso vila vilão vinagre vincar vínculo vindouro vingar vingança vinho vinte violão violência violento violeta violino vir virada virar virgem virgindade vírgula viril virtual virtude virtuoso vírus visão visível visita visitar vislumbrar visor vista visto visual vital vitalidade vitamina vitória vitorioso viúva viúvo vivacidade vivaz viver viveiro vivido vizinhança vizinho voar vocabulário vocação vocal você vogal volátil volta voltar volume voluntário volúpia voluptuoso volver vômito vontade voo voracidade voraz vós voz vulgar vulcão vulnerável vulto xadrez xale xarope xícara zangar zangão zelar zelo zênite zero ziguezague zinco zombar zombaria zona zonzo zumbido zumbir zunir
+    `;
+
+    // Constrói índice fonético em memória para todas as palavras do léxico PT-BR + dicionário explícito
+    const PHONETIC_LEXICON_INDEX = {
+      byPerfectKey: new Map(),
+      byAssonantKey: new Map(),
+      allWords: []
+    };
+
+    function normalizePtBrWord(word) {
+      return (word || '')
+        .toLowerCase()
+        .replace(/^[^a-záéíóúâêîôûãõàüç-]+|[^a-záéíóúâêîôûãõàüç-]+$/gi, '')
+        .trim();
+    }
+
+    function stripDiacritics(str) {
+      return (str || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    }
+
+    // Extrai a assinatura fonética de rima (a partir da vogal tônica até o final da palavra em PT-BR)
+    function getPtBrRhymeSignature(rawWord) {
+      const w = normalizePtBrWord(rawWord);
+      if (!w || w.length < 2) return { perfect: '', assonant: '', vowels: '' };
+
+      // 1. Verifica vogal com acento gráfico explícito (indica a tônica real em PT-BR)
+      const accentedMatch = w.match(/[áéíóúâêîôûãõà][^aeiouáéíóúâêîôûãõàü]*$/i);
+      if (accentedMatch && accentedMatch.index !== undefined) {
+        // Caso especial de oxítonas/paroxítonas com acento na penúltima ou antepenúltima sílaba
+        const lastAccentIdx = (() => {
+          for (let i = w.length - 1; i >= 0; i--) {
+            if (/[áéíóúâêîôûãõà]/i.test(w[i])) return i;
+          }
+          return -1;
+        })();
+        if (lastAccentIdx !== -1) {
+          const tail = w.slice(lastAccentIdx);
+          const vowels = stripDiacritics(tail).replace(/[^aeiou]/g, '');
+          return {
+            perfect: tail,
+            assonant: tail.slice(-2),
+            vowels
+          };
+        }
+      }
+
+      // 2. Regras de tonicidade natural do Português-BR:
+      // Oxítonas terminadas em r, l, z, x, i, u, im, um, om, em, ens
+      const isOxytoneEnding = /(?:[rlzx]|[iu]|[aeioun]m|ens)$/i.test(w);
+      const vowelPositions = [];
+      for (let i = 0; i < w.length; i++) {
+        if (/[aeiouáéíóúâêîôûãõàü]/i.test(w[i])) {
+          vowelPositions.push(i);
+        }
+      }
+
+      if (vowelPositions.length === 0) {
+        return { perfect: w.slice(-2), assonant: w.slice(-2), vowels: '' };
+      }
+
+      let tonicVowelIdx = vowelPositions[vowelPositions.length - 1];
+      if (!isOxytoneEnding && vowelPositions.length >= 2) {
+        // Paroxítona padrão (a grande maioria das palavras terminadas em a, e, o, am, em)
+        tonicVowelIdx = vowelPositions[vowelPositions.length - 2];
+        // Trata ditongos crescentes finais (ex: história, glória, água, série)
+        if (vowelPositions.length >= 3) {
+          const lastTwoGap = vowelPositions[vowelPositions.length - 1] - vowelPositions[vowelPositions.length - 2];
+          if (lastTwoGap === 1 && /[iu]/i.test(w[vowelPositions[vowelPositions.length - 2]])) {
+            tonicVowelIdx = vowelPositions[vowelPositions.length - 3];
+          }
+        }
+      }
+
+      const perfectTail = w.slice(tonicVowelIdx);
+      const vowels = stripDiacritics(perfectTail).replace(/[^aeiou]/g, '');
+      return {
+        perfect: perfectTail,
+        assonant: w.slice(-2),
+        vowels
+      };
+    }
+
+    (function buildPtBrPhoneticIndex() {
+      const wordSet = new Set();
+
+      Object.entries(RHYME_DICTIONARY).forEach(([key, list]) => {
+        const cleanKey = normalizePtBrWord(key);
+        if (cleanKey.length >= 2) wordSet.add(cleanKey);
+        list.forEach((item) => {
+          const cleanItem = normalizePtBrWord(item);
+          if (cleanItem.length >= 2) wordSet.add(cleanItem);
+        });
+      });
+
+      PT_BR_LEXICON_RAW.split(/\s+/).forEach((token) => {
+        const clean = normalizePtBrWord(token);
+        if (clean.length >= 2) wordSet.add(clean);
+      });
+
+      PHONETIC_LEXICON_INDEX.allWords = Array.from(wordSet);
+
+      PHONETIC_LEXICON_INDEX.allWords.forEach((w) => {
+        const sig = getPtBrRhymeSignature(w);
+        if (sig.perfect) {
+          if (!PHONETIC_LEXICON_INDEX.byPerfectKey.has(sig.perfect)) {
+            PHONETIC_LEXICON_INDEX.byPerfectKey.set(sig.perfect, []);
+          }
+          PHONETIC_LEXICON_INDEX.byPerfectKey.get(sig.perfect).push(w);
+        }
+        if (sig.assonant) {
+          if (!PHONETIC_LEXICON_INDEX.byAssonantKey.has(sig.assonant)) {
+            PHONETIC_LEXICON_INDEX.byAssonantKey.set(sig.assonant, []);
+          }
+          PHONETIC_LEXICON_INDEX.byAssonantKey.get(sig.assonant).push(w);
+        }
+      });
+    })();
 
     const FALLBACK_ENDINGS = {
       'ar': ['amar', 'luar', 'olhar', 'sonhar', 'cantar', 'mar', 'voar', 'chegar', 'ficar', 'brilhar', 'calmar', 'despertar'],
@@ -1153,69 +1327,140 @@
         return;
       }
 
-      const text = (poem && poem.title ? poem.title.trim() + '\n\n' : '') + content;
-      const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+      const fullText = ((poem && poem.title && poem.title.trim()) ? poem.title.trim() + '\n\n' : '') + content;
+      const safeName = title.toLowerCase().replace(/[^a-z0-9-_]+/gi, '-').replace(/^-+|-+$/g, '') || 'poema-brecha';
+      const blob = new Blob([fullText], { type: 'text/plain;charset=utf-8' });
       const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `${title.toLowerCase().replace(/[^a-z0-9à-ú_-]+/gi, '-')}.txt`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-      showToast('Poema baixado (.txt)');
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `${safeName}.txt`;
+      link.style.display = 'none';
+      document.body.appendChild(link);
+      link.click();
+      setTimeout(() => {
+        link.remove();
+        URL.revokeObjectURL(url);
+      }, 1500);
+      showToast('Poema baixado (.txt)!');
     }
 
-    function countPoeticSyllables(wordOrLine) {
-      const clean = (wordOrLine || '').toLowerCase().replace(/[^a-zà-ú\s-]/gi, '').trim();
-      if (!clean) return 0;
-      const vowelGroups = clean.match(/[aeiouáéíóúâêîôûãõàü]+/gi);
-      return vowelGroups ? vowelGroups.length : 1;
-    }
-
-    function getActiveWordAtCursor(editor) {
-      if (!editor) return '';
-      const text = editor.value || '';
-      const pos = editor.selectionStart || text.length;
-      const before = text.slice(0, pos);
-      const match = before.match(/([a-zA-ZÀ-ÿ-]+)\s*$/);
-      if (match && match[1]) return match[1].toLowerCase();
-
-      const words = text.trim().split(/\s+/).filter(Boolean);
-      if (words.length === 0) return '';
-      return words[words.length - 1].replace(/[^a-zA-ZÀ-ÿ-]/g, '').toLowerCase();
+    function shuffleArray(items) {
+      const arr = items.slice();
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const tmp = arr[i];
+        arr[i] = arr[j];
+        arr[j] = tmp;
+      }
+      return arr;
     }
 
     function findRhymesForWord(word) {
-      const clean = (word || '').toLowerCase().replace(/[^a-zà-ú-]/gi, '').trim();
+      const clean = normalizePtBrWord(word);
       if (!clean || clean.length < 2) return { direct: [], secondary: [] };
 
       const planCfg = PLAN_CONFIG[appState.plan] || PLAN_CONFIG.free;
-      let direct = [];
+      const isFreePlan = appState.plan === 'free';
+      const targetDirectLimit = isFreePlan ? 10 : planCfg.maxRhymes;
+      const directSet = new Set();
 
+      // 1. Prioriza curadoria poética direta se existir no dicionário principal
       if (RHYME_DICTIONARY[clean]) {
-        direct = [...RHYME_DICTIONARY[clean]];
-      } else {
-        for (const [ending, list] of Object.entries(FALLBACK_ENDINGS)) {
-          if (clean.endsWith(ending)) {
-            direct = list.filter((w) => w !== clean);
-            break;
+        shuffleArray(RHYME_DICTIONARY[clean]).forEach((w) => {
+          const nw = normalizePtBrWord(w);
+          if (nw && nw !== clean) directSet.add(nw);
+        });
+      }
+
+      // 2. Busca rimas consoantes perfeitas em todo o léxico PT-BR pela assinatura tônica
+      const sig = getPtBrRhymeSignature(clean);
+      if (sig.perfect && PHONETIC_LEXICON_INDEX.byPerfectKey.has(sig.perfect)) {
+        const exactMatches = shuffleArray(PHONETIC_LEXICON_INDEX.byPerfectKey.get(sig.perfect));
+        exactMatches.forEach((candidate) => {
+          if (candidate !== clean) directSet.add(candidate);
+        });
+      }
+
+      // 3. Caso ainda haja poucas rimas perfeitas, complementa com terminações equivalentes sem acento
+      if (directSet.size < targetDirectLimit && sig.perfect) {
+        const normalizedTarget = stripDiacritics(sig.perfect);
+        const matchingKeys = [];
+        for (const [key] of PHONETIC_LEXICON_INDEX.byPerfectKey.entries()) {
+          if (stripDiacritics(key) === normalizedTarget) {
+            matchingKeys.push(key);
+          }
+        }
+        for (const key of shuffleArray(matchingKeys)) {
+          const list = shuffleArray(PHONETIC_LEXICON_INDEX.byPerfectKey.get(key) || []);
+          for (const candidate of list) {
+            if (candidate !== clean) directSet.add(candidate);
           }
         }
       }
 
-      if (direct.length === 0) {
-        const suffix2 = clean.slice(-2);
-        const allWords = Object.values(FALLBACK_ENDINGS).flat();
-        direct = [...new Set(allWords.filter((w) => w !== clean && w.endsWith(suffix2)))];
+      // 4. Fallback morfológico por sufixos comuns da língua portuguesa
+      if (directSet.size < 6) {
+        for (const [ending, list] of Object.entries(FALLBACK_ENDINGS)) {
+          if (clean.endsWith(ending)) {
+            shuffleArray(list).forEach((w) => {
+              const nw = normalizePtBrWord(w);
+              if (nw && nw !== clean) directSet.add(nw);
+            });
+          }
+        }
       }
 
-      const secondary = ['aurora', 'brisa', 'horizonte', 'verso', 'suspiro', 'abismo', 'espelho', 'memória', 'infinito', 'crepúsculo']
-        .filter((w) => w !== clean && !direct.includes(w));
+      // 5. Complementa com rimas próximas/assonantes caso o plano Pro/Ultra ou a palavra tenha poucas rimas exatas
+      const secondarySet = new Set();
+      if (sig.assonant && PHONETIC_LEXICON_INDEX.byAssonantKey.has(sig.assonant)) {
+        const nearMatches = shuffleArray(PHONETIC_LEXICON_INDEX.byAssonantKey.get(sig.assonant));
+        for (const candidate of nearMatches) {
+          if (candidate !== clean && !directSet.has(candidate)) {
+            secondarySet.add(candidate);
+          }
+        }
+      }
+
+      if (secondarySet.size < 24 && sig.vowels) {
+        const shuffledLexicon = shuffleArray(PHONETIC_LEXICON_INDEX.allWords);
+        for (const candidate of shuffledLexicon) {
+          if (candidate !== clean && !directSet.has(candidate) && !secondarySet.has(candidate)) {
+            const cSig = getPtBrRhymeSignature(candidate);
+            if (cSig.vowels === sig.vowels && candidate.slice(-1) === clean.slice(-1)) {
+              secondarySet.add(candidate);
+              if (secondarySet.size >= (isFreePlan ? 10 : 48)) break;
+            }
+          }
+        }
+      }
+
+      const shuffledDirectAll = shuffleArray(Array.from(directSet));
+      let direct = shuffledDirectAll;
+      if (isFreePlan) {
+        // No plano gratuito, mantém sempre exatamente 10 rimas sugeridas
+        if (direct.length < 10) {
+          const extraPool = shuffleArray(Array.from(secondarySet));
+          for (const extra of extraPool) {
+            if (!direct.includes(extra)) {
+              direct.push(extra);
+              if (direct.length >= 10) break;
+            }
+          }
+        }
+        direct = direct.slice(0, 10);
+      } else if (direct.length < 12 && secondarySet.size > 0) {
+        // Nos planos Pro e Ultra, inclui também as rimas aproximadas para liberar ainda mais opções
+        secondarySet.forEach((w) => direct.push(w));
+      }
+
+      const secondaryLimit = isFreePlan ? 10 : 60;
+      const secondary = shuffleArray(Array.from(secondarySet))
+        .filter((w) => !direct.includes(w))
+        .slice(0, secondaryLimit);
 
       return {
-        direct: direct.slice(0, planCfg.maxRhymes),
-        secondary: secondary.slice(0, 8)
+        direct,
+        secondary
       };
     }
 
@@ -1345,6 +1590,78 @@
 
       const activeWord = getActiveWordAtCursor(editor);
       renderRhymesForTargetWord(activeWord);
+    }
+
+    // Conta sílabas poéticas em um verso ou palavra até a última vogal tônica (PT-BR)
+    function countPoeticSyllables(text) {
+      const cleanLine = (text || '').trim();
+      if (!cleanLine) return 0;
+
+      const words = cleanLine.split(/\s+/).filter(Boolean);
+      if (words.length === 0) return 0;
+
+      const vowelClusterRegex = /[aeiouáéíóúâêîôûãõàü]+/gi;
+      let totalSyllables = 0;
+
+      words.forEach((rawWord, wordIdx) => {
+        const normalized = normalizePtBrWord(rawWord);
+        if (!normalized) return;
+
+        // Evita contar "que" / "de" / "o" / "a" isolados como sílaba tônica extra quando há outras palavras no verso
+        const matches = normalized.match(vowelClusterRegex) || [];
+        let wordSyllables = matches.length;
+
+        // Ditongos decrescentes comuns no final da palavra (ex: "ai", "ei", "oi", "au", "eu", "ou", "iu", "ui")
+        if (wordSyllables > 1 && /[aeiou][iu]$/i.test(stripDiacritics(normalized))) {
+          wordSyllables = Math.max(1, wordSyllables - 1);
+        }
+
+        // Em escansão poética, vogais finais átonas no encontro entre palavras podem fundir-se (sinalefa)
+        if (wordIdx < words.length - 1) {
+          const nextClean = normalizePtBrWord(words[wordIdx + 1]);
+          if (nextClean && /^[aeiouáéíóúâêîôûãõàü]/i.test(nextClean) && /[aeo]$/i.test(stripDiacritics(normalized)) && wordSyllables > 1) {
+            wordSyllables -= 1;
+          }
+        }
+
+        totalSyllables += Math.max(1, wordSyllables);
+      });
+
+      return totalSyllables;
+    }
+
+    // Identifica a palavra mais próxima do cursor no editor para buscar rimas em tempo real
+    function getActiveWordAtCursor(editor) {
+      const text = editor.value || '';
+      if (!text.trim()) return '';
+
+      const caretPos = typeof editor.selectionStart === 'number' ? editor.selectionStart : text.length;
+      const beforeCaret = text.slice(0, caretPos);
+
+      // Se o cursor estiver logo após uma palavra, captura essa palavra
+      const wordEndingAtCaret = beforeCaret.match(/([a-záéíóúâêîôûãõàüç-]+)$/i);
+      if (wordEndingAtCaret && wordEndingAtCaret[1]) {
+        const candidate = normalizePtBrWord(wordEndingAtCaret[1]);
+        if (candidate.length >= 2) return candidate;
+      }
+
+      // Caso o cursor esteja após espaço ou quebra de linha, pega a última palavra escrita antes do cursor
+      const recentWords = beforeCaret.match(/[a-záéíóúâêîôûãõàüç-]+/gi);
+      if (recentWords && recentWords.length > 0) {
+        for (let i = recentWords.length - 1; i >= 0; i--) {
+          const candidate = normalizePtBrWord(recentWords[i]);
+          if (candidate.length >= 2) return candidate;
+        }
+      }
+
+      // Fallback para a última palavra do texto inteiro
+      const allWords = text.match(/[a-záéíóúâêîôûãõàüç-]+/gi) || [];
+      for (let i = allWords.length - 1; i >= 0; i--) {
+        const candidate = normalizePtBrWord(allWords[i]);
+        if (candidate.length >= 2) return candidate;
+      }
+
+      return '';
     }
 
     function recordWrittenWordsUsage(text) {
@@ -1798,31 +2115,39 @@
 
     function downloadBrechaAppFile() {
       try {
-        const htmlContent = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+        const cloneDoc = document.documentElement.cloneNode(true);
+        const splashClone = cloneDoc.querySelector('#splash-screen');
+        if (splashClone) splashClone.remove();
+
+        const htmlContent = '<!DOCTYPE html>\n' + cloneDoc.outerHTML;
         const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
         const url = URL.createObjectURL(blob);
         const link = document.createElement('a');
         link.href = url;
         link.download = 'Brecha.html';
+        link.style.display = 'none';
         document.body.appendChild(link);
         link.click();
-        link.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 1500);
-        showToast('Download do Brecha iniciado!');
+        setTimeout(() => {
+          link.remove();
+          URL.revokeObjectURL(url);
+        }, 2000);
+        trackBrechaEvent('download_brecha_file');
+        showToast('Download do Brecha.html iniciado!');
       } catch (err) {
-        window.open('https://beneditojuniorbr.github.io/brecha-aplicativo/', '_blank', 'noopener,noreferrer');
+        console.error('Erro ao baixar Brecha:', err);
+        showToast('Não foi possível iniciar o download.');
       }
     }
 
     function triggerDownloadOrInstallBrecha() {
-      const targetUrl = 'https://beneditojuniorbr.github.io/brecha-aplicativo/';
       if (deferredBrechaPrompt) {
         const promptEvent = deferredBrechaPrompt;
         deferredBrechaPrompt = null;
         promptEvent.prompt();
         promptEvent.userChoice.then((choiceResult) => {
           if (choiceResult && choiceResult.outcome === 'accepted') {
-            showToast('Baixando e instalando o Brecha...');
+            showToast('Instalando o Brecha...');
           } else {
             downloadBrechaAppFile();
           }
@@ -1832,35 +2157,12 @@
         return;
       }
 
-      const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent || '');
-      if (isIOS) {
-        openConfirmModal(
-          'Instalar Brecha no iPhone / iPad',
-          'Toque no botão Compartilhar do Safari e escolha "Adicionar à Tela de Início" para instalar o aplicativo, ou toque em Confirmar para baixar uma cópia offline.',
-          () => {
-            downloadBrechaAppFile();
-          }
-        );
-        return;
-      }
-
-      if (window.location.protocol === 'file:' || window.location.hostname === '' || window.location.hostname.includes('usercontent') || window.location.hostname.includes('webcontainer')) {
-        downloadBrechaAppFile();
-        return;
-      }
-
-      openConfirmModal(
-        'Baixar e instalar o Brecha',
-        'Toque em Confirmar para baixar o aplicativo Brecha diretamente para este dispositivo (ou use "Instalar aplicativo" no menu do seu navegador).',
-        () => {
-          downloadBrechaAppFile();
-        }
-      );
+      downloadBrechaAppFile();
     }
 
     function installBrechaApp() {
       if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true) {
-        showToast('O Brecha já está instalado neste dispositivo.');
+        downloadBrechaAppFile();
         return;
       }
 
