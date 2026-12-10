@@ -117,12 +117,16 @@
 </head>
 <body class="bg-paper-light text-ink-light dark:bg-paper-dark dark:text-ink-dark h-screen w-screen overflow-hidden flex flex-col select-none">
 
-  <!-- TELA DE ABERTURA (SPLASH SCREEN) -->
-  <div id="splash-screen" class="fixed inset-0 z-50 bg-paper-light dark:bg-paper-dark flex flex-col items-center justify-center px-6">
-    <div class="max-w-md text-center space-y-4">
-      <h1 class="font-serif text-4xl sm:text-5xl font-medium tracking-tight text-ink-light dark:text-ink-dark">
-        Brecha
-      </h1>
+  <!-- TELA DE ABERTURA (SPLASH SCREEN COM LOGO EM BRANCO E FUNDO PRETO) -->
+  <div id="splash-screen" class="fixed inset-0 z-50 bg-black flex flex-col items-center justify-center px-6">
+    <div class="max-w-md flex flex-col items-center justify-center text-center space-y-4">
+      <div class="w-28 h-28 sm:w-32 sm:h-32 rounded-3xl overflow-hidden bg-black flex items-center justify-center">
+        <img
+          src="icon.png"
+          alt="Logo Brecha"
+          class="w-full h-full object-contain invert mix-blend-screen select-none pointer-events-none"
+        />
+      </div>
     </div>
   </div>
 
@@ -399,13 +403,18 @@
     <!-- 2. ÁREA CENTRAL DE TRABALHO -->
     <main class="flex-1 flex flex-col h-full min-w-0 relative">
 
-      <!-- CABEÇALHO MINIMALISTA SUPERIOR -->
+      <!-- CABEÇALHO MINIMALISTA SUPERIOR COM LOGO PEQUENA NO CANTO ESQUERDO -->
       <header class="h-14 px-4 sm:px-8 flex items-center justify-between bg-paper-subtle dark:bg-paper-darkSubtle border-b border-neutral-300 dark:border-zinc-800/80 shrink-0">
         <div class="flex items-center gap-3">
           <button onclick="toggleLeftSidebar()" class="group flex items-center gap-2 py-1.5 px-2.5 -ml-2.5 rounded-xl hover:bg-neutral-300/70 dark:hover:bg-paper-dark/70 transition cursor-pointer" title="Abrir ou fechar Caderno">
             <svg class="w-4 h-4 text-ink-muted dark:text-ink-darkMuted group-hover:text-accent transition" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h10M4 18h14" />
             </svg>
+            <img
+              src="icon.png"
+              alt="Logo Brecha"
+              class="w-6 h-6 object-contain shrink-0 dark:invert mix-blend-multiply dark:mix-blend-screen"
+            />
             <span class="font-serif text-lg font-medium tracking-tight text-ink-light dark:text-ink-dark">Brecha</span>
           </button>
         </div>
@@ -1771,14 +1780,11 @@
         const vvHeight = Math.round(vv.height);
         const offsetTopPx = Math.max(0, Math.round(vv.offsetTop));
 
-        // Em PWA/WebView Android, window.innerHeight pode encolher junto com visualViewport.height,
-        // por isso comparamos também com baselineViewportHeight e o foco no editor
         const shrinkFromBaseline = Math.max(0, baselineViewportHeight - vvHeight);
         const shrinkFromInner = Math.max(0, currentInnerHeight - vvHeight - offsetTopPx);
         const detectedKeyboardHeight = Math.max(shrinkFromBaseline, shrinkFromInner);
         const isKeyboardOpen = isMobileScreen && (detectedKeyboardHeight > 90 || isEditorFocusedOnMobile);
 
-        // Ajusta o shell para a altura útil exata da janela visível acima do teclado
         shell.style.position = 'fixed';
         shell.style.left = '0';
         shell.style.right = '0';
@@ -1788,8 +1794,6 @@
 
         if (rhymesSection && writingSection) {
           if (isKeyboardOpen) {
-            // Quando o teclado abre, garante espaço compacto para a folha de escrita
-            // e reserva uma faixa visível de rimas logo acima do teclado
             const compactRhymeHeight = Math.max(150, Math.min(220, Math.round(vvHeight * 0.46)));
             writingSection.style.minHeight = '96px';
             writingSection.style.paddingTop = '10px';
@@ -1801,7 +1805,6 @@
             rhymesSection.style.paddingTop = '10px';
             rhymesSection.style.paddingBottom = '8px';
 
-            // Caso o WebView não tenha reduzido vvHeight (alguns APKs), eleva levemente o painel
             if (detectedKeyboardHeight <= 90 && isEditorFocusedOnMobile) {
               const fallbackLift = Math.round(vvHeight * 0.34);
               rhymesSection.style.transform = `translateY(-${fallbackLift}px)`;
@@ -1859,15 +1862,6 @@
           setTimeout(syncViewportHeightForKeyboard, 120);
         });
       }
-    }
-
-    function setupVisualViewportListeners() {
-      syncViewportHeightForKeyboard();
-      if (window.visualViewport) {
-        window.visualViewport.addEventListener('resize', syncViewportHeightForKeyboard);
-        window.visualViewport.addEventListener('scroll', syncViewportHeightForKeyboard);
-      }
-      window.addEventListener('resize', syncViewportHeightForKeyboard);
     }
 
     let deferredBrechaPrompt = null;
