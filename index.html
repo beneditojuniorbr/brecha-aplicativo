@@ -15,6 +15,38 @@
   <link rel="apple-touch-icon" sizes="180x180" href="./icon4.png" />
   <link rel="apple-touch-icon" href="./icon4.png" />
   <title>Brecha — O 1º Editor dedicado em Poesia</title>
+
+  <!-- Google Analytics 4 (GA4) conectado ao ID de medição do Brecha -->
+  <script>
+    window.BRECHA_GA_MEASUREMENT_ID = 'G-HGEY6DHZVC';
+    window.dataLayer = window.dataLayer || [];
+    function gtag() { window.dataLayer.push(arguments); }
+
+    (function initBrechaAnalytics() {
+      const id = window.BRECHA_GA_MEASUREMENT_ID;
+      if (!id || id === 'G-SEU_ID_AQUI') return;
+
+      const script = document.createElement('script');
+      script.async = true;
+      script.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(id);
+      document.head.appendChild(script);
+
+      gtag('js', new Date());
+      gtag('config', id, {
+        page_title: 'Brecha',
+        send_page_view: true
+      });
+    })();
+
+    function trackBrechaEvent(eventName, params) {
+      try {
+        const id = window.BRECHA_GA_MEASUREMENT_ID;
+        if (!id || id === 'G-SEU_ID_AQUI' || typeof window.gtag !== 'function') return;
+        window.gtag('event', eventName, params || {});
+      } catch (e) {}
+    }
+  </script>
+
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -515,15 +547,15 @@
         <section id="editor-writing-section" class="flex-1 flex flex-col min-h-0 px-4 sm:px-10 pt-5 pb-3 overflow-hidden bg-paper-light dark:bg-paper-dark">
           <div class="max-w-3xl w-full mx-auto flex-1 flex flex-col min-h-0">
             <div class="flex items-center justify-between mb-2">
-              <input
-                id="poem-title-input"
-                type="text"
-                class="w-full bg-transparent font-serif text-base sm:text-lg font-medium text-ink-light dark:text-ink-dark focus:outline-none select-text"
-              />
-              <div class="flex items-center gap-3 shrink-0 ml-4 text-[11px] text-ink-muted dark:text-ink-darkMuted">
-                <span id="verse-count">0 versos</span>
-                <span>•</span>
-                <span id="word-count">0 palavras</span>
+              <div id="rhymes-grid" class="hidden flex-row flex-wrap items-center gap-1.5 sm:gap-2 w-full"></div>
+
+              <div id="secondary-suggestions-section" class="hidden pt-2 border-t border-gray-200/80 dark:border-zinc-800/80 space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="text-[11px] font-medium text-ink-muted dark:text-ink-darkMuted">
+                    Outras sugestões (toantes, sinônimos e campos próximos)
+                  </span>
+                </div>
+                <div id="secondary-suggestions-grid" class="flex flex-row flex-wrap items-center gap-1.5 sm:gap-2 w-full"></div>
               </div>
             </div>
 
@@ -1484,7 +1516,7 @@
 
       if (rhymesGrid) {
         rhymesGrid.classList.remove('hidden');
-        rhymesGrid.classList.add('flex');
+        rhymesGrid.classList.add('flex', 'flex-row', 'flex-wrap');
         if (direct.length === 0) {
           rhymesGrid.innerHTML = `
             <div class="w-full text-xs text-ink-muted dark:text-ink-darkMuted py-2">
@@ -1499,6 +1531,7 @@
       if (secSection && secGrid) {
         if (secondary.length > 0) {
           secSection.classList.remove('hidden');
+          secGrid.classList.add('flex', 'flex-row', 'flex-wrap');
           secGrid.innerHTML = secondary.map(word => renderRhymeCard(word, true)).join('');
         } else {
           secSection.classList.add('hidden');
@@ -1830,20 +1863,20 @@
       const syl = countPoeticSyllables(word);
       const safeWordAttr = escapeHtml(word).replace(/'/g, "\\'");
       return `
-        <div class="animate-rhyme group inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-paper-light dark:bg-paper-dark border border-neutral-300/90 dark:border-zinc-800 hover:border-accent dark:hover:border-accent-light transition shrink-0">
+        <div class="animate-rhyme group inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full bg-paper-light dark:bg-paper-dark border border-neutral-300/90 dark:border-zinc-800 hover:border-accent dark:hover:border-accent-light transition shrink-0 max-w-full">
           <button
             type="button"
             onclick="insertRhymeWord('${safeWordAttr}')"
-            class="inline-flex items-baseline gap-1.5 text-left cursor-pointer"
+            class="inline-flex items-baseline gap-1 sm:gap-1.5 text-left cursor-pointer"
             title="Inserir '${escapeHtml(word)}' no verso"
           >
-            <span class="font-serif text-sm text-ink-light dark:text-ink-dark whitespace-nowrap">${escapeHtml(word)}</span>
+            <span class="font-serif text-xs sm:text-sm text-ink-light dark:text-ink-dark whitespace-nowrap">${escapeHtml(word)}</span>
             <span class="text-[10px] text-ink-muted dark:text-ink-darkMuted shrink-0">${syl}s</span>
           </button>
           <button
             type="button"
             onclick="openWordDetailModal('${safeWordAttr}')"
-            class="w-5 h-5 rounded-full flex items-center justify-center text-[10px] text-ink-muted dark:text-ink-darkMuted hover:bg-accent-soft hover:text-accent dark:hover:text-accent-light transition shrink-0 cursor-pointer"
+            class="w-4 h-4 sm:w-5 sm:h-5 rounded-full flex items-center justify-center text-[10px] text-ink-muted dark:text-ink-darkMuted hover:bg-accent-soft hover:text-accent dark:hover:text-accent-light transition shrink-0 cursor-pointer"
             title="Ver sinônimos e detalhes"
           >
             +
@@ -1949,6 +1982,7 @@
     function openPlansView() {
       const plansView = document.getElementById('plans-view');
       if (!plansView) return;
+      trackBrechaEvent('view_plans', { current_plan: appState.plan });
       setPlansBillingCycle(plansBillingCycle);
       updatePlanUI();
       plansView.classList.remove('hidden');
@@ -2003,6 +2037,7 @@
     function openPixCheckout(checkoutKey) {
       const targetUrl = CHECKOUT_URLS[checkoutKey];
       if (!targetUrl) return;
+      trackBrechaEvent('begin_checkout', { plan_key: checkoutKey });
       try {
         localStorage.setItem(PENDING_CHECKOUT_KEY, JSON.stringify({ key: checkoutKey, ts: Date.now() }));
       } catch (e) {}
@@ -2192,6 +2227,7 @@
 
     window.addEventListener('appinstalled', () => {
       deferredBrechaPrompt = null;
+      trackBrechaEvent('app_installed');
       showToast('Brecha instalado no dispositivo!');
     });
 
