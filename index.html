@@ -103,21 +103,23 @@
       animation: splashFadeOut 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
 
-    /* Logo sem caixa, borda ou contorno; torna o fundo ao redor do símbolo invisível conforme o tema */
+    /* Símbolo sem caixa ou borda visível ao redor */
     .brecha-logo-img {
-      background: transparent;
-      border: none;
-      outline: none;
-      box-shadow: none;
-      filter: none;
-      padding: 0;
-      margin: 0;
-      mix-blend-mode: multiply;
-    }
-
-    .dark .brecha-logo-img {
+      display: block;
+      background: transparent !important;
+      background-color: transparent !important;
+      border: none !important;
+      outline: none !important;
+      box-shadow: none !important;
+      padding: 0 !important;
+      margin: 0 !important;
       filter: none;
       mix-blend-mode: screen;
+    }
+
+    html:not(.dark) .brecha-logo-img {
+      filter: invert(1);
+      mix-blend-mode: multiply;
     }
 
     #poem-editor {
@@ -137,7 +139,7 @@
 
   <!-- TELA DE ABERTURA (SPLASH SCREEN) -->
   <div id="splash-screen" class="fixed inset-0 z-50 bg-paper-dark flex flex-col items-center justify-center px-6">
-    <div class="flex flex-col items-center justify-center text-center bg-transparent border-0 shadow-none">
+    <div class="flex flex-col items-center justify-center text-center">
       <img
         src="./icon.png"
         alt="Brecha"
@@ -426,7 +428,7 @@
             <svg class="w-4 h-4 text-ink-muted dark:text-ink-darkMuted group-hover:text-accent transition" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h10M4 18h14" />
             </svg>
-            <span class="inline-flex items-center gap-1.5 bg-transparent">
+            <span class="inline-flex items-center gap-1.5">
               <img
                 src="./icon.png"
                 alt="Brecha"
