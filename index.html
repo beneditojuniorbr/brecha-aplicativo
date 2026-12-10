@@ -410,11 +410,11 @@
               <path stroke-linecap="round" d="M12 1v2m0 18v2M4.22 4.22l1.42 1.42m12.72 12.72l1.42 1.42M1 12h2m18 0h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" />
             </svg>
           </button>
-
-          <button id="left-hourglass-btn" onclick="handleLeftHourglassClick()" class="flex-1 h-8 rounded-full flex items-center justify-center text-ink-muted dark:text-ink-darkMuted hover:bg-paper-subtle dark:hover:bg-paper-darkSubtle hover:text-ink-light dark:hover:text-ink-dark transition cursor-pointer" title="Limite de uso: quando atingido, será refrescado em 15 minutos">
+          <button id="left-hourglass-btn" onclick="handleLeftHourglassClick()" class="relative flex-1 h-8 rounded-full flex items-center justify-center text-ink-muted dark:text-ink-darkMuted hover:bg-paper-subtle dark:hover:bg-paper-darkSubtle hover:text-ink-light dark:hover:text-ink-dark transition cursor-pointer" title="Limite de uso: quando atingido, será refrescado em 15 minutos">
             <svg id="left-hourglass-icon" class="w-4 h-4 transition-transform duration-300" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M6.5 3h11M6.5 21h11M8 3v4.5a4 4 0 001.4 3.04L12 12.5l2.6-1.96A4 4 0 0016 7.5V3M8 21v-4.5a4 4 0 011.4-3.04L12 11.5l2.6 1.96A4 4 0 0116 16.5V21" />
             </svg>
+            <span id="hourglass-notif-dot" class="hidden absolute top-1.5 right-2.5 w-2 h-2 rounded-full bg-red-500 ring-2 ring-paper-subtle dark:ring-paper-darkSubtle"></span>
           </button>
         </div>
 
@@ -468,7 +468,8 @@
       <!-- CABEÇALHO MINIMALISTA SUPERIOR COM ÍCONE ./icon.png NO CANTO ESQUERDO -->
       <header class="h-14 px-4 sm:px-8 flex items-center justify-between bg-paper-subtle dark:bg-paper-darkSubtle border-b border-neutral-300 dark:border-zinc-800/80 shrink-0">
         <div class="flex items-center gap-3">
-          <button onclick="toggleLeftSidebar()" class="group flex items-center gap-2 py-1.5 px-2.5 -ml-2.5 rounded-xl hover:bg-neutral-300/70 dark:hover:bg-paper-dark/70 transition cursor-pointer" title="Abrir ou fechar Caderno">
+          <button id="brecha-menu-btn" onclick="toggleLeftSidebar()" class="relative group flex items-center gap-2 py-1.5 px-2.5 -ml-2.5 rounded-xl hover:bg-neutral-300/70 dark:hover:bg-paper-dark/70 transition cursor-pointer" title="Abrir ou fechar Caderno">
+            <span id="brecha-btn-notif-dot" class="hidden absolute top-1 right-1 w-2.5 h-2.5 rounded-full bg-red-500 ring-2 ring-paper-subtle dark:ring-paper-darkSubtle"></span>
             <svg class="w-4 h-4 text-ink-muted dark:text-ink-darkMuted group-hover:text-accent transition" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h10M4 18h14" />
             </svg>
@@ -594,6 +595,10 @@
             <p class="pt-2 text-center text-[11px] text-ink-muted/80 dark:text-ink-darkMuted/80 shrink-0">
               O Brecha pode errar ao sugerir rimas.
             </p>
+            <div id="word-limit-inline-notice" class="hidden pt-1 flex items-center justify-center gap-2 text-[11px] text-red-600 dark:text-red-400 shrink-0">
+              <span id="word-limit-inline-text">Faltam poucas palavras (limite 72). O Brecha Pro libera 720 palavras.</span>
+              <button type="button" onclick="openPlansView()" class="underline font-medium hover:opacity-80 cursor-pointer">Ver Pro</button>
+            </div>
           </div>
         </section>
       </div>
@@ -794,6 +799,8 @@
     let adCardToggleIndex = 0;
     let baselineViewportHeight = window.innerHeight;
     let isEditorFocusedOnMobile = false;
+    let lowWordsToastShownInWindow = false;
+    let limitReachedToastShownInWindow = false;
 
     const RAW_PORTUGUESE_WORDS = [
       'amor', 'dor', 'flor', 'cor', 'calor', 'sabor', 'valor', 'favor', 'temor', 'clamor', 'esplendor', 'ardor', 'pudor', 'rumor', 'humor', 'motor', 'autor', 'doutor', 'pastor', 'cantor', 'pintor', 'escritor', 'sonhador', 'criador', 'senhor', 'melhor', 'pior', 'maior', 'menor', 'exterior', 'interior', 'superior', 'inferior', 'anterior', 'posterior', 'suor', 'rigor', 'vigor', 'terror', 'horror', 'erro', 'ferro', 'cerro', 'desterro', 'enterro', 'amador', 'trovador', 'beija-flor', 'lavrador', 'pescador', 'caçador', 'lutador', 'vencedor', 'perdedor', 'salvador', 'protetor', 'redentor', 'construtor', 'escultor', 'condutor', 'sedutor', 'traidor', 'servidor', 'morador', 'viajante', 'andador', 'nadador', 'voador', 'falador', 'pensador', 'observador', 'espectador', 'admirador', 'inspirador', 'consolador', 'libertador', 'desbravador', 'explorador', 'navegador', 'imperador', 'governador', 'embaixador', 'orador', 'narrador', 'contador', 'jogador', 'torcedor', 'treinador', 'professor', 'sucessor', 'antecessor', 'agressor', 'opressor', 'defensor', 'extensor', 'tensor', 'sensor', 'censor', 'fator', 'ator', 'leitor', 'reitor', 'eleitor', 'setor', 'vetor', 'gestor', 'mentor', 'inventor', 'detentor', 'retentor', 'contentor', 'fulgor', 'langor', 'torpor', 'estupor', 'vapor', 'sopor', 'licor', 'rancor', 'frescor', 'verdor', 'rubor', 'alvor', 'pavor', 'fervor', 'louvor', 'desamor', 'dissabor', 'desvalor',
@@ -999,6 +1006,8 @@
       if ((now - appState.wordUsage.windowStart) >= windowMs) {
         appState.wordUsage.count = 0;
         appState.wordUsage.windowStart = null;
+        lowWordsToastShownInWindow = false;
+        limitReachedToastShownInWindow = false;
       }
     }
 
@@ -1013,8 +1022,21 @@
       }
       appState.wordUsage.lastWordTotal = currentTotal;
 
-      if ((appState.wordUsage.count || 0) >= cfg.wordLimit && !appState.wordUsage.windowStart) {
+      const used = appState.wordUsage.count || 0;
+      const remaining = Math.max(0, cfg.wordLimit - used);
+
+      if (used >= cfg.wordLimit && !appState.wordUsage.windowStart) {
         appState.wordUsage.windowStart = Date.now();
+      }
+
+      if (appState.plan === 'free') {
+        if (remaining > 0 && remaining <= 10 && !lowWordsToastShownInWindow) {
+          lowWordsToastShownInWindow = true;
+          showToast(`Faltam ${remaining} ${remaining === 1 ? 'palavra' : 'palavras'} (limite 72). No Brecha Pro você libera 720 palavras.`);
+        } else if (remaining === 0 && !limitReachedToastShownInWindow) {
+          limitReachedToastShownInWindow = true;
+          showToast(`Limite de 72 palavras atingido (refresca em ${getRemainingRefreshMinutes()}). O Brecha Pro libera 720 palavras.`);
+        }
       }
 
       updateHourglassPopoverUI();
@@ -1041,7 +1063,9 @@
       const cfg = getActivePlanConfig();
       const used = Math.min(appState.wordUsage.count || 0, cfg.wordLimit);
       const limit = cfg.wordLimit;
+      const remaining = Math.max(0, limit - used);
       const percent = Math.min(100, Math.round((used / limit) * 100));
+      const isNearLimit = remaining <= 10 && used > 0;
       const reachedLimit = (appState.wordUsage.count || 0) >= limit || percent >= 100;
 
       const usedLabel = document.getElementById('word-limit-used-label');
@@ -1051,17 +1075,48 @@
       const refreshInfo = document.getElementById('word-limit-refresh-info');
       const unlockBtn = document.getElementById('unlock-more-words-btn');
       const hourglassBtn = document.getElementById('left-hourglass-btn');
+      const brechaDot = document.getElementById('brecha-btn-notif-dot');
+      const hourglassDot = document.getElementById('hourglass-notif-dot');
+      const inlineNotice = document.getElementById('word-limit-inline-notice');
+      const inlineText = document.getElementById('word-limit-inline-text');
 
       if (usedLabel) usedLabel.textContent = `${used.toLocaleString('pt-BR')} / ${limit.toLocaleString('pt-BR')} palavras`;
-      if (percentLabel) percentLabel.textContent = `${percent}%`;
+      if (percentLabel) {
+        percentLabel.textContent = `${percent}%`;
+        percentLabel.classList.toggle('text-red-500', isNearLimit);
+        percentLabel.classList.toggle('dark:text-red-400', isNearLimit);
+        percentLabel.classList.toggle('text-accent', !isNearLimit);
+        percentLabel.classList.toggle('dark:text-accent-light', !isNearLimit);
+      }
       if (progressTrack) {
         progressTrack.setAttribute('aria-valuemax', String(limit));
         progressTrack.setAttribute('aria-valuenow', String(used));
       }
-      if (progressBar) progressBar.style.width = `${percent}%`;
+      if (progressBar) {
+        progressBar.style.width = `${percent}%`;
+        progressBar.classList.toggle('bg-red-500', isNearLimit);
+        progressBar.classList.toggle('dark:bg-red-500', isNearLimit);
+        progressBar.classList.toggle('bg-accent', !isNearLimit);
+        progressBar.classList.toggle('dark:bg-accent-light', !isNearLimit);
+      }
+      if (brechaDot) brechaDot.classList.toggle('hidden', !isNearLimit);
+      if (hourglassDot) hourglassDot.classList.toggle('hidden', !isNearLimit);
+
+      if (inlineNotice && inlineText) {
+        const showFreeNotice = appState.plan === 'free' && isNearLimit;
+        inlineNotice.classList.toggle('hidden', !showFreeNotice);
+        if (showFreeNotice) {
+          inlineText.textContent = reachedLimit
+            ? `Limite de 72 palavras atingido (refresca em ${getRemainingRefreshMinutes()}). O Brecha Pro libera 720 palavras.`
+            : `Faltam ${remaining} ${remaining === 1 ? 'palavra' : 'palavras'} (limite 72). O Brecha Pro libera 720 palavras.`;
+        }
+      }
+
       if (refreshInfo) {
         if (reachedLimit) {
-          refreshInfo.textContent = `Limite atingido. Refresca em ${getRemainingRefreshMinutes()}.`;
+          refreshInfo.textContent = `Limite de ${limit.toLocaleString('pt-BR')} palavras atingido. Refresca em ${getRemainingRefreshMinutes()}.${appState.plan === 'free' ? ' O Brecha Pro libera 720 palavras.' : ''}`;
+        } else if (isNearLimit) {
+          refreshInfo.textContent = `Faltam ${remaining} ${remaining === 1 ? 'palavra' : 'palavras'} para o limite de ${limit.toLocaleString('pt-BR')}.${appState.plan === 'free' ? ' O Brecha Pro libera 720 palavras.' : ''}`;
         } else {
           refreshInfo.textContent = `A contagem de refrescamento começa ao atingir ${limit.toLocaleString('pt-BR')} palavras (${cfg.refreshMinutes} min).`;
         }
@@ -1187,6 +1242,8 @@
       const cfg = getActivePlanConfig();
       appState.wordUsage.count = 0;
       appState.wordUsage.windowStart = null;
+      lowWordsToastShownInWindow = false;
+      limitReachedToastShownInWindow = false;
       saveState();
       updateHourglassPopoverUI();
       closeBrechaAdModal();
@@ -1777,6 +1834,8 @@
       }
       appState.wordUsage.count = 0;
       appState.wordUsage.windowStart = null;
+      lowWordsToastShownInWindow = false;
+      limitReachedToastShownInWindow = false;
       saveState();
       updatePlanUI();
       renderPoemsList();
@@ -1789,6 +1848,8 @@
         appState.plan = 'free';
         appState.wordUsage.count = 0;
         appState.wordUsage.windowStart = null;
+        lowWordsToastShownInWindow = false;
+        limitReachedToastShownInWindow = false;
         saveState();
         updatePlanUI();
         renderPoemsList();
