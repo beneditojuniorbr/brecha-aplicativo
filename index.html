@@ -18,6 +18,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Lora:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet" />
 
   <script>
+    // Configuração do Tailwind CSS para suportar tema escuro por classe e fontes poéticas/editoriais
     tailwind.config = {
       darkMode: 'class',
       theme: {
@@ -102,23 +103,21 @@
       animation: splashFadeOut 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
 
-    /* Integração visual da logo sem borda quadrada visível nem distorção do símbolo */
+    /* Logo sem caixa, borda ou contorno; torna o fundo ao redor do símbolo invisível conforme o tema */
     .brecha-logo-img {
       background: transparent;
       border: none;
-      border-radius: 0;
+      outline: none;
       box-shadow: none;
+      filter: none;
       padding: 0;
       margin: 0;
       mix-blend-mode: multiply;
-      -webkit-mask-image: radial-gradient(circle at center, #000 58%, rgba(0, 0, 0, 0.72) 74%, transparent 94%);
-      mask-image: radial-gradient(circle at center, #000 58%, rgba(0, 0, 0, 0.72) 74%, transparent 94%);
     }
 
     .dark .brecha-logo-img {
-      mix-blend-mode: lighten;
-      -webkit-mask-image: radial-gradient(circle at center, #000 58%, rgba(0, 0, 0, 0.72) 74%, transparent 94%);
-      mask-image: radial-gradient(circle at center, #000 58%, rgba(0, 0, 0, 0.72) 74%, transparent 94%);
+      filter: none;
+      mix-blend-mode: screen;
     }
 
     #poem-editor {
@@ -138,7 +137,7 @@
 
   <!-- TELA DE ABERTURA (SPLASH SCREEN) -->
   <div id="splash-screen" class="fixed inset-0 z-50 bg-paper-dark flex flex-col items-center justify-center px-6">
-    <div class="flex flex-col items-center justify-center text-center">
+    <div class="flex flex-col items-center justify-center text-center bg-transparent border-0 shadow-none">
       <img
         src="./icon.png"
         alt="Brecha"
@@ -427,7 +426,7 @@
             <svg class="w-4 h-4 text-ink-muted dark:text-ink-darkMuted group-hover:text-accent transition" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h10M4 18h14" />
             </svg>
-            <span class="inline-flex items-center gap-1.5">
+            <span class="inline-flex items-center gap-1.5 bg-transparent">
               <img
                 src="./icon.png"
                 alt="Brecha"
@@ -692,6 +691,7 @@
     const TERMS_ACCEPTED_KEY = 'brecha_terms_accepted_v1';
     const PENDING_CHECKOUT_KEY = 'brecha_pending_checkout_v1';
 
+    // Configuração oficial dos limites de palavras e intervalos de refrescamento por plano
     const PLAN_CONFIG = {
       free: {
         name: 'Plano Gratuito',
@@ -719,6 +719,7 @@
       }
     };
 
+    // Links de checkout Mercado Pago para Pro e Ultra
     const CHECKOUT_URLS = {
       monthly: 'https://mpago.la/1ZFZe44',
       yearly: 'https://mpago.li/2qXvB4z',
@@ -934,6 +935,7 @@
       return matches ? matches.length : 0;
     }
 
+    // Só verifica expiração se a janela de refrescamento já tiver começado ao atingir o limite
     function refreshWordWindowIfExpired() {
       const cfg = getActivePlanConfig();
       const windowMs = cfg.refreshMinutes * 60 * 1000;
@@ -952,6 +954,7 @@
       }
     }
 
+    // Inicia windowStart exclusivamente no momento em que count atinge cfg.wordLimit
     function recordWrittenWordsUsage(newText) {
       refreshWordWindowIfExpired();
       const cfg = getActivePlanConfig();
@@ -1211,6 +1214,7 @@
       return words;
     }
 
+    // Busca rimas por 3 e 2 últimas letras cruzando o dicionário, grupos curados e caderno do usuário
     function findRhymesForWord(word) {
       const clean = (word || '').toLowerCase().trim();
       const norm = normalizeText(clean);
@@ -1795,6 +1799,7 @@
       });
     }
 
+    // Mantém o painel de rimas visível acima do teclado virtual quando o editor está em foco no celular
     function syncViewportHeightForKeyboard() {
       const shell = document.getElementById('app-shell');
       const writingSection = document.getElementById('editor-writing-section');
