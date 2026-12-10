@@ -873,22 +873,18 @@
         console.warn('Erro ao carregar estado salvo:', e);
       }
 
-      if (!Array.isArray(appState.poems) || appState.poems.length === 0) {
-        const initialPoem = {
-          id: 'poem_' + Date.now(),
-          title: 'Sem título',
-          content: '',
-          updatedAt: Date.now()
-        };
-        appState.poems = [initialPoem];
-        appState.currentPoemId = initialPoem.id;
+      if (!Array.isArray(appState.poems)) {
+        appState.poems = [];
       }
 
-      if (!appState.currentPoemId || !appState.poems.some(p => p.id === appState.currentPoemId)) {
+      if (appState.poems.length === 0) {
+        appState.currentPoemId = null;
+      } else if (!appState.currentPoemId || !appState.poems.some(p => p.id === appState.currentPoemId)) {
         appState.currentPoemId = appState.poems[0].id;
       }
 
-      appState.wordUsage.lastWordTotal = countWords(getCurrentPoem().content || '');
+      const activePoem = getCurrentPoem();
+      appState.wordUsage.lastWordTotal = activePoem ? countWords(activePoem.content || '') : 0;
       refreshWordWindowIfExpired();
       saveState();
     }
@@ -906,7 +902,38 @@
     }
 
     function getCurrentPoem() {
-      return appState.poems.find(p => p.id === appState.currentPoemId) || appState.poems[0];
+      if (!Array.isArray(appState.poems) || appState.poems.length === 0) {
+        return null;
+      }
+      return appState.poems.find(p => p.id === appState.currentPoemId) || null;
+    }
+
+    function ensureActivePoemForTyping(initialTitle = 'Sem título', initialContent = '') {
+      const existing = getCurrentPoem();
+      if (existing) return existing;
+
+      const cfg = getActivePlanConfig();
+      if (appState.poems.length >= cfg.maxPoems) {
+        const limitModal = document.getElementById('limit-modal');
+        if (limitModal) {
+          limitModal.classList.remove('hidden');
+          limitModal.classList.add('flex');
+        }
+        return null;
+      }
+
+      const createdPoem = {
+        id: 'poem_' + Date.now(),
+        title: initialTitle || 'Sem título',
+        content: initialContent || '',
+        pinned: false,
+        pinnedAt: null,
+        updatedAt: Date.now()
+      };
+      appState.poems.unshift(createdPoem);
+      appState.currentPoemId = createdPoem.id;
+      appState.wordUsage.lastWordTotal = 0;
+      return createdPoem;
     }
 
     function getActivePlanConfig() {
@@ -1588,22 +1615,13 @@
         () => {
           appState.poems = appState.poems.filter(p => p.id !== poemId);
           if (appState.poems.length === 0) {
-            const freshPoem = {
-              id: 'poem_' + Date.now(),
-              title: 'Sem título',
-              content: '',
-              pinned: false,
-              pinnedAt: null,
-              updatedAt: Date.now()
-            };
-            appState.poems = [freshPoem];
-            appState.currentPoemId = freshPoem.id;
+            appState.currentPoemId = null;
           } else if (appState.currentPoemId === poemId) {
             appState.currentPoemId = appState.poems[0].id;
           }
 
           const current = getCurrentPoem();
-          appState.wordUsage.lastWordTotal = countWords(current.content || '');
+          appState.wordUsage.lastWordTotal = current ? countWords(current.content || '') : 0;
           saveState();
           loadPoemIntoEditor(current);
           renderPoemsList();
@@ -1616,6 +1634,11 @@
     function loadPoemIntoEditor(poem) {
       const titleInput = document.getElementById('poem-title-input');
       const editor = document.getElementById('poem-editor');
+      if (!poem) {
+        if (titleInput) titleInput.value = '';
+        if (editor) editor.value = '';
+        return;
+      }
       if (titleInput) titleInput.value = poem.title || '';
       if (editor) editor.value = poem.content || '';
     }
@@ -1752,6 +1775,10 @@
 
     function copyCurrentPoem() {
       const poem = getCurrentPoem();
+      if (!poem) {
+        showToast('A folha está vazia.');
+        return;
+      }
       const title = (poem.title || '').trim();
       const content = poem.content || '';
       const fullText = title && title !== 'Sem título' ? `${title}\n\n${content}` : content;
@@ -1778,8 +1805,8 @@
 
     function downloadCurrentPoem() {
       const poem = getCurrentPoem();
-      const title = (poem.title || '').trim() || 'poema_brecha';
-      const content = poem.content || '';
+      const title = ((poem && poem.title) || '').trim() || 'poema_brecha';
+      const content = (poem && poem.content) || '';
       if (!content.trim() && title === 'poema_brecha') {
         showToast('Escreva algo antes de baixar.');
         return;
@@ -1841,9 +1868,11 @@
       editor.focus();
       editor.setSelectionRange(nextCursor, nextCursor);
 
-      const current = getCurrentPoem();
-      current.content = editor.value;
-      current.updatedAt = Date.now();
+      const current = ensureActivePoemForTyping('Sem título', editor.value) || getCurrentPoem();
+      if (current) {
+        current.content = editor.value;
+        current.updatedAt = Date.now();
+      }
       recordWrittenWordsUsage(editor.value);
       saveState();
       renderPoemsList();
@@ -1857,9 +1886,11 @@
       editor.focus();
       editor.setSelectionRange(word.length, word.length);
 
-      const current = getCurrentPoem();
-      current.content = editor.value;
-      current.updatedAt = Date.now();
+      const current = ensureActivePoemForTyping('Sem título', editor.value) || getCurrentPoem();
+      if (current) {
+        current.content = editor.value;
+        current.updatedAt = Date.now();
+      }
       recordWrittenWordsUsage(editor.value);
       saveState();
       renderPoemsList();
@@ -2163,33 +2194,52 @@
       showToast('Brecha instalado no dispositivo!');
     });
 
-    function installBrechaApp() {
-      if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true) {
-        showToast('O Brecha já está aberto como aplicativo.');
-        return;
-      }
-
+    function triggerDownloadOrInstallBrecha() {
+      const targetUrl = 'https://beneditojuniorbr.github.io/brecha-aplicativo/';
       if (deferredBrechaPrompt) {
-        deferredBrechaPrompt.prompt();
-        deferredBrechaPrompt.userChoice.then((choiceResult) => {
-          deferredBrechaPrompt = null;
+        const promptEvent = deferredBrechaPrompt;
+        deferredBrechaPrompt = null;
+        promptEvent.prompt();
+        promptEvent.userChoice.then((choiceResult) => {
           if (choiceResult && choiceResult.outcome === 'accepted') {
-            showToast('Instalando o Brecha...');
+            showToast('Baixando e instalando o Brecha...');
           } else {
-            showToast('Instalação cancelada. Você pode tentar novamente quando quiser.');
+            showToast('Instalação não concluída. Você pode tentar novamente quando quiser.');
           }
+        }).catch(() => {
+          window.open(targetUrl, '_blank', 'noopener,noreferrer');
         });
         return;
       }
 
+      const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent || '');
+      if (isIOS) {
+        openConfirmModal(
+          'Instalar Brecha no iPhone / iPad',
+          'Toque no botão de Compartilhar do Safari e escolha "Adicionar à Tela de Início" para instalar o Brecha como aplicativo.',
+          () => {
+            window.open(targetUrl, '_blank', 'noopener,noreferrer');
+          }
+        );
+        return;
+      }
+
       openConfirmModal(
-        'Instalar Brecha no celular',
-        'Se a janela de instalação não abriu sozinha, abra este link no Chrome do Android, toque nos 3 pontos (⋮) no canto superior direito e escolha "Instalar aplicativo" ou "Adicionar à tela inicial".\n\nLink: https://beneditojuniorbr.github.io/brecha-aplicativo/',
+        'Baixar e instalar o Brecha',
+        'No celular (Android) ou no PC (Chrome/Edge), clique em Confirmar para abrir a página oficial do aplicativo ou use o ícone de instalar na barra do navegador / menu (⋮) para permitir o download e a instalação.',
         () => {
-          const targetUrl = 'https://beneditojuniorbr.github.io/brecha-aplicativo/';
           window.open(targetUrl, '_blank', 'noopener,noreferrer');
         }
       );
+    }
+
+    function installBrechaApp() {
+      if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true) {
+        showToast('O Brecha já está instalado neste dispositivo.');
+        return;
+      }
+
+      triggerDownloadOrInstallBrecha();
     }
 
     function showToast(message) {
@@ -2267,22 +2317,26 @@
       const editor = document.getElementById('poem-editor');
 
       if (titleInput) {
-        titleInput.value = poem.title || '';
+        titleInput.value = (poem && poem.title) || '';
         titleInput.addEventListener('input', () => {
-          const current = getCurrentPoem();
-          current.title = titleInput.value;
-          current.updatedAt = Date.now();
+          const current = ensureActivePoemForTyping(titleInput.value || 'Sem título', editor ? editor.value : '');
+          if (current) {
+            current.title = titleInput.value;
+            current.updatedAt = Date.now();
+          }
           saveState();
           renderPoemsList();
         });
       }
 
       if (editor) {
-        editor.value = poem.content || '';
+        editor.value = (poem && poem.content) || '';
         editor.addEventListener('input', () => {
-          const current = getCurrentPoem();
-          current.content = editor.value;
-          current.updatedAt = Date.now();
+          const current = ensureActivePoemForTyping('Sem título', editor.value);
+          if (current) {
+            current.content = editor.value;
+            current.updatedAt = Date.now();
+          }
           recordWrittenWordsUsage(editor.value);
           saveState();
           renderPoemsList();
