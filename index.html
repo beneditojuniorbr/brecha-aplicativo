@@ -102,14 +102,14 @@
       animation: splashFadeOut 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
 
-    /* Faz o fundo branco da logo sumir em qualquer fundo usando blend mode */
+    /* Exibe o ícone sem caixa de fundo e adapta o contraste ao tema */
     .brecha-logo-img {
       background: transparent !important;
       border-radius: 0 !important;
       mix-blend-mode: multiply;
     }
     .dark .brecha-logo-img {
-      mix-blend-mode: screen;
+      mix-blend-mode: lighten;
       filter: invert(1);
     }
 
