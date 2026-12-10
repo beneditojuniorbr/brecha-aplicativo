@@ -801,6 +801,8 @@
     let isEditorFocusedOnMobile = false;
     let lowWordsToastShownInWindow = false;
     let limitReachedToastShownInWindow = false;
+    let openPoemMenuId = null;
+    let activeDetailWord = '';
 
     const RAW_PORTUGUESE_WORDS = [
       'amor', 'dor', 'flor', 'cor', 'calor', 'sabor', 'valor', 'favor', 'temor', 'clamor', 'esplendor', 'ardor', 'pudor', 'rumor', 'humor', 'motor', 'autor', 'doutor', 'pastor', 'cantor', 'pintor', 'escritor', 'sonhador', 'criador', 'senhor', 'melhor', 'pior', 'maior', 'menor', 'exterior', 'interior', 'superior', 'inferior', 'anterior', 'posterior', 'suor', 'rigor', 'vigor', 'terror', 'horror', 'erro', 'ferro', 'cerro', 'desterro', 'enterro', 'amador', 'trovador', 'beija-flor', 'lavrador', 'pescador', 'caçador', 'lutador', 'vencedor', 'perdedor', 'salvador', 'protetor', 'redentor', 'construtor', 'escultor', 'condutor', 'sedutor', 'traidor', 'servidor', 'morador', 'viajante', 'andador', 'nadador', 'voador', 'falador', 'pensador', 'observador', 'espectador', 'admirador', 'inspirador', 'consolador', 'libertador', 'desbravador', 'explorador', 'navegador', 'imperador', 'governador', 'embaixador', 'orador', 'narrador', 'contador', 'jogador', 'torcedor', 'treinador', 'professor', 'sucessor', 'antecessor', 'agressor', 'opressor', 'defensor', 'extensor', 'tensor', 'sensor', 'censor', 'fator', 'ator', 'leitor', 'reitor', 'eleitor', 'setor', 'vetor', 'gestor', 'mentor', 'inventor', 'detentor', 'retentor', 'contentor', 'fulgor', 'langor', 'torpor', 'estupor', 'vapor', 'sopor', 'licor', 'rancor', 'frescor', 'verdor', 'rubor', 'alvor', 'pavor', 'fervor', 'louvor', 'desamor', 'dissabor', 'desvalor',
@@ -1386,13 +1388,16 @@
       });
 
       const cfg = getActivePlanConfig();
+      const hasReachedFreeWordLimit = appState.plan === 'free' && (appState.wordUsage.count || 0) >= cfg.wordLimit;
+      const effectiveMaxRhymes = hasReachedFreeWordLimit ? 3 : cfg.maxRhymes;
       const prioritizedDirect = suffix3.length === 3
         ? [...exact3Matches, ...norm3Matches, ...exact2Matches, ...norm2Matches]
         : [...exact2Matches, ...norm2Matches];
 
-      const direct = prioritizedDirect.slice(0, cfg.maxRhymes);
-      const secondary = Array.from(secondarySet)
-        .slice(0, Math.max(6, Math.floor(cfg.maxRhymes / 2)));
+      const direct = prioritizedDirect.slice(0, effectiveMaxRhymes);
+      const secondary = hasReachedFreeWordLimit
+        ? []
+        : Array.from(secondarySet).slice(0, Math.max(6, Math.floor(cfg.maxRhymes / 2)));
 
       return { direct, secondary };
     }
@@ -1473,352 +1478,13 @@
       }
 
       if (freeBanner) {
-        freeBanner.classList.toggle('hidden', appState.plan !== 'free' || direct.length < 9);
-      }
-    }
-
-    function renderRhymeCard(word, isSecondary = false) {
-      const syl = countPoeticSyllables(word);
-      const safeWord = escapeHtml(word);
-      return `
-        <div class="animate-rhyme group flex items-center justify-between gap-1.5 px-3 py-2 rounded-xl bg-paper-light dark:bg-paper-dark border border-neutral-300/80 dark:border-zinc-800 hover:border-accent dark:hover:border-accent-light transition">
-          <button
-            type="button"
-            onclick="insertRhymeWord('${safeWord}')"
-            class="flex-1 text-left font-serif text-sm text-ink-light dark:text-ink-dark group-hover:text-accent dark:group-hover:text-accent-light truncate cursor-pointer"
-            title="Inserir '${safeWord}' no verso"
-          >
-            ${safeWord}
-          </button>
-          <button
-            type="button"
-            onclick="openWordDetailModal('${safeWord}')"
-            class="shrink-0 text-[10px] px-1.5 py-0.5 rounded-full bg-paper-subtle dark:bg-paper-darkSubtle text-ink-muted dark:text-ink-darkMuted hover:text-accent cursor-pointer"
-            title="Ver detalhes e sinônimos"
-          >
-            ${isSecondary ? '≈' : syl + 's'}
-          </button>
-        </div>
-      `;
-    }
-
-    function insertRhymeWord(word) {
-      const editor = document.getElementById('poem-editor');
-      if (!editor) return;
-
-      const start = editor.selectionStart || 0;
-      const end = editor.selectionEnd || 0;
-      const text = editor.value || '';
-      const before = text.slice(0, start);
-      const needsSpace = before.length > 0 && !/[\s\n]$/.test(before);
-      const insertion = (needsSpace ? ' ' : '') + word;
-
-      editor.value = before + insertion + text.slice(end);
-      const newCursor = before.length + insertion.length;
-      editor.focus();
-      editor.setSelectionRange(newCursor, newCursor);
-
-      const current = getCurrentPoem();
-      current.content = editor.value;
-      current.updatedAt = Date.now();
-      recordWrittenWordsUsage(editor.value);
-      saveState();
-      renderPoemsList();
-      updateEditorMetricsAndRhymes();
-    }
-
-    function tryStarterWord(word) {
-      const editor = document.getElementById('poem-editor');
-      if (!editor) return;
-      const prefix = editor.value.trim().length > 0 ? editor.value.trimEnd() + '\n' : '';
-      editor.value = prefix + word;
-      editor.focus();
-      editor.setSelectionRange(editor.value.length, editor.value.length);
-
-      const current = getCurrentPoem();
-      current.content = editor.value;
-      current.updatedAt = Date.now();
-      recordWrittenWordsUsage(editor.value);
-      saveState();
-      renderPoemsList();
-      updateEditorMetricsAndRhymes();
-    }
-
-    function openWordDetailModal(word) {
-      const modal = document.getElementById('word-detail-modal');
-      const wordEl = document.getElementById('detail-word');
-      const sylEl = document.getElementById('detail-syllables');
-      const listEl = document.getElementById('detail-synonyms-list');
-      const insertBtn = document.getElementById('detail-insert-btn');
-      if (!modal) return;
-
-      const syl = countPoeticSyllables(word);
-      if (wordEl) wordEl.textContent = word;
-      if (sylEl) sylEl.textContent = `${syl} ${syl === 1 ? 'sílaba poética' : 'sílabas poéticas'}`;
-
-      const syns = POETIC_SYNONYMS[word.toLowerCase()] || findRhymesForWord(word).secondary.slice(0, 8);
-      if (listEl) {
-        if (syns.length === 0) {
-          listEl.innerHTML = `<span class="text-xs text-ink-muted dark:text-ink-darkMuted">Sem sinônimos diretos cadastrados para esta palavra.</span>`;
-        } else {
-          listEl.innerHTML = syns
-            .map(s => `<button type="button" onclick="insertRhymeWord('${escapeHtml(s)}'); closeWordDetailModal();" class="px-3 py-1 rounded-full text-xs font-serif bg-paper-subtle dark:bg-paper-dark border border-gray-200 dark:border-zinc-800 hover:border-accent cursor-pointer">${escapeHtml(s)}</button>`)
-            .join('');
-        }
-      }
-
-      if (insertBtn) {
-        insertBtn.onclick = () => {
-          insertRhymeWord(word);
-          closeWordDetailModal();
-        };
-      }
-
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    }
-
-    function closeWordDetailModal() {
-      const modal = document.getElementById('word-detail-modal');
-      if (modal) {
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
-      }
-    }
-
-    function toggleLeftSidebar() {
-      const sidebar = document.getElementById('left-sidebar');
-      if (!sidebar) return;
-      const isClosed = sidebar.classList.contains('hidden');
-      if (isClosed) {
-        sidebar.classList.remove('hidden', 'w-0', 'opacity-0');
-        sidebar.classList.add('flex', 'w-64', 'opacity-100');
-      } else {
-        sidebar.classList.add('hidden', 'w-0', 'opacity-0');
-        sidebar.classList.remove('flex', 'w-64', 'opacity-100');
-        closeWordLimitPopover();
-      }
-    }
-
-    function renderPoemsList() {
-      const listEl = document.getElementById('poems-list');
-      const badgeEl = document.getElementById('poem-count-badge');
-      const cfg = getActivePlanConfig();
-
-      if (badgeEl) {
-        badgeEl.textContent = appState.plan === 'free'
-          ? `${appState.poems.length}/${cfg.maxPoems}`
-          : `${appState.poems.length}`;
-      }
-
-      if (!listEl) return;
-      listEl.innerHTML = appState.poems.map(poem => {
-        const isActive = poem.id === appState.currentPoemId;
-        const preview = (poem.content || '').trim().split('\n')[0] || 'Folha em branco';
-        const title = (poem.title || '').trim() || 'Sem título';
-        return `
-          <div class="group flex items-center justify-between gap-2 px-4 py-2 rounded-full transition ${isActive ? 'bg-neutral-300/90 dark:bg-zinc-900' : 'hover:bg-neutral-200/70 dark:hover:bg-paper-dark/60'}">
-            <button type="button" onclick="selectPoem('${poem.id}')" class="flex-1 text-left min-w-0 cursor-pointer">
-              <div class="font-serif text-xs font-medium text-ink-light dark:text-ink-dark truncate">${escapeHtml(title)}</div>
-              <div class="text-[11px] text-ink-muted dark:text-ink-darkMuted truncate">${escapeHtml(preview)}</div>
-            </button>
-            ${appState.poems.length > 1 ? `
-              <button type="button" onclick="deletePoem('${poem.id}')" class="opacity-0 group-hover:opacity-100 p-1 text-ink-muted hover:text-red-500 transition cursor-pointer" title="Excluir folha">
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-                </svg>
-              </button>
-            ` : ''}
-          </div>
-        `;
-      }).join('');
-    }
-
-    function selectPoem(id) {
-      const target = appState.poems.find(p => p.id === id);
-      if (!target) return;
-      appState.currentPoemId = target.id;
-      appState.wordUsage.lastWordTotal = countWords(target.content || '');
-      saveState();
-
-      const titleInput = document.getElementById('poem-title-input');
-      const editor = document.getElementById('poem-editor');
-      if (titleInput) titleInput.value = target.title || '';
-      if (editor) editor.value = target.content || '';
-
-      renderPoemsList();
-      updateEditorMetricsAndRhymes();
-    }
-
-    function createNewPoem() {
-      const cfg = getActivePlanConfig();
-      if (appState.plan === 'free' && appState.poems.length >= cfg.maxPoems) {
-        const limitModal = document.getElementById('limit-modal');
-        if (limitModal) {
-          limitModal.classList.remove('hidden');
-          limitModal.classList.add('flex');
-        }
-        return;
-      }
-
-      const newPoem = {
-        id: 'poem_' + Date.now(),
-        title: 'Sem título',
-        content: '',
-        updatedAt: Date.now()
-      };
-      appState.poems.unshift(newPoem);
-      selectPoem(newPoem.id);
-      showToast('Nova folha criada');
-    }
-
-    function deletePoem(id) {
-      if (appState.poems.length <= 1) return;
-      openConfirmModal('Excluir folha', 'Deseja apagar este poema do caderno?', () => {
-        appState.poems = appState.poems.filter(p => p.id !== id);
-        if (appState.currentPoemId === id) {
-          appState.currentPoemId = appState.poems[0].id;
-        }
-        selectPoem(appState.currentPoemId);
-        showToast('Folha excluída');
-      });
-    }
-
-    function closeLimitModal() {
-      const limitModal = document.getElementById('limit-modal');
-      if (limitModal) {
-        limitModal.classList.add('hidden');
-        limitModal.classList.remove('flex');
-      }
-    }
-
-    function copyCurrentPoem() {
-      const poem = getCurrentPoem();
-      const fullText = `${poem.title ? poem.title + '\n\n' : ''}${poem.content || ''}`.trim();
-      if (!fullText) {
-        showToast('A folha está vazia');
-        return;
-      }
-      const tempArea = document.createElement('textarea');
-      tempArea.value = fullText;
-      document.body.appendChild(tempArea);
-      tempArea.select();
-      try {
-        document.execCommand('copy');
-        showToast('Poema copiado');
-      } catch (e) {
-        showToast('Não foi possível copiar');
-      }
-      document.body.removeChild(tempArea);
-    }
-
-    function downloadCurrentPoem() {
-      const poem = getCurrentPoem();
-      const fullText = `${poem.title ? poem.title + '\n\n' : ''}${poem.content || ''}`.trim();
-      if (!fullText) {
-        showToast('Escreva algo antes de baixar');
-        return;
-      }
-      const blob = new Blob([fullText], { type: 'text/plain;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      const slug = (poem.title || 'poema-brecha').toLowerCase().replace(/[^a-z0-9]+/g, '-');
-      a.href = url;
-      a.download = `${slug || 'poema'}.txt`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-      showToast('Arquivo .txt baixado');
-    }
-
-    function openPlansView() {
-      const view = document.getElementById('plans-view');
-      if (view) {
-        view.classList.remove('hidden');
-        updatePlanUI();
-      }
-    }
-
-    function closePlansView() {
-      const view = document.getElementById('plans-view');
-      if (view) {
-        view.classList.add('hidden');
-      }
-    }
-
-    function setPlansBillingCycle(cycle) {
-      plansBillingCycle = cycle === 'yearly' ? 'yearly' : 'monthly';
-
-      const pill = document.getElementById('billing-toggle-pill');
-      const monthlyBtn = document.getElementById('billing-toggle-monthly');
-      const yearlyBtn = document.getElementById('billing-toggle-yearly');
-
-      const proPrice = document.getElementById('plan-pro-price');
-      const proPeriod = document.getElementById('plan-pro-period');
-      const proBadge = document.getElementById('plan-pro-badge');
-
-      const ultraPrice = document.getElementById('plan-sublime-price');
-      const ultraPeriod = document.getElementById('plan-sublime-period');
-      const ultraSavings = document.getElementById('plan-ultra-savings');
-
-      if (plansBillingCycle === 'yearly') {
-        if (pill) pill.style.transform = 'translateX(100%)';
-        if (monthlyBtn) {
-          monthlyBtn.setAttribute('aria-pressed', 'false');
-          monthlyBtn.className = 'relative z-10 px-5 py-1.5 rounded-full text-xs font-medium text-ink-muted dark:text-ink-darkMuted hover:text-ink-light dark:hover:text-ink-dark transition-colors duration-300 cursor-pointer';
-        }
-        if (yearlyBtn) {
-          yearlyBtn.setAttribute('aria-pressed', 'true');
-          yearlyBtn.className = 'relative z-10 px-5 py-1.5 rounded-full text-xs font-medium text-black transition-colors duration-300 cursor-pointer';
-        }
-
-        if (proPrice) proPrice.textContent = 'R$ 108,36';
-        if (proPeriod) proPeriod.textContent = '/ ano';
-        if (proBadge) proBadge.classList.remove('hidden');
-
-        if (ultraPrice) ultraPrice.textContent = 'R$ 504,00';
-        if (ultraPeriod) ultraPeriod.textContent = '/ ano';
-        if (ultraSavings) ultraSavings.classList.remove('hidden');
-      } else {
-        if (pill) pill.style.transform = 'translateX(0%)';
-        if (monthlyBtn) {
-          monthlyBtn.setAttribute('aria-pressed', 'true');
-          monthlyBtn.className = 'relative z-10 px-5 py-1.5 rounded-full text-xs font-medium text-black transition-colors duration-300 cursor-pointer';
-        }
-        if (yearlyBtn) {
-          yearlyBtn.setAttribute('aria-pressed', 'false');
-          yearlyBtn.className = 'relative z-10 px-5 py-1.5 rounded-full text-xs font-medium text-ink-muted dark:text-ink-darkMuted hover:text-ink-light dark:hover:text-ink-dark transition-colors duration-300 cursor-pointer';
-        }
-
-        if (proPrice) proPrice.textContent = 'R$ 12,90';
-        if (proPeriod) proPeriod.textContent = '/ mês';
-        if (proBadge) proBadge.classList.add('hidden');
-
-        if (ultraPrice) ultraPrice.textContent = 'R$ 60';
-        if (ultraPeriod) ultraPeriod.textContent = '/ mês';
-        if (ultraSavings) ultraSavings.classList.add('hidden');
-      }
-    }
-
-    function openPixCheckout(checkoutKey) {
-      const url = CHECKOUT_URLS[checkoutKey];
-      if (!url) return;
-
-      try {
-        localStorage.setItem(PENDING_CHECKOUT_KEY, JSON.stringify({
-          key: checkoutKey,
-          timestamp: Date.now()
-        }));
-      } catch (e) {}
-
-      try {
-        window.top.location.href = url;
-      } catch (e) {
-        try {
-          window.location.assign(url);
-        } catch (err) {
-          window.location.href = url;
+        const hasReachedFreeWordLimit = appState.plan === 'free' && (appState.wordUsage.count || 0) >= getActivePlanConfig().wordLimit;
+        freeBanner.classList.toggle('hidden', appState.plan !== 'free' || (!hasReachedFreeWordLimit && direct.length < 9));
+        if (hasReachedFreeWordLimit) {
+          const bannerTextEl = freeBanner.querySelector('div');
+          if (bannerTextEl) {
+            bannerTextEl.innerHTML = `<span class="font-medium text-ink-light dark:text-ink-dark">Limite de 72 palavras atingido:</span> exibindo 3 sugestões até o refrescamento. Desbloqueie dezenas de rimas e 720 palavras no <span class="text-accent dark:text-accent-light font-medium">Brecha Pro</span>.`;
+          }
         }
       }
     }
@@ -1842,6 +1508,481 @@
       updateEditorMetricsAndRhymes();
       showToast(`Plano ${getActivePlanConfig().name} ativado!`);
     }
+
+    function toggleLeftSidebar() {
+      const sidebar = document.getElementById('left-sidebar');
+      if (!sidebar) return;
+      const isClosed = sidebar.classList.contains('hidden');
+      if (isClosed) {
+        sidebar.classList.remove('hidden');
+        requestAnimationFrame(() => {
+          sidebar.classList.remove('w-0', 'opacity-0');
+          sidebar.classList.add('w-64', 'opacity-100');
+        });
+      } else {
+        openPoemMenuId = null;
+        closeWordLimitPopover();
+        sidebar.classList.remove('w-64', 'opacity-100');
+        sidebar.classList.add('w-0', 'opacity-0');
+        setTimeout(() => {
+          sidebar.classList.add('hidden');
+        }, 220);
+      }
+    }
+
+    function getMaxPinnedPoems() {
+      return appState.plan === 'free' ? 3 : Infinity;
+    }
+
+    function togglePoemMenu(event, poemId) {
+      if (event) event.stopPropagation();
+      openPoemMenuId = openPoemMenuId === poemId ? null : poemId;
+      renderPoemsList();
+    }
+
+    function togglePinPoem(event, poemId) {
+      if (event) event.stopPropagation();
+      openPoemMenuId = null;
+      const poem = appState.poems.find(p => p.id === poemId);
+      if (!poem) return;
+
+      if (poem.pinned) {
+        poem.pinned = false;
+        poem.pinnedAt = null;
+        saveState();
+        renderPoemsList();
+        showToast('Poema desafixado do topo.');
+        return;
+      }
+
+      const pinnedCount = appState.poems.filter(p => p.pinned).length;
+      const maxPinned = getMaxPinnedPoems();
+      if (pinnedCount >= maxPinned) {
+        renderPoemsList();
+        openConfirmModal(
+          'Limite de fixados atingido (3/3)',
+          'No Plano Gratuito você pode fixar até 3 poemas no topo. Desafixe um poema ou conheça o Brecha Pro para fixar ilimitadamente.',
+          () => openPlansView()
+        );
+        return;
+      }
+
+      poem.pinned = true;
+      poem.pinnedAt = Date.now();
+      saveState();
+      renderPoemsList();
+      showToast('Poema fixado no topo.');
+    }
+
+    function deletePoem(event, poemId) {
+      if (event) event.stopPropagation();
+      openPoemMenuId = null;
+      renderPoemsList();
+
+      const targetPoem = appState.poems.find(p => p.id === poemId);
+      if (!targetPoem) return;
+
+      openConfirmModal(
+        'Excluir poema',
+        `Deseja excluir "${targetPoem.title || 'Sem título'}"? Essa ação não pode ser desfeita.`,
+        () => {
+          appState.poems = appState.poems.filter(p => p.id !== poemId);
+          if (appState.poems.length === 0) {
+            const freshPoem = {
+              id: 'poem_' + Date.now(),
+              title: 'Sem título',
+              content: '',
+              pinned: false,
+              pinnedAt: null,
+              updatedAt: Date.now()
+            };
+            appState.poems = [freshPoem];
+            appState.currentPoemId = freshPoem.id;
+          } else if (appState.currentPoemId === poemId) {
+            appState.currentPoemId = appState.poems[0].id;
+          }
+
+          const current = getCurrentPoem();
+          appState.wordUsage.lastWordTotal = countWords(current.content || '');
+          saveState();
+          loadPoemIntoEditor(current);
+          renderPoemsList();
+          updateEditorMetricsAndRhymes();
+          showToast('Poema excluído.');
+        }
+      );
+    }
+
+    function loadPoemIntoEditor(poem) {
+      const titleInput = document.getElementById('poem-title-input');
+      const editor = document.getElementById('poem-editor');
+      if (titleInput) titleInput.value = poem.title || '';
+      if (editor) editor.value = poem.content || '';
+    }
+
+    function selectPoem(poemId) {
+      const found = appState.poems.find(p => p.id === poemId);
+      if (!found) return;
+      openPoemMenuId = null;
+      appState.currentPoemId = found.id;
+      appState.wordUsage.lastWordTotal = countWords(found.content || '');
+      saveState();
+      loadPoemIntoEditor(found);
+      renderPoemsList();
+      updateEditorMetricsAndRhymes();
+    }
+
+    function createNewPoem() {
+      const cfg = getActivePlanConfig();
+      if (appState.poems.length >= cfg.maxPoems) {
+        const limitModal = document.getElementById('limit-modal');
+        if (limitModal) {
+          limitModal.classList.remove('hidden');
+          limitModal.classList.add('flex');
+        }
+        return;
+      }
+
+      const newPoem = {
+        id: 'poem_' + Date.now(),
+        title: 'Sem título',
+        content: '',
+        pinned: false,
+        pinnedAt: null,
+        updatedAt: Date.now()
+      };
+      appState.poems.unshift(newPoem);
+      appState.currentPoemId = newPoem.id;
+      appState.wordUsage.lastWordTotal = 0;
+      openPoemMenuId = null;
+      saveState();
+      loadPoemIntoEditor(newPoem);
+      renderPoemsList();
+      updateEditorMetricsAndRhymes();
+      showToast('Nova folha criada.');
+    }
+
+    function closeLimitModal() {
+      const limitModal = document.getElementById('limit-modal');
+      if (limitModal) {
+        limitModal.classList.add('hidden');
+        limitModal.classList.remove('flex');
+      }
+    }
+
+    function renderPoemsList() {
+      const listEl = document.getElementById('poems-list');
+      const badgeEl = document.getElementById('poem-count-badge');
+      const cfg = getActivePlanConfig();
+
+      if (badgeEl) {
+        badgeEl.textContent = cfg.maxPoems >= 9999
+          ? `${appState.poems.length}`
+          : `${appState.poems.length}/${cfg.maxPoems}`;
+      }
+
+      if (!listEl) return;
+
+      const sortedPoems = [...appState.poems].sort((a, b) => {
+        if (Boolean(a.pinned) !== Boolean(b.pinned)) {
+          return a.pinned ? -1 : 1;
+        }
+        if (a.pinned && b.pinned) {
+          return (b.pinnedAt || 0) - (a.pinnedAt || 0);
+        }
+        return (b.updatedAt || 0) - (a.updatedAt || 0);
+      });
+
+      listEl.innerHTML = sortedPoems.map(poem => {
+        const isActive = poem.id === appState.currentPoemId;
+        const isMenuOpen = openPoemMenuId === poem.id;
+        const titleText = (poem.title || '').trim() || 'Sem título';
+        const snippetWords = (poem.content || '').trim().split(/\s+/).filter(Boolean).slice(0, 6).join(' ');
+
+        return `
+          <div class="relative group rounded-full transition ${isActive ? 'bg-paper-light dark:bg-paper-dark border border-accent/40 shadow-xs' : 'bg-paper-light/60 dark:bg-paper-dark/50 hover:bg-paper-light dark:hover:bg-paper-dark/80 border border-gray-200/80 dark:border-zinc-800/80'}">
+            <div onclick="selectPoem('${poem.id}')" class="flex items-center justify-between gap-2 px-3.5 py-2 cursor-pointer">
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-1.5">
+                  ${poem.pinned ? '<span class="text-accent dark:text-accent-light text-[11px] shrink-0" title="Favoritado">★</span>' : ''}
+                  <p class="font-serif text-xs font-medium text-ink-light dark:text-ink-dark truncate">${escapeHtml(titleText)}</p>
+                </div>
+                ${snippetWords ? `<p class="text-[11px] text-ink-muted dark:text-ink-darkMuted truncate mt-0.5">${escapeHtml(snippetWords)}</p>` : ''}
+              </div>
+
+              <button
+                type="button"
+                onclick="togglePoemMenu(event, '${poem.id}')"
+                class="w-7 h-7 rounded-full flex items-center justify-center text-ink-muted dark:text-ink-darkMuted hover:bg-gray-200/80 dark:hover:bg-zinc-800 hover:text-ink-light dark:hover:text-ink-dark transition shrink-0 cursor-pointer"
+                title="Opções da poesia"
+                aria-label="Opções da poesia"
+              >
+                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                  <circle cx="12" cy="5" r="1.8" />
+                  <circle cx="12" cy="12" r="1.8" />
+                  <circle cx="12" cy="19" r="1.8" />
+                </svg>
+              </button>
+            </div>
+
+            ${isMenuOpen ? `
+              <div onclick="event.stopPropagation()" class="absolute right-2 top-11 z-40 w-44 rounded-2xl bg-paper-light dark:bg-paper-darkSubtle border border-gray-200 dark:border-zinc-700 shadow-xl py-1.5 text-xs">
+                <button
+                  type="button"
+                  onclick="togglePinPoem(event, '${poem.id}')"
+                  class="w-full px-3.5 py-2 text-left rounded-none flex items-center gap-2 text-ink-light dark:text-ink-dark hover:bg-paper-subtle dark:hover:bg-paper-dark transition cursor-pointer"
+                >
+                  <span class="text-accent dark:text-accent-light">★</span>
+                  <span>${poem.pinned ? 'Desafixar do topo' : 'Favoritar'}</span>
+                </button>
+                <button
+                  type="button"
+                  onclick="deletePoem(event, '${poem.id}')"
+                  class="w-full px-3.5 py-2 text-left rounded-none flex items-center gap-2 text-red-600 dark:text-red-400 hover:bg-red-500/10 transition cursor-pointer"
+                >
+                  <span>✕</span>
+                  <span>Excluir</span>
+                </button>
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function copyCurrentPoem() {
+      const poem = getCurrentPoem();
+      const title = (poem.title || '').trim();
+      const content = poem.content || '';
+      const fullText = title && title !== 'Sem título' ? `${title}\n\n${content}` : content;
+
+      if (!fullText.trim()) {
+        showToast('A folha está vazia.');
+        return;
+      }
+
+      const temp = document.createElement('textarea');
+      temp.value = fullText;
+      temp.style.position = 'fixed';
+      temp.style.opacity = '0';
+      document.body.appendChild(temp);
+      temp.select();
+      try {
+        document.execCommand('copy');
+        showToast('Poema copiado.');
+      } catch (e) {
+        showToast('Não foi possível copiar.');
+      }
+      temp.remove();
+    }
+
+    function downloadCurrentPoem() {
+      const poem = getCurrentPoem();
+      const title = (poem.title || '').trim() || 'poema_brecha';
+      const content = poem.content || '';
+      if (!content.trim() && title === 'poema_brecha') {
+        showToast('Escreva algo antes de baixar.');
+        return;
+      }
+
+      const fileText = `${title}\n\n${content}`;
+      const blob = new Blob([fileText], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${title.toLowerCase().replace(/[^a-z0-9à-öø-ÿ_-]+/gi, '_')}.txt`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast('Arquivo .txt baixado.');
+    }
+
+    function renderRhymeCard(word, isSecondary = false) {
+      const syl = countPoeticSyllables(word);
+      const safeWordAttr = escapeHtml(word).replace(/'/g, "\\'");
+      return `
+        <div class="animate-rhyme group flex items-center justify-between gap-1.5 px-3 py-2 rounded-2xl bg-paper-light dark:bg-paper-dark border border-neutral-300/90 dark:border-zinc-800 hover:border-accent dark:hover:border-accent-light transition">
+          <button
+            type="button"
+            onclick="insertRhymeWord('${safeWordAttr}')"
+            class="flex-1 min-w-0 text-left flex items-baseline justify-between gap-1.5 cursor-pointer"
+            title="Inserir '${escapeHtml(word)}' no verso"
+          >
+            <span class="font-serif text-sm text-ink-light dark:text-ink-dark truncate">${escapeHtml(word)}</span>
+            <span class="text-[10px] text-ink-muted dark:text-ink-darkMuted shrink-0">${syl}s</span>
+          </button>
+          <button
+            type="button"
+            onclick="openWordDetailModal('${safeWordAttr}')"
+            class="w-5 h-5 rounded-full flex items-center justify-center text-[10px] text-ink-muted dark:text-ink-darkMuted hover:bg-accent-soft hover:text-accent dark:hover:text-accent-light transition shrink-0 cursor-pointer"
+            title="Ver sinônimos e detalhes"
+          >
+            +
+          </button>
+        </div>
+      `;
+    }
+
+    function insertRhymeWord(word) {
+      const editor = document.getElementById('poem-editor');
+      if (!editor || !word) return;
+
+      const text = editor.value || '';
+      const start = editor.selectionStart ?? text.length;
+      const end = editor.selectionEnd ?? text.length;
+      const before = text.slice(0, start);
+      const after = text.slice(end);
+      const needsSpaceBefore = before.length > 0 && !/[\s\n(\["'«—-]$/.test(before);
+      const insertion = (needsSpaceBefore ? ' ' : '') + word;
+
+      editor.value = before + insertion + after;
+      const nextCursor = before.length + insertion.length;
+      editor.focus();
+      editor.setSelectionRange(nextCursor, nextCursor);
+
+      const current = getCurrentPoem();
+      current.content = editor.value;
+      current.updatedAt = Date.now();
+      recordWrittenWordsUsage(editor.value);
+      saveState();
+      renderPoemsList();
+      updateEditorMetricsAndRhymes();
+    }
+
+    function tryStarterWord(word) {
+      const editor = document.getElementById('poem-editor');
+      if (!editor) return;
+      editor.value = word;
+      editor.focus();
+      editor.setSelectionRange(word.length, word.length);
+
+      const current = getCurrentPoem();
+      current.content = editor.value;
+      current.updatedAt = Date.now();
+      recordWrittenWordsUsage(editor.value);
+      saveState();
+      renderPoemsList();
+      updateEditorMetricsAndRhymes();
+    }
+
+    function openWordDetailModal(word) {
+      const modal = document.getElementById('word-detail-modal');
+      const wordEl = document.getElementById('detail-word');
+      const sylEl = document.getElementById('detail-syllables');
+      const listEl = document.getElementById('detail-synonyms-list');
+      const insertBtn = document.getElementById('detail-insert-btn');
+      if (!modal) return;
+
+      activeDetailWord = word;
+      const syl = countPoeticSyllables(word);
+      const norm = normalizeText(word);
+      const synonyms = POETIC_SYNONYMS[word.toLowerCase()] || POETIC_SYNONYMS[norm] || [];
+      const fallbackGroup = CURATED_RHYME_GROUPS.find(g => g.some(item => normalizeText(item) === norm)) || [];
+      const combined = Array.from(new Set([...synonyms, ...fallbackGroup.filter(w => normalizeText(w) !== norm)])).slice(0, 10);
+
+      if (wordEl) wordEl.textContent = word;
+      if (sylEl) sylEl.textContent = `${syl} ${syl === 1 ? 'sílaba poética' : 'sílabas poéticas'}`;
+
+      if (listEl) {
+        if (combined.length === 0) {
+          listEl.innerHTML = `<span class="text-xs text-ink-muted dark:text-ink-darkMuted">Sem sinônimos diretos registrados para esta palavra.</span>`;
+        } else {
+          listEl.innerHTML = combined.map(syn => {
+            const safeSyn = escapeHtml(syn).replace(/'/g, "\\'");
+            return `<button type="button" onclick="closeWordDetailModal(); insertRhymeWord('${safeSyn}')" class="px-3 py-1.5 rounded-full text-xs font-serif bg-paper-subtle dark:bg-paper-dark border border-gray-200 dark:border-zinc-800 hover:border-accent transition cursor-pointer">${escapeHtml(syn)}</button>`;
+          }).join('');
+        }
+      }
+
+      if (insertBtn) {
+        insertBtn.onclick = () => {
+          closeWordDetailModal();
+          insertRhymeWord(activeDetailWord);
+        };
+      }
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeWordDetailModal() {
+      const modal = document.getElementById('word-detail-modal');
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+    }
+
+    function openPlansView() {
+      const plansView = document.getElementById('plans-view');
+      if (!plansView) return;
+      setPlansBillingCycle(plansBillingCycle);
+      updatePlanUI();
+      plansView.classList.remove('hidden');
+    }
+
+    function closePlansView() {
+      const plansView = document.getElementById('plans-view');
+      if (plansView) plansView.classList.add('hidden');
+    }
+
+    function setPlansBillingCycle(cycle) {
+      plansBillingCycle = cycle === 'yearly' ? 'yearly' : 'monthly';
+      const isYearly = plansBillingCycle === 'yearly';
+
+      const pill = document.getElementById('billing-toggle-pill');
+      const monthlyBtn = document.getElementById('billing-toggle-monthly');
+      const yearlyBtn = document.getElementById('billing-toggle-yearly');
+      const freePeriod = document.getElementById('plan-free-period');
+      const proBadge = document.getElementById('plan-pro-badge');
+      const proPrice = document.getElementById('plan-pro-price');
+      const proPeriod = document.getElementById('plan-pro-period');
+      const ultraPrice = document.getElementById('plan-sublime-price');
+      const ultraPeriod = document.getElementById('plan-sublime-period');
+      const ultraSavings = document.getElementById('plan-ultra-savings');
+
+      if (pill) {
+        pill.classList.toggle('translate-x-full', isYearly);
+        pill.classList.toggle('translate-x-0', !isYearly);
+      }
+      if (monthlyBtn) {
+        monthlyBtn.setAttribute('aria-pressed', String(!isYearly));
+        monthlyBtn.classList.toggle('text-black', !isYearly);
+        monthlyBtn.classList.toggle('text-ink-muted', isYearly);
+        monthlyBtn.classList.toggle('dark:text-ink-darkMuted', isYearly);
+      }
+      if (yearlyBtn) {
+        yearlyBtn.setAttribute('aria-pressed', String(isYearly));
+        yearlyBtn.classList.toggle('text-black', isYearly);
+        yearlyBtn.classList.toggle('text-ink-muted', !isYearly);
+        yearlyBtn.classList.toggle('dark:text-ink-darkMuted', !isYearly);
+      }
+
+      if (freePeriod) freePeriod.textContent = isYearly ? '/ ano' : '/ mês';
+      if (proBadge) proBadge.classList.toggle('hidden', !isYearly);
+      if (proPrice) proPrice.textContent = isYearly ? 'R$ 108,36' : 'R$ 12,90';
+      if (proPeriod) proPeriod.textContent = isYearly ? '/ ano' : '/ mês';
+      if (ultraPrice) ultraPrice.textContent = isYearly ? 'R$ 504' : 'R$ 60';
+      if (ultraPeriod) ultraPeriod.textContent = isYearly ? '/ ano' : '/ mês';
+      if (ultraSavings) ultraSavings.classList.toggle('hidden', !isYearly);
+    }
+
+    function openPixCheckout(checkoutKey) {
+      const targetUrl = CHECKOUT_URLS[checkoutKey];
+      if (!targetUrl) return;
+      try {
+        localStorage.setItem(PENDING_CHECKOUT_KEY, JSON.stringify({ key: checkoutKey, ts: Date.now() }));
+      } catch (e) {}
+      window.open(targetUrl, '_blank', 'noopener,noreferrer');
+    }
+
+    document.addEventListener('click', () => {
+      if (openPoemMenuId) {
+        openPoemMenuId = null;
+        renderPoemsList();
+      }
+    });
 
     function selectPlan(planKey) {
       if (planKey === 'free') {
