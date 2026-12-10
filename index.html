@@ -104,12 +104,13 @@
       animation: splashFadeOut 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
 
-    /* Recorte por máscara de luminosidade para o símbolo ./icon.png sem fundo, caixa ou borda */
+    /* Símbolo limpo sem borda, caixa ou inversão de cores indesejada */
     .brecha-logo-img {
       display: block;
       width: 100%;
       height: 100%;
-      background-color: #FFFFFF !important;
+      background: transparent !important;
+      background-color: transparent !important;
       background-image: none !important;
       border: none !important;
       outline: none !important;
@@ -118,15 +119,6 @@
       margin: 0 auto !important;
       filter: none !important;
       mix-blend-mode: normal !important;
-      -webkit-mask-image: url("./icon.png");
-      mask-image: url("./icon.png");
-      -webkit-mask-size: contain;
-      mask-size: contain;
-      -webkit-mask-repeat: no-repeat;
-      mask-repeat: no-repeat;
-      -webkit-mask-position: center;
-      mask-position: center;
-      mask-mode: luminance;
     }
 
     #poem-editor {
@@ -144,12 +136,12 @@
 </head>
 <body class="bg-paper-light text-ink-light dark:bg-paper-dark dark:text-ink-dark h-screen w-screen overflow-hidden flex flex-col select-none">
 
-  <!-- TELA DE ABERTURA (SPLASH SCREEN) -->
+  <!-- TELA DE ABERTURA (SPLASH SCREEN) COM ./icon3.png -->
   <div id="splash-screen" class="fixed inset-0 z-50 bg-paper-dark flex flex-col items-center justify-center px-6">
     <div class="flex flex-col items-center justify-center text-center">
       <div class="w-36 h-36 sm:w-44 sm:h-44 flex items-center justify-center select-none pointer-events-none">
         <img
-          src="./icon.png"
+          src="./icon3.png"
           alt="Brecha"
           class="brecha-logo-img object-contain select-none pointer-events-none"
         />
@@ -430,7 +422,7 @@
     <!-- 2. ÁREA CENTRAL DE TRABALHO -->
     <main class="flex-1 flex flex-col h-full min-w-0 relative">
 
-      <!-- CABEÇALHO MINIMALISTA SUPERIOR COM ÍCONE NO CANTO ESQUERDO -->
+      <!-- CABEÇALHO MINIMALISTA SUPERIOR COM ÍCONE ./icon.png NO CANTO ESQUERDO -->
       <header class="h-14 px-4 sm:px-8 flex items-center justify-between bg-paper-subtle dark:bg-paper-darkSubtle border-b border-neutral-300 dark:border-zinc-800/80 shrink-0">
         <div class="flex items-center gap-3">
           <button onclick="toggleLeftSidebar()" class="group flex items-center gap-2 py-1.5 px-2.5 -ml-2.5 rounded-xl hover:bg-neutral-300/70 dark:hover:bg-paper-dark/70 transition cursor-pointer" title="Abrir ou fechar Caderno">
