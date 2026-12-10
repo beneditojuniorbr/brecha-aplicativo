@@ -120,7 +120,7 @@
   <!-- TELA DE ABERTURA (SPLASH SCREEN COM LOGO EM BRANCO E FUNDO PRETO) -->
   <div id="splash-screen" class="fixed inset-0 z-50 bg-black flex flex-col items-center justify-center px-6">
     <div class="max-w-md flex flex-col items-center justify-center text-center space-y-4">
-      <div class="w-32 h-32 sm:w-36 sm:h-36 rounded-3xl overflow-hidden bg-black flex items-center justify-center">
+      <div class="w-36 h-36 sm:w-40 sm:h-40 rounded-3xl overflow-hidden bg-black flex items-center justify-center">
         <img
           src="./icon.png"
           onerror="this.onerror=null; this.src=BRECHA_LOGO_DATA_URI;"
@@ -411,14 +411,14 @@
             <svg class="w-4 h-4 text-ink-muted dark:text-ink-darkMuted group-hover:text-accent transition" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h10M4 18h14" />
             </svg>
-            <span class="inline-flex items-center gap-0.5">
+            <span class="inline-flex items-center gap-1.5">
               <img
                 src="./icon.png"
                 onerror="this.onerror=null; this.src=BRECHA_LOGO_DATA_URI;"
                 alt="Logo Brecha"
                 class="w-7 h-7 object-contain shrink-0 dark:invert mix-blend-multiply dark:mix-blend-screen"
               />
-              <span class="font-serif text-lg font-medium tracking-tight text-ink-light dark:text-ink-dark">recha</span>
+              <span class="font-serif text-lg font-medium tracking-tight text-ink-light dark:text-ink-dark">Brecha</span>
             </span>
           </button>
         </div>
@@ -677,8 +677,8 @@
     const TERMS_ACCEPTED_KEY = 'brecha_terms_accepted_v1';
     const PENDING_CHECKOUT_KEY = 'brecha_pending_checkout_v1';
 
-    // Logo gótica embutida como fallback caso icon.png ainda não esteja carregado
-    const BRECHA_LOGO_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" fill="#ffffff"/><path fill="#000000" d="M266 130c28-10 56-4 56 18 0 13-11 26-18 33 2-14-4-25-21-26-19-1-42 15-52 30v74c15-24 41-47 67-49-10 8-14 20-14 38v78c0 16 4 27 11 33-22 10-37 26-44 43-8-14-24-22-49-29-24-7-36-21-36-41 0-21 15-39 36-48-11 14-14 31-5 44 7 10 20 15 36 17V249l-10-4 10-12v-12l-10-4 10-12v-36c-7-5-14-9-20-11 19-10 39-21 57-28zm-35 135v82c10 2 19 3 26 2v-104c-11 3-20 10-26 20z"/></svg>`;
+    // Logo gótica fiel ao icon.png anexado como fallback automático
+    const BRECHA_LOGO_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" fill="#ffffff"/><path fill="#000000" d="M276 128c25-5 45 4 45 21 0 12-9 23-15 29 2-12-3-21-18-22-17-1-38 14-46 28v76c14-24 38-46 61-48-9 7-13 18-13 35v82c0 14 4 24 10 29-20 9-33 23-39 39-7-12-21-20-43-26-22-6-32-19-32-37 0-19 13-35 32-43-10 13-12 28-4 40 6 9 18 13 32 15V245l-9-3 9-11v-11l-9-3 9-11v-33c-6-4-12-8-18-10 17-9 35-19 52-25zm-31 124v78c9 2 17 3 23 2v-98c-10 3-18 9-23 18z"/></svg>`;
     const BRECHA_LOGO_DATA_URI = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(BRECHA_LOGO_SVG);
 
     const PLAN_CONFIG = {
