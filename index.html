@@ -102,15 +102,18 @@
       animation: splashFadeOut 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
 
-    /* Exibe o ícone sem caixa de fundo e adapta o contraste ao tema */
+    /* Ícone exibido puro, sem filtros, inversões ou modos de mistura */
     .brecha-logo-img {
-      background: transparent !important;
-      border-radius: 0 !important;
-      mix-blend-mode: multiply;
+      background: none;
+      border: none;
+      border-radius: 0;
+      box-shadow: none;
+      mix-blend-mode: normal;
+      filter: none;
     }
-    .dark .brecha-logo-img {
-      mix-blend-mode: lighten;
-      filter: invert(1);
+    html:not(.dark) .brecha-logo-img {
+      mix-blend-mode: normal;
+      filter: none;
     }
 
     #poem-editor {
@@ -686,8 +689,8 @@
     const TERMS_ACCEPTED_KEY = 'brecha_terms_accepted_v1';
     const PENDING_CHECKOUT_KEY = 'brecha_pending_checkout_v1';
 
-    // Fallback SVG com fundo branco e traço preto para funcionar com .brecha-logo-img
-    const BRECHA_LOGO_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" fill="#ffffff"/><path fill="#000000" d="M276 128c25-5 45 4 45 21 0 12-9 23-15 29 2-12-3-21-18-22-17-1-38 14-46 28v76c14-24 38-46 61-48-9 7-13 18-13 35v82c0 14 4 24 10 29-20 9-33 23-39 39-7-12-21-20-43-26-22-6-32-19-32-37 0-19 13-35 32-43-10 13-12 28-4 40 6 9 18 13 32 15V245l-9-3 9-11v-11l-9-3 9-11v-33c-6-4-12-8-18-10 17-9 35-19 52-25zm-31 124v78c9 2 17 3 23 2v-98c-10 3-18 9-23 18z"/></svg>`;
+    // Fallback SVG fiel ao glifo gótico (traço branco sobre fundo cinza-chumbo escuro)
+    const BRECHA_LOGO_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" fill="#1e1e1e"/><path fill="#ffffff" d="M276 128c25-5 45 4 45 21 0 12-9 23-15 29 2-12-3-21-18-22-17-1-38 14-46 28v76c14-24 38-46 61-48-9 7-13 18-13 35v82c0 14 4 24 10 29-20 9-33 23-39 39-7-12-21-20-43-26-22-6-32-19-32-37 0-19 13-35 32-43-10 13-12 28-4 40 6 9 18 13 32 15V245l-9-3 9-11v-11l-9-3 9-11v-33c-6-4-12-8-18-10 17-9 35-19 52-25zm-31 124v78c9 2 17 3 23 2v-98c-10 3-18 9-23 18z"/></svg>`;
     const BRECHA_LOGO_DATA_URI = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(BRECHA_LOGO_SVG);
 
     const PLAN_CONFIG = {
