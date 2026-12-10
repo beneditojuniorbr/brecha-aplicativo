@@ -571,7 +571,7 @@
                 </div>
               </div>
 
-              <div id="rhymes-grid" class="hidden grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2"></div>
+              <div id="rhymes-grid" class="hidden flex-wrap items-center gap-2"></div>
 
               <div id="secondary-suggestions-section" class="hidden pt-2 border-t border-gray-200/80 dark:border-zinc-800/80 space-y-2">
                 <div class="flex items-center justify-between">
@@ -579,7 +579,7 @@
                     Outras sugestões (toantes, sinônimos e campos próximos)
                   </span>
                 </div>
-                <div id="secondary-suggestions-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2"></div>
+                <div id="secondary-suggestions-grid" class="flex flex-wrap items-center gap-2"></div>
               </div>
 
               <div id="free-limit-banner" class="hidden mt-3 p-3 rounded-xl bg-paper-light dark:bg-paper-dark border border-gray-200 dark:border-zinc-800 flex items-center justify-between gap-3">
@@ -1484,9 +1484,10 @@
 
       if (rhymesGrid) {
         rhymesGrid.classList.remove('hidden');
+        rhymesGrid.classList.add('flex');
         if (direct.length === 0) {
           rhymesGrid.innerHTML = `
-            <div class="col-span-full text-xs text-ink-muted dark:text-ink-darkMuted py-2">
+            <div class="w-full text-xs text-ink-muted dark:text-ink-darkMuted py-2">
               Nenhuma rima exata encontrada para "${escapeHtml(activeWord)}". Veja sugestões próximas abaixo ou experimente outra palavra.
             </div>
           `;
@@ -1829,14 +1830,14 @@
       const syl = countPoeticSyllables(word);
       const safeWordAttr = escapeHtml(word).replace(/'/g, "\\'");
       return `
-        <div class="animate-rhyme group flex items-center justify-between gap-1.5 px-3 py-2 rounded-2xl bg-paper-light dark:bg-paper-dark border border-neutral-300/90 dark:border-zinc-800 hover:border-accent dark:hover:border-accent-light transition">
+        <div class="animate-rhyme group inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-paper-light dark:bg-paper-dark border border-neutral-300/90 dark:border-zinc-800 hover:border-accent dark:hover:border-accent-light transition shrink-0">
           <button
             type="button"
             onclick="insertRhymeWord('${safeWordAttr}')"
-            class="flex-1 min-w-0 text-left flex items-baseline justify-between gap-1.5 cursor-pointer"
+            class="inline-flex items-baseline gap-1.5 text-left cursor-pointer"
             title="Inserir '${escapeHtml(word)}' no verso"
           >
-            <span class="font-serif text-sm text-ink-light dark:text-ink-dark truncate">${escapeHtml(word)}</span>
+            <span class="font-serif text-sm text-ink-light dark:text-ink-dark whitespace-nowrap">${escapeHtml(word)}</span>
             <span class="text-[10px] text-ink-muted dark:text-ink-darkMuted shrink-0">${syl}s</span>
           </button>
           <button
