@@ -436,7 +436,7 @@
       <div id="editor-view" class="flex-1 flex flex-col overflow-hidden bg-paper-light dark:bg-paper-dark">
 
         <!-- FOLHA SUPERIOR DE ESCRITA -->
-        <section class="flex-1 flex flex-col min-h-0 px-4 sm:px-10 pt-5 pb-3 overflow-hidden bg-paper-light dark:bg-paper-dark">
+        <section id="editor-writing-section" class="flex-1 flex flex-col min-h-0 px-4 sm:px-10 pt-5 pb-3 overflow-hidden bg-paper-light dark:bg-paper-dark">
           <div class="max-w-3xl w-full mx-auto flex-1 flex flex-col min-h-0">
             <div class="flex items-center justify-between mb-2">
               <input
@@ -466,7 +466,7 @@
         </section>
 
         <!-- PAINEL INFERIOR DE RIMAS EM TEMPO REAL -->
-        <section class="relative z-30 h-[42%] min-h-[210px] max-h-[340px] w-full px-4 sm:px-8 py-4 bg-paper-subtle dark:bg-paper-darkSubtle border-t border-neutral-300 dark:border-zinc-800/80 flex flex-col overflow-hidden shrink-0">
+        <section id="rhymes-panel-section" class="relative z-30 h-[42%] min-h-[210px] max-h-[340px] w-full px-4 sm:px-8 py-4 bg-paper-subtle dark:bg-paper-darkSubtle border-t border-neutral-300 dark:border-zinc-800/80 flex flex-col overflow-hidden shrink-0">
           <div class="w-full flex-1 flex flex-col min-h-0">
 
             <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
@@ -715,6 +715,8 @@
     let termsAgreedChecked = false;
     let adIntervalId = null;
     let adCardToggleIndex = 0;
+    let baselineViewportHeight = window.innerHeight;
+    let isEditorFocusedOnMobile = false;
 
     // Dicionário amplo do Brecha cobrindo milhares de terminações de 2 e 3 letras na língua portuguesa
     const RAW_PORTUGUESE_WORDS = [
@@ -1753,19 +1755,109 @@
 
     function syncViewportHeightForKeyboard() {
       const shell = document.getElementById('app-shell');
+      const writingSection = document.getElementById('editor-writing-section');
+      const rhymesSection = document.getElementById('rhymes-panel-section');
       if (!shell) return;
+
+      const isMobileScreen = window.innerWidth <= 900 || ('ontouchstart' in window);
+      const currentInnerHeight = window.innerHeight;
+
+      if (!isEditorFocusedOnMobile && currentInnerHeight > baselineViewportHeight) {
+        baselineViewportHeight = currentInnerHeight;
+      }
 
       if (window.visualViewport) {
         const vv = window.visualViewport;
-        const heightPx = Math.round(vv.height);
+        const vvHeight = Math.round(vv.height);
         const offsetTopPx = Math.max(0, Math.round(vv.offsetTop));
-        shell.style.height = `${heightPx}px`;
-        shell.style.maxHeight = `${heightPx}px`;
-        shell.style.transform = offsetTopPx > 0 ? `translateY(${offsetTopPx}px)` : '';
+
+        // Em PWA/WebView Android, window.innerHeight pode encolher junto com visualViewport.height,
+        // por isso comparamos também com baselineViewportHeight e o foco no editor
+        const shrinkFromBaseline = Math.max(0, baselineViewportHeight - vvHeight);
+        const shrinkFromInner = Math.max(0, currentInnerHeight - vvHeight - offsetTopPx);
+        const detectedKeyboardHeight = Math.max(shrinkFromBaseline, shrinkFromInner);
+        const isKeyboardOpen = isMobileScreen && (detectedKeyboardHeight > 90 || isEditorFocusedOnMobile);
+
+        // Ajusta o shell para a altura útil exata da janela visível acima do teclado
+        shell.style.position = 'fixed';
+        shell.style.left = '0';
+        shell.style.right = '0';
+        shell.style.top = `${offsetTopPx}px`;
+        shell.style.height = `${vvHeight}px`;
+        shell.style.maxHeight = `${vvHeight}px`;
+
+        if (rhymesSection && writingSection) {
+          if (isKeyboardOpen) {
+            // Quando o teclado abre, garante espaço compacto para a folha de escrita
+            // e reserva uma faixa visível de rimas logo acima do teclado
+            const compactRhymeHeight = Math.max(150, Math.min(220, Math.round(vvHeight * 0.46)));
+            writingSection.style.minHeight = '96px';
+            writingSection.style.paddingTop = '10px';
+            writingSection.style.paddingBottom = '6px';
+
+            rhymesSection.style.height = `${compactRhymeHeight}px`;
+            rhymesSection.style.minHeight = `${compactRhymeHeight}px`;
+            rhymesSection.style.maxHeight = `${compactRhymeHeight}px`;
+            rhymesSection.style.paddingTop = '10px';
+            rhymesSection.style.paddingBottom = '8px';
+
+            // Caso o WebView não tenha reduzido vvHeight (alguns APKs), eleva levemente o painel
+            if (detectedKeyboardHeight <= 90 && isEditorFocusedOnMobile) {
+              const fallbackLift = Math.round(vvHeight * 0.34);
+              rhymesSection.style.transform = `translateY(-${fallbackLift}px)`;
+              writingSection.style.paddingBottom = `${fallbackLift + 8}px`;
+            } else {
+              rhymesSection.style.transform = '';
+            }
+          } else {
+            writingSection.style.minHeight = '';
+            writingSection.style.paddingTop = '';
+            writingSection.style.paddingBottom = '';
+
+            rhymesSection.style.height = '';
+            rhymesSection.style.minHeight = '';
+            rhymesSection.style.maxHeight = '';
+            rhymesSection.style.paddingTop = '';
+            rhymesSection.style.paddingBottom = '';
+            rhymesSection.style.transform = '';
+          }
+        }
       } else {
-        shell.style.height = `${window.innerHeight}px`;
-        shell.style.maxHeight = `${window.innerHeight}px`;
-        shell.style.transform = '';
+        shell.style.position = 'fixed';
+        shell.style.inset = '0';
+        shell.style.height = `${currentInnerHeight}px`;
+        shell.style.maxHeight = `${currentInnerHeight}px`;
+      }
+    }
+
+    function setupVisualViewportListeners() {
+      baselineViewportHeight = Math.max(window.innerHeight, document.documentElement.clientHeight || 0);
+      syncViewportHeightForKeyboard();
+
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', syncViewportHeightForKeyboard);
+        window.visualViewport.addEventListener('scroll', syncViewportHeightForKeyboard);
+      }
+
+      window.addEventListener('resize', () => {
+        if (!isEditorFocusedOnMobile) {
+          baselineViewportHeight = Math.max(baselineViewportHeight, window.innerHeight);
+        }
+        syncViewportHeightForKeyboard();
+      });
+
+      const editor = document.getElementById('poem-editor');
+      if (editor) {
+        editor.addEventListener('focus', () => {
+          isEditorFocusedOnMobile = true;
+          syncViewportHeightForKeyboard();
+          setTimeout(syncViewportHeightForKeyboard, 120);
+          setTimeout(syncViewportHeightForKeyboard, 320);
+        });
+        editor.addEventListener('blur', () => {
+          isEditorFocusedOnMobile = false;
+          setTimeout(syncViewportHeightForKeyboard, 120);
+        });
       }
     }
 
