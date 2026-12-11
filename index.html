@@ -1579,16 +1579,28 @@
 
       const { direct, secondary } = findRhymesForWord(word);
 
+      const proUpgradeBtnHtml = appState.plan === 'free'
+        ? `
+          <button
+            type="button"
+            onclick="openPlansView()"
+            class="px-4 py-1.5 rounded-full text-xs font-medium bg-accent text-white hover:opacity-90 transition cursor-pointer animate-rhyme"
+          >
+            Experimente 10x mais rimas
+          </button>
+        `
+        : '';
+
       if (emptyEl) emptyEl.classList.add('hidden');
       if (gridEl) {
-        gridEl.innerHTML = direct.map((w) => renderRhymeCard(w, false)).join('');
+        gridEl.innerHTML = direct.map((w) => renderRhymeCard(w, false)).join('') + (secondary.length === 0 ? proUpgradeBtnHtml : '');
         gridEl.classList.remove('hidden');
         gridEl.classList.add('flex');
       }
 
       if (secSection && secGrid) {
         if (secondary.length > 0) {
-          secGrid.innerHTML = secondary.map((w) => renderRhymeCard(w, true)).join('');
+          secGrid.innerHTML = secondary.map((w) => renderRhymeCard(w, true)).join('') + proUpgradeBtnHtml;
           secSection.classList.remove('hidden');
         } else {
           secSection.classList.add('hidden');
