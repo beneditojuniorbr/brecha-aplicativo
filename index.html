@@ -855,6 +855,8 @@
     let limitReachedToastShownInWindow = false;
     let openPoemMenuId = null;
     let activeDetailWord = '';
+    // Cache determinístico de rimas por palavra para o Plano Gratuito (mantém as 10 sugestões fixas)
+    const FREE_PLAN_FIXED_RHYMES_CACHE = new Map();
 
     // =========================================================================
     // DICIONÁRIO LÉXICO E FONÉTICO DA LÍNGUA PORTUGUESA (PT-BR)
@@ -1368,11 +1370,23 @@
       const isFreePlan = appState.plan === 'free';
       const isFreeWordLimitActive = isFreePlan && (appState.wordUsage.count || 0) >= planCfg.wordLimit;
       const targetDirectLimit = isFreePlan ? (isFreeWordLimitActive ? 3 : 10) : planCfg.maxRhymes;
+
+      // No Plano Gratuito, retorna sempre as mesmas rimas fixas para a palavra (sem re-embaralhar ao clicar ou redigitar)
+      if (isFreePlan && FREE_PLAN_FIXED_RHYMES_CACHE.has(clean)) {
+        const cached = FREE_PLAN_FIXED_RHYMES_CACHE.get(clean);
+        return {
+          direct: cached.direct.slice(0, targetDirectLimit),
+          secondary: isFreeWordLimitActive ? [] : cached.secondary.slice(0, 10)
+        };
+      }
+
+      // Helper: no plano gratuito mantém ordem fixa; nos planos Pro/Ultra embaralha livremente
+      const orderCandidates = (items) => (isFreePlan ? items.slice() : shuffleArray(items));
       const directSet = new Set();
 
       // 1. Prioriza curadoria poética direta se existir no dicionário principal
       if (RHYME_DICTIONARY[clean]) {
-        shuffleArray(RHYME_DICTIONARY[clean]).forEach((w) => {
+        orderCandidates(RHYME_DICTIONARY[clean]).forEach((w) => {
           const nw = normalizePtBrWord(w);
           if (nw && nw !== clean) directSet.add(nw);
         });
@@ -1381,7 +1395,7 @@
       // 2. Busca rimas consoantes perfeitas em todo o léxico PT-BR pela assinatura tônica
       const sig = getPtBrRhymeSignature(clean);
       if (sig.perfect && PHONETIC_LEXICON_INDEX.byPerfectKey.has(sig.perfect)) {
-        const exactMatches = shuffleArray(PHONETIC_LEXICON_INDEX.byPerfectKey.get(sig.perfect));
+        const exactMatches = orderCandidates(PHONETIC_LEXICON_INDEX.byPerfectKey.get(sig.perfect));
         exactMatches.forEach((candidate) => {
           if (candidate !== clean) directSet.add(candidate);
         });
@@ -1396,8 +1410,8 @@
             matchingKeys.push(key);
           }
         }
-        for (const key of shuffleArray(matchingKeys)) {
-          const list = shuffleArray(PHONETIC_LEXICON_INDEX.byPerfectKey.get(key) || []);
+        for (const key of orderCandidates(matchingKeys)) {
+          const list = orderCandidates(PHONETIC_LEXICON_INDEX.byPerfectKey.get(key) || []);
           for (const candidate of list) {
             if (candidate !== clean) directSet.add(candidate);
           }
@@ -1408,7 +1422,7 @@
       if (directSet.size < 6) {
         for (const [ending, list] of Object.entries(FALLBACK_ENDINGS)) {
           if (clean.endsWith(ending)) {
-            shuffleArray(list).forEach((w) => {
+            orderCandidates(list).forEach((w) => {
               const nw = normalizePtBrWord(w);
               if (nw && nw !== clean) directSet.add(nw);
             });
@@ -1419,7 +1433,7 @@
       // 5. Complementa com rimas próximas/assonantes caso o plano Pro/Ultra ou a palavra tenha poucas rimas exatas
       const secondarySet = new Set();
       if (sig.assonant && PHONETIC_LEXICON_INDEX.byAssonantKey.has(sig.assonant)) {
-        const nearMatches = shuffleArray(PHONETIC_LEXICON_INDEX.byAssonantKey.get(sig.assonant));
+        const nearMatches = orderCandidates(PHONETIC_LEXICON_INDEX.byAssonantKey.get(sig.assonant));
         for (const candidate of nearMatches) {
           if (candidate !== clean && !directSet.has(candidate)) {
             secondarySet.add(candidate);
@@ -1428,8 +1442,8 @@
       }
 
       if (secondarySet.size < 24 && sig.vowels) {
-        const shuffledLexicon = shuffleArray(PHONETIC_LEXICON_INDEX.allWords);
-        for (const candidate of shuffledLexicon) {
+        const orderedLexicon = orderCandidates(PHONETIC_LEXICON_INDEX.allWords);
+        for (const candidate of orderedLexicon) {
           if (candidate !== clean && !directSet.has(candidate) && !secondarySet.has(candidate)) {
             const cSig = getPtBrRhymeSignature(candidate);
             if (cSig.vowels === sig.vowels && candidate.slice(-1) === clean.slice(-1)) {
@@ -1440,31 +1454,42 @@
         }
       }
 
-      const shuffledDirectAll = shuffleArray(Array.from(directSet));
-      let direct = shuffledDirectAll;
+      const orderedDirectAll = orderCandidates(Array.from(directSet));
+      let direct = orderedDirectAll;
       if (isFreePlan) {
-        // No plano gratuito, exibe 10 rimas normalmente ou 3 quando atingir o limite de 72 palavras
-        if (direct.length < targetDirectLimit) {
-          const extraPool = shuffleArray(Array.from(secondarySet));
+        // No plano gratuito, fixa exatamente as 10 primeiras rimas para a palavra
+        if (direct.length < 10) {
+          const extraPool = orderCandidates(Array.from(secondarySet));
           for (const extra of extraPool) {
             if (!direct.includes(extra)) {
               direct.push(extra);
-              if (direct.length >= targetDirectLimit) break;
+              if (direct.length >= 10) break;
             }
           }
         }
-        direct = direct.slice(0, targetDirectLimit);
+        const fixedTop10 = direct.slice(0, 10);
+        const fixedSecondary10 = orderCandidates(Array.from(secondarySet))
+          .filter((w) => !fixedTop10.includes(w))
+          .slice(0, 10);
+
+        FREE_PLAN_FIXED_RHYMES_CACHE.set(clean, {
+          direct: fixedTop10,
+          secondary: fixedSecondary10
+        });
+
+        return {
+          direct: fixedTop10.slice(0, targetDirectLimit),
+          secondary: isFreeWordLimitActive ? [] : fixedSecondary10
+        };
       } else if (direct.length < 12 && secondarySet.size > 0) {
         // Nos planos Pro e Ultra, inclui também as rimas aproximadas para liberar ainda mais opções
         secondarySet.forEach((w) => direct.push(w));
       }
 
-      const secondaryLimit = isFreePlan ? (isFreeWordLimitActive ? 0 : 10) : 60;
-      const secondary = secondaryLimit === 0
-        ? []
-        : shuffleArray(Array.from(secondarySet))
-            .filter((w) => !direct.includes(w))
-            .slice(0, secondaryLimit);
+      const secondaryLimit = 60;
+      const secondary = shuffleArray(Array.from(secondarySet))
+        .filter((w) => !direct.includes(w))
+        .slice(0, secondaryLimit);
 
       return {
         direct,
