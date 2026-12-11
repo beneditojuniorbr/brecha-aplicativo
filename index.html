@@ -1883,6 +1883,10 @@
       if (proPeriod) proPeriod.textContent = isYearly ? '/ ano' : '/ mês';
       if (proBadge) proBadge.classList.toggle('hidden', !isYearly);
       if (proTrialNote) proTrialNote.classList.toggle('hidden', isYearly);
+      const btnPro = document.getElementById('btn-plan-pro');
+      if (btnPro && appState.plan !== 'pro') {
+        btnPro.textContent = isYearly ? 'Assinar Brecha Pro' : 'Testar grátis por 7 dias';
+      }
       if (ultraPrice) ultraPrice.textContent = isYearly ? 'R$ 504' : 'R$ 60';
       if (ultraPeriod) ultraPeriod.textContent = isYearly ? '/ ano' : '/ mês';
       if (ultraSavings) ultraSavings.classList.toggle('hidden', !isYearly);
@@ -1908,7 +1912,13 @@
       const btnUltra = document.getElementById('btn-plan-sublime');
 
       if (btnFree) btnFree.textContent = appState.plan === 'free' ? 'Plano atual' : 'Voltar ao Gratuito';
-      if (btnPro) btnPro.textContent = appState.plan === 'pro' ? 'Plano atual (Pro)' : (plansBillingCycle === 'yearly' ? 'Assinar Brecha Pro' : 'Testar grátis por 7 dias');
+      if (btnPro) {
+        if (appState.plan === 'pro') {
+          btnPro.textContent = 'Plano atual (Pro)';
+        } else {
+          btnPro.textContent = plansBillingCycle === 'yearly' ? 'Assinar Brecha Pro' : 'Testar grátis por 7 dias';
+        }
+      }
       if (btnUltra) btnUltra.textContent = appState.plan === 'ultra' ? 'Plano atual (Ultra)' : 'Assinar Brecha Ultra';
       updateWordLimitUI();
     }
