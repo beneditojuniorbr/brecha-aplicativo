@@ -841,6 +841,7 @@
     let plansBillingCycle = 'monthly';
     let termsAgreedChecked = false;
     let adIntervalId = null;
+    let wordResetTimerId = null;
     let adCardToggleIndex = 0;
     let baselineViewportHeight = window.innerHeight;
     let isEditorFocusedOnMobile = false;
@@ -1665,19 +1666,106 @@
     }
 
     function recordWrittenWordsUsage(text) {
+      checkAndApplyAutoWordRefresh();
+      const planCfg = PLAN_CONFIG[appState.plan] || PLAN_CONFIG.free;
       const words = (text || '').trim() ? (text || '').trim().split(/\s+/).filter(Boolean).length : 0;
       const prev = appState.wordUsage.lastWordTotal || 0;
+
       if (words > prev) {
-        appState.wordUsage.count = (appState.wordUsage.count || 0) + (words - prev);
+        const added = words - prev;
+        const currentUsed = appState.wordUsage.count || 0;
+        const nextUsed = Math.min(planCfg.wordLimit, currentUsed + added);
+        appState.wordUsage.count = nextUsed;
+
+        // Inicia a contagem regressiva de refrescamento assim que atingir o limite do plano
+        if (nextUsed >= planCfg.wordLimit && !appState.wordUsage.windowStart) {
+          appState.wordUsage.windowStart = Date.now();
+          startWordResetCountdownTimer();
+        }
       }
+
       appState.wordUsage.lastWordTotal = words;
       updateWordLimitUI();
+    }
+
+    function checkAndApplyAutoWordRefresh() {
+      const planCfg = PLAN_CONFIG[appState.plan] || PLAN_CONFIG.free;
+      const used = appState.wordUsage.count || 0;
+
+      if (used < planCfg.wordLimit) {
+        if (appState.wordUsage.windowStart) {
+          appState.wordUsage.windowStart = null;
+        }
+        return false;
+      }
+
+      if (!appState.wordUsage.windowStart) {
+        appState.wordUsage.windowStart = Date.now();
+        saveState();
+      }
+
+      const durationMs = planCfg.refreshMinutes * 60 * 1000;
+      const elapsedMs = Date.now() - appState.wordUsage.windowStart;
+
+      if (elapsedMs >= durationMs) {
+        appState.wordUsage.count = 0;
+        appState.wordUsage.windowStart = null;
+        const editor = document.getElementById('poem-editor');
+        const currentText = editor ? editor.value : '';
+        appState.wordUsage.lastWordTotal = currentText.trim() ? currentText.trim().split(/\s+/).filter(Boolean).length : 0;
+        saveState();
+        stopWordResetCountdownTimer();
+        updateWordLimitUI();
+        showToast('Limite de palavras refrescado naturalmente!');
+        return true;
+      }
+
+      return false;
+    }
+
+    function getRemainingRefreshTimeFormatted() {
+      const planCfg = PLAN_CONFIG[appState.plan] || PLAN_CONFIG.free;
+      if (!appState.wordUsage.windowStart) return null;
+      const durationMs = planCfg.refreshMinutes * 60 * 1000;
+      const remainingMs = Math.max(0, durationMs - (Date.now() - appState.wordUsage.windowStart));
+      const totalSeconds = Math.ceil(remainingMs / 1000);
+      const mins = Math.floor(totalSeconds / 60);
+      const secs = totalSeconds % 60;
+      return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    }
+
+    function startWordResetCountdownTimer() {
+      if (wordResetTimerId) return;
+      wordResetTimerId = setInterval(() => {
+        const refreshed = checkAndApplyAutoWordRefresh();
+        if (!refreshed) {
+          updateWordLimitUI();
+        }
+      }, 1000);
+    }
+
+    function stopWordResetCountdownTimer() {
+      if (wordResetTimerId) {
+        clearInterval(wordResetTimerId);
+        wordResetTimerId = null;
+      }
     }
 
     function updateWordLimitUI() {
       const planCfg = PLAN_CONFIG[appState.plan] || PLAN_CONFIG.free;
       const used = Math.min(planCfg.wordLimit, appState.wordUsage.count || 0);
       const pct = Math.min(100, Math.round((used / planCfg.wordLimit) * 100));
+      const isLimitReached = used >= planCfg.wordLimit;
+
+      if (isLimitReached) {
+        if (!appState.wordUsage.windowStart) {
+          appState.wordUsage.windowStart = Date.now();
+          saveState();
+        }
+        startWordResetCountdownTimer();
+      } else {
+        stopWordResetCountdownTimer();
+      }
 
       const usedLabel = document.getElementById('word-limit-used-label');
       const pctLabel = document.getElementById('word-limit-percent-label');
@@ -1686,6 +1774,13 @@
       const refreshInfo = document.getElementById('word-limit-refresh-info');
       const unlockBtn = document.getElementById('unlock-more-words-btn');
       const inlineNotice = document.getElementById('word-limit-inline-notice');
+      const inlineText = document.getElementById('word-limit-inline-text');
+      const hourglassDot = document.getElementById('hourglass-notif-dot');
+      const menuDot = document.getElementById('brecha-btn-notif-dot');
+
+      const countdownStr = isLimitReached ? getRemainingRefreshTimeFormatted() : null;
+      const remainingWords = Math.max(0, planCfg.wordLimit - used);
+      const isNearLimit = appState.plan === 'free' && !isLimitReached && remainingWords <= 10;
 
       if (usedLabel) usedLabel.textContent = `${used} / ${planCfg.wordLimit} palavras`;
       if (pctLabel) pctLabel.textContent = `${pct}%`;
@@ -1695,13 +1790,37 @@
         track.setAttribute('aria-valuenow', String(used));
       }
       if (refreshInfo) {
-        refreshInfo.textContent = `Quando atingir ${planCfg.wordLimit} palavras, refresca em ${planCfg.refreshMinutes} minutos.`;
+        if (isLimitReached && countdownStr) {
+          refreshInfo.textContent = `Limite atingido. Refresca automaticamente em ${countdownStr}.`;
+        } else {
+          refreshInfo.textContent = `Quando atingir ${planCfg.wordLimit} palavras, refresca em ${planCfg.refreshMinutes} minutos.`;
+        }
       }
       if (unlockBtn) {
-        unlockBtn.classList.toggle('hidden', used < planCfg.wordLimit);
+        unlockBtn.classList.toggle('hidden', !isLimitReached);
+      }
+      if (hourglassDot) {
+        hourglassDot.classList.toggle('hidden', !isLimitReached);
+      }
+      if (menuDot) {
+        menuDot.classList.toggle('hidden', !isLimitReached);
       }
       if (inlineNotice) {
-        inlineNotice.classList.toggle('hidden', appState.plan !== 'free' || pct < 85);
+        const showInlineNotice = appState.plan === 'free' && (isNearLimit || isLimitReached);
+        inlineNotice.classList.toggle('hidden', !showInlineNotice);
+        inlineNotice.classList.toggle('text-red-600', isLimitReached);
+        inlineNotice.classList.toggle('dark:text-red-400', isLimitReached);
+        inlineNotice.classList.toggle('text-ink-muted', !isLimitReached);
+        inlineNotice.classList.toggle('dark:text-ink-darkMuted', !isLimitReached);
+      }
+      if (inlineText) {
+        if (isLimitReached) {
+          inlineText.textContent = countdownStr
+            ? `Você atingiu o limite do Brecha Gratuito, assine o Brecha Pro e descubra a maior possibilidade • Refresca em ${countdownStr}`
+            : 'Você atingiu o limite do Brecha Gratuito, assine o Brecha Pro e descubra a maior possibilidade';
+        } else if (isNearLimit) {
+          inlineText.textContent = `Faltam ${remainingWords} ${remainingWords === 1 ? 'palavra' : 'palavras'} para atingir o limite (${used}/${planCfg.wordLimit}).`;
+        }
       }
     }
 
@@ -1848,7 +1967,9 @@
 
     function claimMoreWordsAfterAd() {
       clearInterval(adIntervalId);
+      stopWordResetCountdownTimer();
       appState.wordUsage.count = 0;
+      appState.wordUsage.windowStart = null;
       saveState();
       updateWordLimitUI();
       const modal = document.getElementById('brecha-ad-modal');
@@ -2234,6 +2355,7 @@
 
     window.addEventListener('DOMContentLoaded', () => {
       loadState();
+      checkAndApplyAutoWordRefresh();
       applyTheme();
       setupVisualViewportListeners();
       setupPanelResizeHandle();
@@ -2259,7 +2381,24 @@
 
       if (editor) {
         editor.value = (poem && poem.content) || '';
+        const initialWords = editor.value.trim() ? editor.value.trim().split(/\s+/).filter(Boolean).length : 0;
+        if (!appState.wordUsage.lastWordTotal && initialWords > 0) {
+          appState.wordUsage.lastWordTotal = initialWords;
+        }
         editor.addEventListener('input', () => {
+          checkAndApplyAutoWordRefresh();
+          const planCfg = PLAN_CONFIG[appState.plan] || PLAN_CONFIG.free;
+          const newWords = editor.value.trim() ? editor.value.trim().split(/\s+/).filter(Boolean).length : 0;
+          const prevWords = appState.wordUsage.lastWordTotal || 0;
+
+          // Impede adicionar novas palavras enquanto o limite de 72 palavras estiver em contagem regressiva
+          if ((appState.wordUsage.count || 0) >= planCfg.wordLimit && newWords > prevWords) {
+            const current = getCurrentPoem();
+            editor.value = (current && current.content) || '';
+            updateWordLimitUI();
+            return;
+          }
+
           const current = ensureActivePoemForTyping('Sem título', editor.value);
           if (current) {
             current.content = editor.value;
