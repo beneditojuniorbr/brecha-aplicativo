@@ -752,7 +752,7 @@
             <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> 720 palavras (refresca a cada 10 minutos)</li>
           </ul>
           <button id="btn-plan-pro" onclick="openPixCheckout(plansBillingCycle === 'yearly' ? 'yearly' : 'monthly')" class="mt-2 w-full py-2.5 px-5 rounded-full text-xs font-medium bg-accent text-white hover:opacity-95 transition cursor-pointer">
-            Assinar Brecha Pro
+            Testar grátis por 7 dias
           </button>
         </div>
 
@@ -1908,7 +1908,7 @@
       const btnUltra = document.getElementById('btn-plan-sublime');
 
       if (btnFree) btnFree.textContent = appState.plan === 'free' ? 'Plano atual' : 'Voltar ao Gratuito';
-      if (btnPro) btnPro.textContent = appState.plan === 'pro' ? 'Plano atual (Pro)' : 'Assinar Brecha Pro';
+      if (btnPro) btnPro.textContent = appState.plan === 'pro' ? 'Plano atual (Pro)' : (plansBillingCycle === 'yearly' ? 'Assinar Brecha Pro' : 'Testar grátis por 7 dias');
       if (btnUltra) btnUltra.textContent = appState.plan === 'ultra' ? 'Plano atual (Ultra)' : 'Assinar Brecha Ultra';
       updateWordLimitUI();
     }
