@@ -641,7 +641,7 @@
               O Brecha pode errar ao sugerir rimas.
             </p>
             <div id="word-limit-inline-notice" class="hidden pt-1 flex items-center justify-center gap-2 text-[11px] text-red-600 dark:text-red-400 shrink-0">
-              <span id="word-limit-inline-text">Faltam poucas palavras (limite 72). O Brecha Pro libera 720 palavras.</span>
+              <span id="word-limit-inline-text">Você atingiu o limite do Brecha Gratuito, assine o Brecha Pro e descubra a maior possibilidade</span>
               <button type="button" onclick="openPlansView()" class="underline font-medium hover:opacity-80 cursor-pointer">Ver Pro</button>
             </div>
           </div>
@@ -1753,11 +1753,11 @@
         yearlyBtn.setAttribute('aria-pressed', String(isYearly));
         yearlyBtn.className = `relative z-10 px-5 py-1.5 rounded-full text-xs font-medium transition-colors duration-300 cursor-pointer ${isYearly ? 'text-black' : 'text-ink-muted dark:text-ink-darkMuted'}`;
       }
-      if (proPrice) proPrice.textContent = isYearly ? 'R$ 9,00' : 'R$ 12,90';
-      if (proPeriod) proPeriod.textContent = isYearly ? '/ mês (anual)' : '/ mês';
+      if (proPrice) proPrice.textContent = isYearly ? 'R$ 108,36' : 'R$ 12,90';
+      if (proPeriod) proPeriod.textContent = isYearly ? '/ ano' : '/ mês';
       if (proBadge) proBadge.classList.toggle('hidden', !isYearly);
-      if (ultraPrice) ultraPrice.textContent = isYearly ? 'R$ 42' : 'R$ 60';
-      if (ultraPeriod) ultraPeriod.textContent = isYearly ? '/ mês (anual)' : '/ mês';
+      if (ultraPrice) ultraPrice.textContent = isYearly ? 'R$ 504' : 'R$ 60';
+      if (ultraPeriod) ultraPeriod.textContent = isYearly ? '/ ano' : '/ mês';
       if (ultraSavings) ultraSavings.classList.toggle('hidden', !isYearly);
     }
 
