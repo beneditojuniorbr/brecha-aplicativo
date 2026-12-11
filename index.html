@@ -741,13 +741,15 @@
               <span id="plan-pro-price" class="font-serif text-3xl font-medium">R$ 12,90</span>
               <span id="plan-pro-period" class="text-xs text-ink-muted dark:text-ink-darkMuted">/ mês</span>
             </div>
+            <p id="plan-pro-trial-note" class="text-[11px] font-medium text-accent dark:text-accent-light mt-1">
+              Teste grátis por 7 dias, depois 12,90/mês
+            </p>
           </div>
           <ul class="space-y-2.5 text-xs text-ink-muted dark:text-ink-darkMuted pt-3 border-t border-gray-200 dark:border-zinc-800">
-            <li class="text-[11px] font-semibold tracking-wide text-accent dark:text-accent-light">+ Produtividade</li>
-            <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> Limite maior de rimas sugeridas</li>
-            <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> Limite maior de uso</li>
-            <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> Limite maior do Caderno de poemas</li>
-            <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> Exportação completa do caderno</li>
+            <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> Tudo do Plano Gratuito</li>
+            <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> Todas as rimas sugeridas liberadas</li>
+            <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> Folhas ilimitadas no Caderno</li>
+            <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> 720 palavras (refresca a cada 10 minutos)</li>
           </ul>
           <button id="btn-plan-pro" onclick="openPixCheckout(plansBillingCycle === 'yearly' ? 'yearly' : 'monthly')" class="mt-2 w-full py-2.5 px-5 rounded-full text-xs font-medium bg-accent text-white hover:opacity-95 transition cursor-pointer">
             Assinar Brecha Pro
@@ -755,6 +757,9 @@
         </div>
 
         <div class="rounded-2xl p-6 bg-paper-subtle dark:bg-paper-darkSubtle border border-gray-200 dark:border-zinc-800 hover:border-accent dark:hover:border-accent-light transition-colors grid grid-rows-[auto_auto_1fr_auto] md:row-span-4 md:grid-rows-subgrid gap-y-4 relative h-full">
+          <span id="plan-ultra-savings" class="hidden absolute -top-3 right-5 px-2.5 py-0.5 rounded-full text-[10px] font-medium bg-accent text-white">
+            Economize 30%
+          </span>
           <div>
             <h3 class="font-serif text-lg font-medium">Brecha Ultra</h3>
             <p class="text-xs text-ink-muted dark:text-ink-darkMuted mt-1">7.200 palavras (refresca a cada 5 minutos)</p>
@@ -764,9 +769,6 @@
               <span id="plan-sublime-price" class="font-serif text-3xl font-medium">R$ 60</span>
               <span id="plan-sublime-period" class="text-xs text-ink-muted dark:text-ink-darkMuted">/ mês</span>
             </div>
-            <p id="plan-ultra-savings" class="hidden text-[11px] font-medium text-accent dark:text-accent-light mt-1">
-              Economize R$216,00
-            </p>
           </div>
           <ul class="space-y-2.5 text-xs text-ink-muted dark:text-ink-darkMuted pt-3 border-t border-gray-200 dark:border-zinc-800">
             <li class="text-[11px] font-semibold tracking-wide text-accent dark:text-accent-light">+ Produtividade</li>
@@ -818,11 +820,13 @@
     };
 
     // Links de checkout Mercado Pago para Pro e Ultra
+    // IMPORTANTE: Utilize links de "Assinatura" (sem limite de assinantes) ou "Link de Pagamento" sem limite de estoque
+    // para permitir quantos pagamentos acontecerem, sem expirar após a primeira compra.
     const CHECKOUT_URLS = {
-      monthly: 'https://mpago.la/1ZFZe44',
-      yearly: 'https://mpago.li/2qXvB4z',
-      sublime_monthly: 'https://mpago.li/1QDwLUu',
-      sublime_yearly: 'https://mpago.li/1KxyB4a'
+      monthly: 'https://mpago.la/2pHBQw4',         // Brecha Pro Mensal (R$ 12,90)
+      yearly: 'https://mpago.la/1ztB7XA',          // Brecha Pro Anual (R$ 108,36)
+      sublime_monthly: 'https://mpago.la/18vNCnu', // Brecha Ultra Mensal (R$ 60,00)
+      sublime_yearly: 'https://mpago.la/19ZV8ib'   // Brecha Ultra Anual (R$ 504,00)
     };
 
     let appState = {
@@ -1857,6 +1861,7 @@
       const proPrice = document.getElementById('plan-pro-price');
       const proPeriod = document.getElementById('plan-pro-period');
       const proBadge = document.getElementById('plan-pro-badge');
+      const proTrialNote = document.getElementById('plan-pro-trial-note');
       const ultraPrice = document.getElementById('plan-sublime-price');
       const ultraPeriod = document.getElementById('plan-sublime-period');
       const ultraSavings = document.getElementById('plan-ultra-savings');
@@ -1877,6 +1882,7 @@
       if (proPrice) proPrice.textContent = isYearly ? 'R$ 108,36' : 'R$ 12,90';
       if (proPeriod) proPeriod.textContent = isYearly ? '/ ano' : '/ mês';
       if (proBadge) proBadge.classList.toggle('hidden', !isYearly);
+      if (proTrialNote) proTrialNote.classList.toggle('hidden', isYearly);
       if (ultraPrice) ultraPrice.textContent = isYearly ? 'R$ 504' : 'R$ 60';
       if (ultraPeriod) ultraPeriod.textContent = isYearly ? '/ ano' : '/ mês';
       if (ultraSavings) ultraSavings.classList.toggle('hidden', !isYearly);
