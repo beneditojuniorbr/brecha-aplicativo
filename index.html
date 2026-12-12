@@ -1112,6 +1112,99 @@
     const DAILY_TRIAL_DURATION_MS = 60 * 60 * 1000;
     const DAILY_GIFT_ARRIVAL_DELAY_MS = 30 * 1000;
 
+    // Carregamento assíncrono de dicionário extenso de português (PT-BR) com cache local
+    const FULL_PT_DICT_CACHE_KEY = 'brecha_full_pt_dictionary_v1';
+    const FULL_PT_DICT_SOURCES = [
+      'https://raw.githubusercontent.com/pythonprobr/palavras/master/palavras.txt',
+      'https://raw.githubusercontent.com/fserb/pt-br/master/lexico',
+      'https://raw.githubusercontent.com/ime-usp-br/palavras/master/br-utf8.txt'
+    ];
+    const FULL_PT_DICT_CANONICAL_MAP = new Map();
+    let fullPtDictionaryLoaded = false;
+
+    function registerPtDictionaryWord(rawWord) {
+      const cleaned = (rawWord || '')
+        .trim()
+        .replace(/^[^a-zA-ZÀ-ÿçÇ]+|[^a-zA-ZÀ-ÿçÇ-]+$/g, '');
+      if (!cleaned || cleaned.length < 2) return;
+
+      const lower = cleaned.toLowerCase();
+      const norm = normalizeWord(lower);
+      if (!norm) return;
+
+      KNOWN_PT_WORDS.add(norm);
+      if (!FULL_PT_DICT_CANONICAL_MAP.has(norm)) {
+        FULL_PT_DICT_CANONICAL_MAP.set(norm, lower);
+      }
+
+      // Se a palavra do dicionário tiver acento, til (~), circunflexo (^) ou cedilha (ç),
+      // ela passa a alimentar a correção direta da forma sem acento quando óbvia.
+      const hasDiacritic = /[áàâãéêíóôõúüç]/i.test(lower);
+      if (hasDiacritic && lower !== norm && !GRAMMAR_AND_SPELLING_CORRECTIONS[norm]) {
+        GRAMMAR_AND_SPELLING_CORRECTIONS[norm] = lower;
+      }
+    }
+
+    function ingestFullPtDictionaryText(rawText) {
+      if (!rawText || typeof rawText !== 'string') return 0;
+      const lines = rawText.split(/\r?\n/);
+      let added = 0;
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i].trim();
+        if (!line || line.startsWith('#')) continue;
+        // Alguns léxicos trazem "palavra/classe" ou "palavra\tdefinicao"
+        const wordPart = line.split(/[\/\t,;\s]+/)[0];
+        if (wordPart && wordPart.length >= 2 && wordPart.length <= 45) {
+          registerPtDictionaryWord(wordPart);
+          added++;
+        }
+      }
+      return added;
+    }
+
+    async function loadFullPortugueseDictionary() {
+      if (fullPtDictionaryLoaded) return;
+
+      try {
+        const cached = localStorage.getItem(FULL_PT_DICT_CACHE_KEY);
+        if (cached) {
+          const parsed = JSON.parse(cached);
+          if (parsed && Array.isArray(parsed.words) && parsed.words.length > 0) {
+            parsed.words.forEach(w => registerPtDictionaryWord(w));
+            fullPtDictionaryLoaded = true;
+            updateEditorMetricsAndRhymes();
+            return;
+          }
+        }
+      } catch (e) {}
+
+      for (const url of FULL_PT_DICT_SOURCES) {
+        try {
+          const controller = new AbortController();
+          const timeoutId = setTimeout(() => controller.abort(), 6000);
+          const resp = await fetch(url, { signal: controller.signal });
+          clearTimeout(timeoutId);
+          if (!resp || !resp.ok) continue;
+          const text = await resp.text();
+          const count = ingestFullPtDictionaryText(text);
+          if (count > 200) {
+            fullPtDictionaryLoaded = true;
+            try {
+              const sampleToCache = Array.from(FULL_PT_DICT_CANONICAL_MAP.values()).slice(0, 60000);
+              localStorage.setItem(FULL_PT_DICT_CACHE_KEY, JSON.stringify({
+                savedAt: Date.now(),
+                words: sampleToCache
+              }));
+            } catch (e) {}
+            updateEditorMetricsAndRhymes();
+            break;
+          }
+        } catch (e) {
+          // Tenta a próxima fonte caso a rede ou CORS bloqueie
+        }
+      }
+    }
+
     function getTodayLocalKey() {
       const now = new Date();
       const y = now.getFullYear();
@@ -1984,17 +2077,28 @@
 
     function findClosestKnownWord(norm) {
       if (!norm || norm.length < 3) return '';
+
+      if (FULL_PT_DICT_CANONICAL_MAP.has(norm)) {
+        return FULL_PT_DICT_CANONICAL_MAP.get(norm);
+      }
+
       let bestWord = '';
       let bestScore = Infinity;
 
-      for (const candidate of KNOWN_PT_WORDS) {
-        if (!candidate || Math.abs(candidate.length - norm.length) > 2) continue;
-        if (candidate[0] !== norm[0] && candidate.slice(-2) !== norm.slice(-2)) continue;
+      const searchPool = FULL_PT_DICT_CANONICAL_MAP.size > 0
+        ? Array.from(FULL_PT_DICT_CANONICAL_MAP.values())
+        : Array.from(KNOWN_PT_WORDS);
 
-        let diff = Math.abs(candidate.length - norm.length);
-        const minLen = Math.min(candidate.length, norm.length);
+      for (let idx = 0; idx < searchPool.length; idx++) {
+        const candidate = searchPool[idx];
+        const candNorm = normalizeWord(candidate);
+        if (!candNorm || Math.abs(candNorm.length - norm.length) > 2) continue;
+        if (candNorm[0] !== norm[0] && candNorm.slice(-2) !== norm.slice(-2)) continue;
+
+        let diff = Math.abs(candNorm.length - norm.length);
+        const minLen = Math.min(candNorm.length, norm.length);
         for (let i = 0; i < minLen; i++) {
-          if (candidate[i] !== norm[i]) diff++;
+          if (candNorm[i] !== norm[i]) diff++;
         }
 
         if (diff > 0 && diff <= 2 && diff < bestScore) {
@@ -3334,6 +3438,7 @@
       loadState();
       applyTheme(appState.theme);
       syncDailyTrialState(true);
+      loadFullPortugueseDictionary();
       if (isDailyTrialActive()) {
         startDailyTrialTimer();
       }
