@@ -739,7 +739,7 @@
             </svg>
           </div>
           <div>
-            <h3 class="font-serif text-lg font-medium text-ink-light dark:text-ink-dark leading-tight">Presente Brecha</h3>
+            <h3 class="font-serif text-lg font-medium text-ink-light dark:text-ink-dark leading-tight">Você recebeu um Presente do Brecha</h3>
           </div>
         </div>
         <button
@@ -1005,8 +1005,11 @@
       },
       dailyProTrial: {
         lastClaimDayKey: null,
+        lastAutoShownDayKey: null,
         expiresAt: null,
-        durationMs: 60 * 60 * 1000
+        durationMs: 60 * 60 * 1000,
+        giftBoxHasNews: false,
+        giftBoxUnlocked: false
       }
     };
 
@@ -1015,6 +1018,7 @@
     let adIntervalId = null;
     let wordResetTimerId = null;
     let dailyTrialTimerId = null;
+    let dailyGiftAutoOpenTimerId = null;
     let adCardToggleIndex = 0;
     let baselineViewportHeight = window.innerHeight;
     let isEditorFocusedOnMobile = false;
@@ -2341,6 +2345,12 @@
       return `${y}-${m}-${d}`;
     }
 
+    function isAfterMidnightToday() {
+      const now = new Date();
+      const midnightToday = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
+      return now.getTime() >= midnightToday.getTime();
+    }
+
     function formatClockTime(timestampMs) {
       try {
         return new Date(timestampMs).toLocaleTimeString('pt-BR', {
@@ -2363,26 +2373,69 @@
       return Boolean(trial && trial.lastClaimDayKey === getTodayLocalKey());
     }
 
-    function syncDailyTrialState(silent = false) {
-      const trial = appState.dailyProTrial || {};
-      const now = Date.now();
+    function hasShownDailyGiftAutoPopupToday() {
+      const trial = appState.dailyProTrial;
+      return Boolean(trial && trial.lastAutoShownDayKey === getTodayLocalKey());
+    }
 
-      if (trial.expiresAt && trial.expiresAt <= now) {
-        trial.expiresAt = null;
-        appState.dailyProTrial = trial;
+    function markDailyGiftAutoPopupShownToday() {
+      appState.dailyProTrial = {
+        ...(appState.dailyProTrial || {}),
+        lastAutoShownDayKey: getTodayLocalKey()
+      };
+      saveState();
+    }
+
+    function scheduleDailyGiftAutoOpen() {
+      if (dailyGiftAutoOpenTimerId) {
+        clearTimeout(dailyGiftAutoOpenTimerId);
+        dailyGiftAutoOpenTimerId = null;
+      }
+
+      syncDailyTrialState(true);
+      const alreadyActiveOrClaimed = isDailyTrialActive() || hasClaimedDailyTrialToday();
+
+      appState.dailyProTrial = {
+        ...(appState.dailyProTrial || {}),
+        giftBoxHasNews: false,
+        giftBoxUnlocked: alreadyActiveOrClaimed
+      };
+      saveState();
+      updateDailyGiftUI();
+
+      if (alreadyActiveOrClaimed) {
+        return;
+      }
+
+      dailyGiftAutoOpenTimerId = setTimeout(() => {
+        dailyGiftAutoOpenTimerId = null;
+        syncDailyTrialState(true);
+        if (isDailyTrialActive() || hasClaimedDailyTrialToday()) {
+          return;
+        }
+
+        appState.dailyProTrial = {
+          ...(appState.dailyProTrial || {}),
+          giftBoxHasNews: true,
+          giftBoxUnlocked: true
+        };
+        saveState();
+        updateDailyGiftUI();
+      }, 30000);
+    }
+
+    function syncDailyTrialState(shouldPersist = false) {
+      const trial = appState.dailyProTrial || {};
+      const hasExpired = typeof trial.expiresAt === 'number' && trial.expiresAt > 0 && trial.expiresAt <= Date.now();
+
+      if (hasExpired) {
+        appState.dailyProTrial.expiresAt = null;
         if (appState.plan === 'pro') {
           appState.plan = 'free';
-          appState.wordUsage.count = Math.min(appState.wordUsage.count || 0, PLAN_CONFIG.free.wordLimit);
+          appState.wordUsage.count = 0;
           appState.wordUsage.windowStart = null;
-          FREE_PLAN_FIXED_RHYMES_CACHE.clear();
-          saveState();
-          updatePlanUI();
-          renderPoemsList();
-          updateEditorMetricsAndRhymes();
-          if (!silent) {
-            showToast('Sua 1 hora de degustação do Brecha Pro terminou.');
-          }
-        } else {
+        }
+        if (shouldPersist) {
           saveState();
         }
         stopDailyTrialTimer();
@@ -2390,7 +2443,9 @@
         if (appState.plan !== 'pro') {
           appState.plan = 'pro';
           appState.wordUsage.windowStart = null;
-          saveState();
+          if (shouldPersist) {
+            saveState();
+          }
         }
         startDailyTrialTimer();
       } else {
@@ -2429,6 +2484,7 @@
       const now = Date.now();
       const expiresAt = now + DAILY_TRIAL_DURATION_MS;
       appState.dailyProTrial = {
+        ...(appState.dailyProTrial || {}),
         lastClaimDayKey: getTodayLocalKey(),
         expiresAt,
         durationMs: DAILY_TRIAL_DURATION_MS
@@ -2450,6 +2506,9 @@
       syncDailyTrialState(true);
 
       const dotEl = document.getElementById('daily-gift-dot');
+      const modalTitleEl = document.querySelector('#daily-gift-modal h3');
+      const messageEl = document.getElementById('daily-gift-message');
+      const progressSectionEl = document.getElementById('daily-gift-progress-track')?.parentElement;
       const endTimeEl = document.getElementById('daily-gift-end-time');
       const remainingLabelEl = document.getElementById('daily-gift-remaining-label');
       const barEl = document.getElementById('daily-gift-progress-bar');
@@ -2459,10 +2518,32 @@
 
       const active = isDailyTrialActive();
       const claimedToday = hasClaimedDailyTrialToday();
-      const canClaimNow = !active && !claimedToday;
+      const unlocked = Boolean(active || claimedToday || (appState.dailyProTrial && appState.dailyProTrial.giftBoxUnlocked));
+      const hasGiftNews = Boolean(unlocked && !active && !claimedToday && appState.dailyProTrial && appState.dailyProTrial.giftBoxHasNews);
 
       if (dotEl) {
-        dotEl.classList.toggle('hidden', !canClaimNow);
+        dotEl.classList.toggle('hidden', !hasGiftNews);
+      }
+
+      if (!unlocked) {
+        if (modalTitleEl) modalTitleEl.textContent = 'Caixa de presentes';
+        if (messageEl) {
+          messageEl.textContent = 'A caixa de presentes está vazia no momento.';
+        }
+        if (progressSectionEl) progressSectionEl.classList.add('hidden');
+        if (claimBtnEl) claimBtnEl.classList.add('hidden');
+        return;
+      }
+
+      if (modalTitleEl) modalTitleEl.textContent = 'Você recebeu um Presente do Brecha';
+      if (progressSectionEl) progressSectionEl.classList.remove('hidden');
+      if (claimBtnEl) claimBtnEl.classList.remove('hidden');
+
+      if (messageEl) {
+        const previewEndTime = active
+          ? formatClockTime(appState.dailyProTrial.expiresAt)
+          : formatClockTime(Date.now() + DAILY_TRIAL_DURATION_MS);
+        messageEl.innerHTML = `Você recebeu acesso ao Brecha Pro por 1 hora. Resgate essa promoção e aproveite os benefícios do Brecha Pro até: <strong id="daily-gift-end-time" class="text-ink-light dark:text-ink-dark">${previewEndTime}</strong>`;
       }
 
       if (active) {
@@ -2516,6 +2597,10 @@
     }
 
     function openDailyGiftModal() {
+      if (appState.dailyProTrial && appState.dailyProTrial.giftBoxHasNews) {
+        appState.dailyProTrial.giftBoxHasNews = false;
+        saveState();
+      }
       updateDailyGiftUI();
       const modal = document.getElementById('daily-gift-modal');
       if (modal) {
@@ -2569,6 +2654,7 @@
         modal.classList.add('hidden');
         modal.classList.remove('flex');
       }
+      scheduleDailyGiftAutoOpen();
     }
 
     function closeWordDetailModal() {
@@ -2924,6 +3010,7 @@
       updatePlanUI();
       updateDailyGiftUI();
       updateEditorMetricsAndRhymes();
+      scheduleDailyGiftAutoOpen();
 
       const splash = document.getElementById('splash-screen');
       if (splash) {
