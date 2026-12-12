@@ -578,13 +578,31 @@
       <header class="h-14 px-4 sm:px-8 flex items-center justify-between bg-transparent shrink-0 pointer-events-none">
         <div class="flex items-center gap-3"></div>
 
-        <div class="flex items-center gap-3 pr-24 sm:pr-28 text-xs text-ink-muted dark:text-ink-darkMuted">
+        <div class="flex items-center gap-3 pr-36 sm:pr-44 text-xs text-ink-muted dark:text-ink-darkMuted">
           <span id="save-status" class="hidden sm:inline opacity-75">Salvo automaticamente</span>
         </div>
       </header>
 
       <!-- BOTÃO DE TEMA + BOTÃO ATUALIZAR NO CANTO SUPERIOR DIREITO -->
       <div class="fixed top-2 right-3 z-20 flex items-center gap-2">
+        <!-- Botão de Presente (Check-in diário de 1h do Brecha Pro) -->
+        <button
+          id="daily-gift-checkin-btn"
+          type="button"
+          onclick="toggleDailyGiftModal()"
+          title="Check-in diário: 1h de Brecha Pro"
+          aria-label="Check-in diário de presente Brecha Pro"
+          class="relative p-2 rounded-full bg-white/95 dark:bg-paper-dark/90 border border-neutral-200/80 dark:border-zinc-800 text-ink-muted dark:text-ink-darkMuted hover:text-accent dark:hover:text-accent-light hover:border-accent/50 shadow-xs transition cursor-pointer"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V6a2 2 0 10-2 2h2m-6 4h12v7a2 2 0 01-2 2H8a2 2 0 01-2-2v-7zm-1-4h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V9a1 1 0 011-1z" />
+          </svg>
+          <span
+            id="daily-gift-dot"
+            class="hidden absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-accent dark:bg-accent-light ring-2 ring-white dark:ring-paper-dark"
+          ></span>
+        </button>
+
         <button onclick="toggleTheme()" class="p-2 rounded-full bg-white/95 dark:bg-paper-dark/90 border border-neutral-200/80 dark:border-zinc-800 text-ink-muted dark:text-ink-darkMuted hover:text-ink-light dark:hover:text-ink-dark shadow-xs transition cursor-pointer" title="Alternar tema claro/escuro">
           <svg class="theme-icon-moon w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" />
@@ -708,6 +726,68 @@
         </section>
       </div>
     </main>
+  </div>
+
+  <!-- POP-UP / MODAL DE CHECK-IN DIÁRIO (1 HORA DE DEGUSTAÇÃO DO BRECHA PRO) -->
+  <div id="daily-gift-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/45 backdrop-blur-xs p-4">
+    <div class="bg-paper-light dark:bg-paper-darkSubtle border border-gray-200 dark:border-zinc-800 rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-full bg-accent-soft text-accent dark:text-accent-light flex items-center justify-center shrink-0">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V6a2 2 0 10-2 2h2m-6 4h12v7a2 2 0 01-2 2H8a2 2 0 01-2-2v-7zm-1-4h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V9a1 1 0 011-1z" />
+            </svg>
+          </div>
+          <div>
+            <h3 class="font-serif text-lg font-medium text-ink-light dark:text-ink-dark leading-tight">Presente Brecha</h3>
+          </div>
+        </div>
+        <button
+          type="button"
+          onclick="closeDailyGiftModal()"
+          aria-label="Fechar janela de presente"
+          class="w-7 h-7 rounded-full flex items-center justify-center text-xs text-ink-muted dark:text-ink-darkMuted hover:bg-neutral-100 dark:hover:bg-zinc-800 hover:text-ink-light dark:hover:text-ink-dark transition cursor-pointer"
+        >
+          ✕
+        </button>
+      </div>
+
+      <p id="daily-gift-message" class="text-xs sm:text-sm text-ink-muted dark:text-ink-darkMuted leading-relaxed">
+        Você recebeu acesso ao Brecha Pro por 1 hora. Resgate essa promoção e aproveite os benefícios do Brecha Pro até: <strong id="daily-gift-end-time" class="text-ink-light dark:text-ink-dark">--:--</strong>
+      </p>
+
+      <!-- Barra de tempo disponível da degustação de 1 hora -->
+      <div class="space-y-1.5 pt-1">
+        <div class="flex items-center justify-between text-[11px]">
+          <span class="font-medium text-ink-light dark:text-ink-dark">Tempo disponível</span>
+          <span id="daily-gift-remaining-label" class="font-semibold text-accent dark:text-accent-light tabular-nums">60:00 / 60m</span>
+        </div>
+        <div class="w-full h-2.5 rounded-full bg-gray-200 dark:bg-zinc-800 overflow-hidden" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" id="daily-gift-progress-track">
+          <div id="daily-gift-progress-bar" class="h-full rounded-full bg-accent dark:bg-accent-light transition-all duration-500" style="width: 100%;"></div>
+        </div>
+        <p id="daily-gift-status-note" class="text-[11px] text-ink-muted dark:text-ink-darkMuted">
+          Benefícios do Brecha Pro: 720 palavras (refresca a cada 10 min), 10x mais rimas sugeridas e folhas ilimitadas no caderno.
+        </p>
+      </div>
+
+      <div class="flex items-center justify-end gap-2 pt-2 border-t border-gray-200 dark:border-zinc-800">
+        <button
+          type="button"
+          onclick="closeDailyGiftModal()"
+          class="px-4 py-2 rounded-full text-xs font-medium text-ink-muted dark:text-ink-darkMuted hover:bg-gray-100 dark:hover:bg-zinc-800 transition cursor-pointer"
+        >
+          Fechar
+        </button>
+        <button
+          id="daily-gift-claim-btn"
+          type="button"
+          onclick="claimDailyProTrial()"
+          class="px-5 py-2 rounded-full text-xs font-medium bg-accent text-white hover:opacity-95 transition cursor-pointer"
+        >
+          Resgatar 1 hora Pro
+        </button>
+      </div>
+    </div>
   </div>
 
   <!-- VISUALIZAÇÃO DE PLANOS (ABA EM TELA CHEIA) -->
@@ -881,14 +961,36 @@
     };
 
     // Links de checkout Mercado Pago para Pro e Ultra
-    // IMPORTANTE: Utilize links de "Assinatura" (sem limite de assinantes) ou "Link de Pagamento" sem limite de estoque
-    // para permitir quantos pagamentos acontecerem, sem expirar após a primeira compra.
     const CHECKOUT_URLS = {
-      monthly: 'https://mpago.la/2pHBQw4',         // Brecha Pro Mensal (R$ 12,90)
-      yearly: 'https://mpago.la/1ztB7XA',          // Brecha Pro Anual (R$ 108,36)
-      sublime_monthly: 'https://mpago.la/18vNCnu', // Brecha Ultra Mensal (R$ 60,00)
-      sublime_yearly: 'https://mpago.la/19ZV8ib'   // Brecha Ultra Anual (R$ 504,00)
+      monthly: 'https://mpago.la/2pHBQw4',
+      yearly: 'https://mpago.la/1ztB7XA',
+      sublime_monthly: 'https://mpago.la/18vNCnu',
+      sublime_yearly: 'https://mpago.la/19ZV8ib'
     };
+
+    const CHECKOUT_TO_PLAN = {
+      monthly: 'pro',
+      yearly: 'pro',
+      sublime_monthly: 'ultra',
+      sublime_yearly: 'ultra'
+    };
+
+    const AD_CARDS_POOL = [
+      {
+        tag: 'Anúncio • Brecha Pro',
+        title: 'Brecha Pro',
+        subtitle: '720 palavras (refresca a cada 10 minutos), mais rimas sugeridas e folhas ilimitadas no caderno.',
+        price: 'R$ 12,90',
+        period: '/ mês'
+      },
+      {
+        tag: 'Anúncio • Brecha Ultra',
+        title: 'Brecha Ultra',
+        subtitle: '7.200 palavras (refresca a cada 5 minutos), vocabulário raro e acesso antecipado a novidades.',
+        price: 'R$ 60',
+        period: '/ mês'
+      }
+    ];
 
     let appState = {
       theme: 'dark',
@@ -900,6 +1002,11 @@
         count: 0,
         windowStart: null,
         lastWordTotal: 0
+      },
+      dailyProTrial: {
+        lastClaimDayKey: null,
+        expiresAt: null,
+        durationMs: 60 * 60 * 1000
       }
     };
 
@@ -907,15 +1014,11 @@
     let termsAgreedChecked = false;
     let adIntervalId = null;
     let wordResetTimerId = null;
+    let dailyTrialTimerId = null;
     let adCardToggleIndex = 0;
     let baselineViewportHeight = window.innerHeight;
     let isEditorFocusedOnMobile = false;
     let customRhymesPanelHeightPx = null;
-    let lowWordsToastShownInWindow = false;
-    let limitReachedToastShownInWindow = false;
-    let openPoemMenuId = null;
-    let activeDetailWord = '';
-    // Cache determinístico de rimas por palavra para o Plano Gratuito (mantém as 10 sugestões fixas)
     const FREE_PLAN_FIXED_RHYMES_CACHE = new Map();
 
     // =========================================================================
@@ -968,8 +1071,6 @@
       'mal': ['sal', 'cristal', 'final', 'sinal', 'real', 'ideal', 'igual', 'natural', 'mortal', 'imortal', 'astral', 'floral', 'ritual', 'carnaval', 'vendaval', 'madrigal']
     };
 
-    // Base léxica abrangente do Português-BR (substantivos, verbos, adjetivos, advérbios e termos poéticos)
-    // Indexada foneticamente na inicialização para gerar milhares de combinações de rimas para qualquer palavra
     const PT_BR_LEXICON_RAW = `
       abacate abacaxi abafar abaixar abalar abanar abandonar abarcar abastecer abater abdicar abelha abençoar aberto abertura abismo abóbada abolição abonar abordar aborrecer abraçar abraço abrandar abranger abrir abrigo abril abrilhantar absoluto absolver absorver abster abstrato absurdo abundante abundância abusar abuso acabar academia acalentar acalento acalmar acampar acanto acariciar acaso acatar acelerar acender aceno acento aceitar aceitação aceito acesso achar acidente acionar acima aclamar acolher acolhida acomodar acompanhar aconselhar acontecer acontecimento acordar acorde acordo acorrentar acostumar acreditar acrescentar acróstico atuar açúcar açucena açude acumular acusar adaptar adequado adensar adentrar adeus adiante adiar adicionar adivinhar admiração admirar admitir adocicar adoecer adolescência adorar adormecer adornar adorno adquirir adubar adulto adversário adverso advertir advogado aéreo afagar afago afastar afável afazer afetar afeto afeição afiar afinal afinidade afirmar aflição aflito afluir afogar afoito afora afrontar afrouxar afugentar afundar agachar agarrar agasalhar agência agenda agente ágil agilidade agitar agonia agonizar agora agosto agradar agradável agradecer agradecimento agreste agrião agricultura água aguardar agudo águia agulha ainda alvo alvor alvorada alvorecer
       amado amadurecer amainar amaldiçoar amamentar amanhã amanhecer amante amar amargura amarelo amarrar amassar ambiente ambição âmbar âmbito ambrosia ameaça ameaçar amedrontar ameixa amêndoa ameno américa amigo amizade amnésia amo amor amoroso amostra amparar amparo ampliar amplo ampulheta amuleto analisar análise analogia anarquia anatomia âncora andar andorinha anedota anel anelar anêmona anexar anfiteatro anjo angústia angustiar animal animar ânimo aniversário ano anoitecer anonimato anônimo anotar ânsia ansiedade ansioso anteontem anterior antes antecipar antigo antiguidade antologia antropologia anual anunciar anúncio anzol apagar apaixonar apalpar apanhar aparato aparecer aparência aparição apartar aparte apascentar apatia apático apaziguar apegar apego apelar apelo apenas aperfeiçoar apertar aperto apetite aplaudir aplauso aplicar apogeu apoiar apoio apontar aportar após aposentar apostar apóstolo aprender aprendiz aprendizado apressar aprimorar aprisionar aprofundar aproximar apurar aquele aqui aquietar aquilo ar arado aragem arame aranha arara arbusto arca arcano arco arder ardor árduo areia arena argila argumento aridez árido arma armadilha armadura armário armazém harmonia aroma aromático arpão arquejo arquipélago arquitetura arquivar arquivo arraial arrancar arranhar arranjar arrasar arrastar arrebatar arrebol arrecadar arredor arrefecer arregalar arremessar arrepender arrependimento arrepio arriscar arroba arrochar arroio arrojar arrombar rosto arruinar arrumar arte artéria artesão artifício artificial artista árvore asa asfalto asilo asma aspecto áspero aspiração aspirar assaltar assar assassino assédio assegurar assemelhar assentar assento assim assinalar assinar assinatura assistir assoalho assobiar assobio associar assolar assombrar assombro assoprar assumir assunto assustar astro astronomia astúcia astuto atacado atacar atalho atar até atelier atenção atender atento atenuar aterrar aterrorizar atestar atingir atitude ativar ativo atlas atleta atmosfera ato atolar átomo atônito ator atormentar atracar atraente atrair atrapalhar atrás atrasar atravessar atrever atrevido atribuir atributo átrio atrofiar atropelar atroz atual atualmente atuar audácia audaz audiência audível auge augúrio aula aumentar aumento áureo aurora ausência ausente austero autêntico auto autobiografia autônomo autor autoridade autorização autorizar outono auxiliar auxílio avaliação avaliar avançar avanço avareza avaro ave avelã aveludado avenida avental aventura aventurar averiguar avesso avestruz avião avidez ávido avisar aviso avistar avô avó axila azar azedo azeitona azul azulejo
@@ -995,7 +1096,6 @@
       vaca vacilar vacina vácuo vadiar vadio vaga vagabundo vagar vagaroso vagem vagina vago vaidade vaidoso vaiar vale valente valentia valer valia válido valioso valor valorizar válvula vampiro vangloriar vanguarda vão vapor vara varanda varão varejo variar variedade vários varrer vaso vassoura vastidão vasto vazar vazio veado vedar vegetação vegetal veia vela velar velhice velho velocidade veloz veludo vencer vencedor venda vender veneno venerar veneta vênia venta ventania ventar ventilador vento ventre ventura ver verão veracidade veraz verbal verbo verdade verdadeiro verde verdura vereador vergonha verificar verme vermelho verniz verruga versão verso vertente vertical vertigem vespa véspera veste vestir vestígio vestimenta vestuário veto vetusto véu vexame vez via viabilidade viagem viajar viatura vibração vibrar vício vicioso viço viçoso vida videira vidro viela vigia vigiar vigília vigor vigoroso vila vilão vinagre vincar vínculo vindouro vingar vingança vinho vinte violão violência violento violeta violino vir virada virar virgem virgindade vírgula viril virtual virtude virtuoso vírus visão visível visita visitar vislumbrar visor vista visto visual vital vitalidade vitamina vitória vitorioso viúva viúvo vivacidade vivaz viver viveiro vivido vizinhança vizinho voar vocabulário vocação vocal você vogal volátil volta voltar volume voluntário volúpia voluptuoso volver vômito vontade voo voracidade voraz vós voz vulgar vulcão vulnerável vulto xadrez xale xarope xícara zangar zangão zelar zelo zênite zero ziguezague zinco zombar zombaria zona zonzo zumbido zumbir zunir
     `;
 
-    // Constrói índice fonético em memória para todas as palavras do léxico PT-BR + dicionário explícito
     const PHONETIC_LEXICON_INDEX = {
       byPerfectKey: new Map(),
       byAssonantKey: new Map(),
@@ -1013,12 +1113,10 @@
       return (str || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
     }
 
-    // Extrai a assinatura fonética de rima (a partir da vogal tônica até o final da palavra em PT-BR)
     function getPtBrRhymeSignature(rawWord) {
       const w = normalizePtBrWord(rawWord);
       if (!w || w.length < 2) return { perfect: '', assonant: '', vowels: '' };
 
-      // 1. Verifica vogal com acento gráfico explícito (indica a tônica real em PT-BR)
       const accentedMatch = w.match(/[áéíóúâêîôûãõà][^aeiouáéíóúâêîôûãõàü]*$/i);
       if (accentedMatch && accentedMatch.index !== undefined) {
         const lastAccentIdx = (() => {
@@ -1038,8 +1136,6 @@
         }
       }
 
-      // 2. Regras de tonicidade natural do Português-BR:
-      // Oxítonas terminadas em r, l, z, x, i, u, im, um, om, em, ens
       const isOxytoneEnding = /(?:[rlzx]|[iu]|[aeioun]m|ens)$/i.test(w);
       const vowelPositions = [];
       for (let i = 0; i < w.length; i++) {
@@ -1054,9 +1150,7 @@
 
       let tonicVowelIdx = vowelPositions[vowelPositions.length - 1];
       if (!isOxytoneEnding && vowelPositions.length >= 2) {
-        // Paroxítona padrão (a grande maioria das palavras terminadas em a, e, o, am, em)
         tonicVowelIdx = vowelPositions[vowelPositions.length - 2];
-        // Trata ditongos crescentes finais (ex: história, glória, água, série)
         if (vowelPositions.length >= 3) {
           const lastTwoGap = vowelPositions[vowelPositions.length - 1] - vowelPositions[vowelPositions.length - 2];
           if (lastTwoGap === 1 && /[iu]/i.test(w[vowelPositions[vowelPositions.length - 2]])) {
@@ -1136,6 +1230,10 @@
             wordUsage: {
               ...appState.wordUsage,
               ...(parsed.wordUsage || {})
+            },
+            dailyProTrial: {
+              ...appState.dailyProTrial,
+              ...(parsed.dailyProTrial || {})
             }
           };
         }
@@ -1438,7 +1536,6 @@
       const isFreeWordLimitActive = isFreePlan && (appState.wordUsage.count || 0) >= planCfg.wordLimit;
       const targetDirectLimit = isFreePlan ? (isFreeWordLimitActive ? 3 : 10) : planCfg.maxRhymes;
 
-      // No Plano Gratuito, retorna sempre as mesmas rimas fixas para a palavra (sem re-embaralhar ao clicar ou redigitar)
       if (isFreePlan && FREE_PLAN_FIXED_RHYMES_CACHE.has(clean)) {
         const cached = FREE_PLAN_FIXED_RHYMES_CACHE.get(clean);
         return {
@@ -1447,11 +1544,9 @@
         };
       }
 
-      // Helper: no plano gratuito mantém ordem fixa; nos planos Pro/Ultra embaralha livremente
       const orderCandidates = (items) => (isFreePlan ? items.slice() : shuffleArray(items));
       const directSet = new Set();
 
-      // 1. Prioriza curadoria poética direta se existir no dicionário principal
       if (RHYME_DICTIONARY[clean]) {
         orderCandidates(RHYME_DICTIONARY[clean]).forEach((w) => {
           const nw = normalizePtBrWord(w);
@@ -1459,7 +1554,6 @@
         });
       }
 
-      // 2. Busca rimas consoantes perfeitas em todo o léxico PT-BR pela assinatura tônica
       const sig = getPtBrRhymeSignature(clean);
       if (sig.perfect && PHONETIC_LEXICON_INDEX.byPerfectKey.has(sig.perfect)) {
         const exactMatches = orderCandidates(PHONETIC_LEXICON_INDEX.byPerfectKey.get(sig.perfect));
@@ -1468,7 +1562,6 @@
         });
       }
 
-      // 3. Caso ainda haja poucas rimas perfeitas, complementa com terminações equivalentes sem acento
       if (directSet.size < targetDirectLimit && sig.perfect) {
         const normalizedTarget = stripDiacritics(sig.perfect);
         const matchingKeys = [];
@@ -1485,7 +1578,6 @@
         }
       }
 
-      // 4. Fallback morfológico por sufixos comuns da língua portuguesa
       if (directSet.size < 6) {
         for (const [ending, list] of Object.entries(FALLBACK_ENDINGS)) {
           if (clean.endsWith(ending)) {
@@ -1497,7 +1589,6 @@
         }
       }
 
-      // 5. Complementa com rimas próximas/assonantes caso o plano Pro/Ultra ou a palavra tenha poucas rimas exatas
       const secondarySet = new Set();
       if (sig.assonant && PHONETIC_LEXICON_INDEX.byAssonantKey.has(sig.assonant)) {
         const nearMatches = orderCandidates(PHONETIC_LEXICON_INDEX.byAssonantKey.get(sig.assonant));
@@ -1524,7 +1615,6 @@
       const orderedDirectAll = orderCandidates(Array.from(directSet));
       let direct = orderedDirectAll;
       if (isFreePlan) {
-        // No plano gratuito, fixa exatamente as 10 primeiras rimas para a palavra
         if (direct.length < 10) {
           const extraPool = orderCandidates(Array.from(secondarySet));
           for (const extra of extraPool) {
@@ -1549,7 +1639,6 @@
           secondary: isFreeWordLimitActive ? [] : fixedSecondary10
         };
       } else if (direct.length < 12 && secondarySet.size > 0) {
-        // Nos planos Pro e Ultra, inclui também as rimas aproximadas para liberar ainda mais opções
         secondarySet.forEach((w) => direct.push(w));
       }
 
@@ -1704,7 +1793,6 @@
       renderRhymesForTargetWord(activeWord);
     }
 
-    // Conta sílabas poéticas em um verso ou palavra até a última vogal tônica (PT-BR)
     function countPoeticSyllables(text) {
       const cleanLine = (text || '').trim();
       if (!cleanLine) return 0;
@@ -1722,12 +1810,10 @@
         const matches = normalized.match(vowelClusterRegex) || [];
         let wordSyllables = matches.length;
 
-        // Ditongos decrescentes comuns no final da palavra (ex: "ai", "ei", "oi", "au", "eu", "ou", "iu", "ui")
         if (wordSyllables > 1 && /[aeiou][iu]$/i.test(stripDiacritics(normalized))) {
           wordSyllables = Math.max(1, wordSyllables - 1);
         }
 
-        // Em escansão poética, vogais finais átonas no encontro entre palavras podem fundir-se (sinalefa)
         if (wordIdx < words.length - 1) {
           const nextClean = normalizePtBrWord(words[wordIdx + 1]);
           if (nextClean && /^[aeiouáéíóúâêîôûãõàü]/i.test(nextClean) && /[aeo]$/i.test(stripDiacritics(normalized)) && wordSyllables > 1) {
@@ -1741,7 +1827,6 @@
       return totalSyllables;
     }
 
-    // Identifica a palavra mais próxima do cursor no editor para buscar rimas em tempo real
     function getActiveWordAtCursor(editor) {
       const text = editor.value || '';
       if (!text.trim()) return '';
@@ -1749,14 +1834,12 @@
       const caretPos = typeof editor.selectionStart === 'number' ? editor.selectionStart : text.length;
       const beforeCaret = text.slice(0, caretPos);
 
-      // Se o cursor estiver logo após uma palavra, captura essa palavra
       const wordEndingAtCaret = beforeCaret.match(/([a-záéíóúâêîôûãõàüç-]+)$/i);
       if (wordEndingAtCaret && wordEndingAtCaret[1]) {
         const candidate = normalizePtBrWord(wordEndingAtCaret[1]);
         if (candidate.length >= 2) return candidate;
       }
 
-      // Caso o cursor esteja após espaço ou quebra de linha, pega a última palavra escrita antes do cursor
       const recentWords = beforeCaret.match(/[a-záéíóúâêîôûãõàüç-]+/gi);
       if (recentWords && recentWords.length > 0) {
         for (let i = recentWords.length - 1; i >= 0; i--) {
@@ -1765,7 +1848,6 @@
         }
       }
 
-      // Fallback para a última palavra do texto inteiro
       const allWords = text.match(/[a-záéíóúâêîôûãõàüç-]+/gi) || [];
       for (let i = allWords.length - 1; i >= 0; i--) {
         const candidate = normalizePtBrWord(allWords[i]);
@@ -1787,7 +1869,6 @@
         const nextUsed = Math.min(planCfg.wordLimit, currentUsed + added);
         appState.wordUsage.count = nextUsed;
 
-        // Inicia a contagem regressiva de refrescamento assim que atingir o limite do plano
         if (nextUsed >= planCfg.wordLimit && !appState.wordUsage.windowStart) {
           appState.wordUsage.windowStart = Date.now();
           startWordResetCountdownTimer();
@@ -1954,13 +2035,6 @@
       }
     }
 
-    function handleLeftHourglassClick() {
-      const pop = document.getElementById('word-limit-popover');
-      if (!pop) return;
-      updateWordLimitUI();
-      pop.classList.toggle('hidden');
-    }
-
     function handleRailHourglassClick() {
       const pop = document.getElementById('word-limit-popover');
       const railBtn = document.getElementById('rail-hourglass-btn');
@@ -2004,6 +2078,172 @@
     function closeWordLimitPopover() {
       const pop = document.getElementById('word-limit-popover');
       if (pop) pop.classList.add('hidden');
+    }
+
+    // =========================================================================
+    // ANÚNCIO INTERNO DE 9 SEGUNDOS E CHECKOUT DE PLANOS
+    // =========================================================================
+    function renderAdCardPool() {
+      const card = AD_CARDS_POOL[adCardToggleIndex % AD_CARDS_POOL.length];
+      adCardToggleIndex += 1;
+
+      const tagEl = document.getElementById('ad-card-tag');
+      const titleEl = document.getElementById('ad-card-title');
+      const subEl = document.getElementById('ad-card-subtitle');
+      const priceEl = document.getElementById('ad-card-price');
+      const periodEl = document.getElementById('ad-card-period');
+
+      if (tagEl) tagEl.textContent = card.tag;
+      if (titleEl) titleEl.textContent = card.title;
+      if (subEl) subEl.textContent = card.subtitle;
+      if (priceEl) priceEl.textContent = card.price;
+      if (periodEl) periodEl.textContent = card.period;
+    }
+
+    function openBrechaAdModal() {
+      const modal = document.getElementById('brecha-ad-modal');
+      const badge = document.getElementById('ad-countdown-badge');
+      const bar = document.getElementById('ad-progress-bar');
+      const claimBtn = document.getElementById('ad-claim-btn');
+      if (!modal) return;
+
+      if (adIntervalId) {
+        clearInterval(adIntervalId);
+        adIntervalId = null;
+      }
+
+      renderAdCardPool();
+      let remaining = 9;
+      if (badge) badge.textContent = `${remaining}s`;
+      if (bar) bar.style.width = '0%';
+      if (claimBtn) {
+        claimBtn.disabled = true;
+        claimBtn.textContent = `Aguarde ${remaining}s...`;
+        claimBtn.classList.add('opacity-45', 'cursor-not-allowed');
+      }
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      adIntervalId = setInterval(() => {
+        remaining -= 1;
+        const elapsedPct = Math.min(100, Math.round(((9 - Math.max(0, remaining)) / 9) * 100));
+        if (bar) bar.style.width = `${elapsedPct}%`;
+
+        if (remaining > 0) {
+          if (badge) badge.textContent = `${remaining}s`;
+          if (claimBtn) claimBtn.textContent = `Aguarde ${remaining}s...`;
+        } else {
+          clearInterval(adIntervalId);
+          adIntervalId = null;
+          if (badge) badge.textContent = 'Pronto';
+          if (bar) bar.style.width = '100%';
+          if (claimBtn) {
+            claimBtn.disabled = false;
+            claimBtn.textContent = 'Refrescar palavras agora';
+            claimBtn.classList.remove('opacity-45', 'cursor-not-allowed');
+          }
+        }
+      }, 1000);
+    }
+
+    function closeBrechaAdModal() {
+      if (adIntervalId) {
+        clearInterval(adIntervalId);
+        adIntervalId = null;
+      }
+      const modal = document.getElementById('brecha-ad-modal');
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+    }
+
+    function claimMoreWordsAfterAd() {
+      const claimBtn = document.getElementById('ad-claim-btn');
+      if (claimBtn && claimBtn.disabled) return;
+
+      const editor = document.getElementById('poem-editor');
+      const currentWords = editor && editor.value.trim()
+        ? editor.value.trim().split(/\s+/).filter(Boolean).length
+        : 0;
+
+      appState.wordUsage.count = 0;
+      appState.wordUsage.windowStart = null;
+      appState.wordUsage.lastWordTotal = currentWords;
+      saveState();
+      stopWordResetCountdownTimer();
+      closeBrechaAdModal();
+      updateWordLimitUI();
+      updateEditorMetricsAndRhymes();
+      showToast('Limite de palavras refrescado com sucesso!');
+    }
+
+    function goToPlansFromAd() {
+      closeBrechaAdModal();
+      openPlansView();
+    }
+
+    function openPixCheckout(checkoutKey) {
+      const url = CHECKOUT_URLS[checkoutKey] || CHECKOUT_URLS.monthly;
+      const targetPlan = CHECKOUT_TO_PLAN[checkoutKey] || 'pro';
+      try {
+        localStorage.setItem(PENDING_CHECKOUT_KEY, JSON.stringify({
+          checkoutKey,
+          plan: targetPlan,
+          createdAt: Date.now()
+        }));
+      } catch (_) {}
+      trackBrechaEvent('begin_checkout', { plan: targetPlan, checkout_key: checkoutKey });
+      window.open(url, '_blank', 'noopener,noreferrer');
+    }
+
+    function consumePlanActivationFromUrl() {
+      try {
+        const params = new URLSearchParams(window.location.search || '');
+        const planParam = (params.get('plan') || params.get('ativar_plano') || '').toLowerCase();
+        if (planParam === 'pro' || planParam === 'ultra' || planParam === 'free') {
+          appState.plan = planParam;
+          appState.wordUsage.windowStart = null;
+          saveState();
+          updatePlanUI();
+          showToast(`${PLAN_CONFIG[planParam].name} ativado!`);
+        }
+      } catch (_) {}
+    }
+
+    function setupAutoPlanActivationListeners() {
+      window.addEventListener('focus', () => {
+        try {
+          const raw = localStorage.getItem(PENDING_CHECKOUT_KEY);
+          if (!raw) return;
+          const pending = JSON.parse(raw);
+          if (pending && pending.plan && PLAN_CONFIG[pending.plan] && (Date.now() - (pending.createdAt || 0)) < 30 * 60 * 1000) {
+            localStorage.removeItem(PENDING_CHECKOUT_KEY);
+            appState.plan = pending.plan;
+            appState.wordUsage.count = 0;
+            appState.wordUsage.windowStart = null;
+            saveState();
+            updatePlanUI();
+            renderPoemsList();
+            updateEditorMetricsAndRhymes();
+            showToast(`${PLAN_CONFIG[pending.plan].name} liberado!`);
+          }
+        } catch (_) {}
+      });
+    }
+
+    function openTermsModalIfFirstVisit() {
+      try {
+        const accepted = localStorage.getItem(TERMS_ACCEPTED_KEY);
+        if (accepted === '1') return;
+      } catch (_) {}
+
+      const modal = document.getElementById('terms-modal');
+      if (modal) {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
     }
 
     function openPlansView() {
@@ -2078,109 +2318,227 @@
       if (btnFree) btnFree.textContent = appState.plan === 'free' ? 'Plano atual' : 'Voltar ao Gratuito';
       if (btnPro) {
         if (appState.plan === 'pro') {
-          btnPro.textContent = 'Plano atual (Pro)';
+          btnPro.textContent = isDailyTrialActive() ? 'Degustação Pro ativa (1h)' : 'Plano atual (Pro)';
         } else {
           btnPro.textContent = plansBillingCycle === 'yearly' ? 'Assinar Brecha Pro' : 'Testar grátis por 7 dias';
         }
       }
       if (btnUltra) btnUltra.textContent = appState.plan === 'ultra' ? 'Plano atual (Ultra)' : 'Assinar Brecha Ultra';
       updateWordLimitUI();
+      updateDailyGiftUI();
     }
 
-    function openPixCheckout(checkoutKey) {
-      const url = CHECKOUT_URLS[checkoutKey];
-      if (!url) return;
+    // =========================================================================
+    // CHECK-IN DIÁRIO: 1 HORA DE DEGUSTAÇÃO DO BRECHA PRO COM BARRA DE TEMPO
+    // =========================================================================
+    const DAILY_TRIAL_DURATION_MS = 60 * 60 * 1000;
+
+    function getTodayLocalKey() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function formatClockTime(timestampMs) {
       try {
-        localStorage.setItem(PENDING_CHECKOUT_KEY, JSON.stringify({ key: checkoutKey, ts: Date.now() }));
-      } catch (_) {}
-      window.open(url, '_blank', 'noopener,noreferrer');
-    }
-
-    function setupAutoPlanActivationListeners() {}
-    function consumePlanActivationFromUrl() {
-      try {
-        const params = new URLSearchParams(window.location.search);
-        const activated = params.get('plan');
-        if (activated && PLAN_CONFIG[activated]) {
-          selectPlan(activated);
-        }
-      } catch (_) {}
-    }
-
-    function openBrechaAdModal() {
-      const modal = document.getElementById('brecha-ad-modal');
-      const badge = document.getElementById('ad-countdown-badge');
-      const bar = document.getElementById('ad-progress-bar');
-      const claimBtn = document.getElementById('ad-claim-btn');
-      if (!modal) return;
-
-      let remaining = 9;
-      if (badge) badge.textContent = `${remaining}s`;
-      if (bar) bar.style.width = '0%';
-      if (claimBtn) {
-        claimBtn.disabled = true;
-        claimBtn.textContent = `Aguarde ${remaining}s...`;
-        claimBtn.classList.add('opacity-45', 'cursor-not-allowed');
+        return new Date(timestampMs).toLocaleTimeString('pt-BR', {
+          hour: '2-digit',
+          minute: '2-digit'
+        });
+      } catch (_) {
+        const dt = new Date(timestampMs);
+        return `${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`;
       }
+    }
 
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
+    function isDailyTrialActive() {
+      const trial = appState.dailyProTrial;
+      return Boolean(trial && typeof trial.expiresAt === 'number' && trial.expiresAt > Date.now());
+    }
 
-      clearInterval(adIntervalId);
-      adIntervalId = setInterval(() => {
-        remaining -= 1;
-        const elapsed = 9 - Math.max(0, remaining);
-        if (bar) bar.style.width = `${Math.round((elapsed / 9) * 100)}%`;
+    function hasClaimedDailyTrialToday() {
+      const trial = appState.dailyProTrial;
+      return Boolean(trial && trial.lastClaimDayKey === getTodayLocalKey());
+    }
 
-        if (remaining > 0) {
-          if (badge) badge.textContent = `${remaining}s`;
-          if (claimBtn) claimBtn.textContent = `Aguarde ${remaining}s...`;
-        } else {
-          clearInterval(adIntervalId);
-          if (badge) badge.textContent = 'Pronto';
-          if (claimBtn) {
-            claimBtn.disabled = false;
-            claimBtn.textContent = 'Liberar mais palavras';
-            claimBtn.classList.remove('opacity-45', 'cursor-not-allowed');
+    function syncDailyTrialState(silent = false) {
+      const trial = appState.dailyProTrial || {};
+      const now = Date.now();
+
+      if (trial.expiresAt && trial.expiresAt <= now) {
+        trial.expiresAt = null;
+        appState.dailyProTrial = trial;
+        if (appState.plan === 'pro') {
+          appState.plan = 'free';
+          appState.wordUsage.count = Math.min(appState.wordUsage.count || 0, PLAN_CONFIG.free.wordLimit);
+          appState.wordUsage.windowStart = null;
+          FREE_PLAN_FIXED_RHYMES_CACHE.clear();
+          saveState();
+          updatePlanUI();
+          renderPoemsList();
+          updateEditorMetricsAndRhymes();
+          if (!silent) {
+            showToast('Sua 1 hora de degustação do Brecha Pro terminou.');
           }
+        } else {
+          saveState();
         }
+        stopDailyTrialTimer();
+      } else if (isDailyTrialActive()) {
+        if (appState.plan !== 'pro') {
+          appState.plan = 'pro';
+          appState.wordUsage.windowStart = null;
+          saveState();
+        }
+        startDailyTrialTimer();
+      } else {
+        stopDailyTrialTimer();
+      }
+    }
+
+    function startDailyTrialTimer() {
+      if (dailyTrialTimerId) return;
+      dailyTrialTimerId = setInterval(() => {
+        syncDailyTrialState(false);
+        updateDailyGiftUI();
       }, 1000);
     }
 
-    function claimMoreWordsAfterAd() {
-      clearInterval(adIntervalId);
-      stopWordResetCountdownTimer();
+    function stopDailyTrialTimer() {
+      if (dailyTrialTimerId) {
+        clearInterval(dailyTrialTimerId);
+        dailyTrialTimerId = null;
+      }
+    }
+
+    function claimDailyProTrial() {
+      syncDailyTrialState(true);
+      if (isDailyTrialActive()) {
+        showToast('Sua degustação de 1 hora do Brecha Pro já está ativa!');
+        updateDailyGiftUI();
+        return;
+      }
+      if (hasClaimedDailyTrialToday()) {
+        showToast('Limite de 1 resgate por dia atingido. Volte amanhã para ganhar novamente!');
+        updateDailyGiftUI();
+        return;
+      }
+
+      const now = Date.now();
+      const expiresAt = now + DAILY_TRIAL_DURATION_MS;
+      appState.dailyProTrial = {
+        lastClaimDayKey: getTodayLocalKey(),
+        expiresAt,
+        durationMs: DAILY_TRIAL_DURATION_MS
+      };
+      appState.plan = 'pro';
       appState.wordUsage.count = 0;
       appState.wordUsage.windowStart = null;
       saveState();
-      updateWordLimitUI();
+
+      startDailyTrialTimer();
+      updatePlanUI();
+      renderPoemsList();
       updateEditorMetricsAndRhymes();
-      const modal = document.getElementById('brecha-ad-modal');
-      if (modal) {
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
-      }
-      showToast('Limite de palavras renovado!');
+      updateDailyGiftUI();
+      showToast(`Brecha Pro liberado por 1 hora até ${formatClockTime(expiresAt)}!`);
     }
 
-    function goToPlansFromAd() {
-      clearInterval(adIntervalId);
-      const modal = document.getElementById('brecha-ad-modal');
-      if (modal) {
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
+    function updateDailyGiftUI() {
+      syncDailyTrialState(true);
+
+      const dotEl = document.getElementById('daily-gift-dot');
+      const endTimeEl = document.getElementById('daily-gift-end-time');
+      const remainingLabelEl = document.getElementById('daily-gift-remaining-label');
+      const barEl = document.getElementById('daily-gift-progress-bar');
+      const trackEl = document.getElementById('daily-gift-progress-track');
+      const statusNoteEl = document.getElementById('daily-gift-status-note');
+      const claimBtnEl = document.getElementById('daily-gift-claim-btn');
+
+      const active = isDailyTrialActive();
+      const claimedToday = hasClaimedDailyTrialToday();
+      const canClaimNow = !active && !claimedToday;
+
+      if (dotEl) {
+        dotEl.classList.toggle('hidden', !canClaimNow);
       }
-      openPlansView();
+
+      if (active) {
+        const remainingMs = Math.max(0, appState.dailyProTrial.expiresAt - Date.now());
+        const totalSecs = Math.ceil(remainingMs / 1000);
+        const mins = Math.floor(totalSecs / 60);
+        const secs = totalSecs % 60;
+        const pct = Math.max(0, Math.min(100, Math.round((remainingMs / DAILY_TRIAL_DURATION_MS) * 100)));
+        const formattedEnd = formatClockTime(appState.dailyProTrial.expiresAt);
+
+        if (endTimeEl) endTimeEl.textContent = formattedEnd;
+        if (remainingLabelEl) {
+          remainingLabelEl.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')} restantes`;
+        }
+        if (barEl) barEl.style.width = `${pct}%`;
+        if (trackEl) trackEl.setAttribute('aria-valuenow', String(pct));
+        if (statusNoteEl) {
+          statusNoteEl.textContent = `Degustação ativa até ${formattedEnd}. Benefícios do Brecha Pro: 720 palavras (refresca a cada 10 min), 10x mais rimas sugeridas e folhas ilimitadas no caderno.`;
+        }
+        if (claimBtnEl) {
+          claimBtnEl.disabled = true;
+          claimBtnEl.textContent = '✓ Recebido';
+          claimBtnEl.classList.add('opacity-60', 'cursor-not-allowed');
+        }
+      } else {
+        const previewEndTime = formatClockTime(Date.now() + DAILY_TRIAL_DURATION_MS);
+        if (endTimeEl) endTimeEl.textContent = previewEndTime;
+        if (remainingLabelEl) {
+          remainingLabelEl.textContent = claimedToday ? '00:00 / 60m' : '60:00 / 60m';
+        }
+        if (barEl) barEl.style.width = claimedToday ? '0%' : '100%';
+        if (trackEl) trackEl.setAttribute('aria-valuenow', claimedToday ? '0' : '100');
+
+        if (statusNoteEl) {
+          statusNoteEl.textContent = claimedToday
+            ? 'Limite de 1 vez por dia já resgatado hoje. Benefícios do Brecha Pro: 720 palavras (refresca a cada 10 min), 10x mais rimas sugeridas e folhas ilimitadas no caderno.'
+            : 'Benefícios do Brecha Pro: 720 palavras (refresca a cada 10 min), 10x mais rimas sugeridas e folhas ilimitadas no caderno.';
+        }
+        if (claimBtnEl) {
+          if (claimedToday) {
+            claimBtnEl.disabled = true;
+            claimBtnEl.textContent = '✓ Recebido';
+            claimBtnEl.classList.add('opacity-60', 'cursor-not-allowed');
+          } else {
+            claimBtnEl.disabled = false;
+            claimBtnEl.textContent = 'Resgatar 1 hora Pro';
+            claimBtnEl.classList.remove('opacity-60', 'cursor-not-allowed');
+          }
+        }
+      }
     }
 
-    function openTermsModalIfFirstVisit() {
-      try {
-        if (localStorage.getItem(TERMS_ACCEPTED_KEY) === '1') return;
-      } catch (_) {}
-      const modal = document.getElementById('terms-modal');
+    function openDailyGiftModal() {
+      updateDailyGiftUI();
+      const modal = document.getElementById('daily-gift-modal');
       if (modal) {
         modal.classList.remove('hidden');
         modal.classList.add('flex');
+      }
+    }
+
+    function closeDailyGiftModal() {
+      const modal = document.getElementById('daily-gift-modal');
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+    }
+
+    function toggleDailyGiftModal() {
+      const modal = document.getElementById('daily-gift-modal');
+      if (!modal) return;
+      if (modal.classList.contains('hidden')) {
+        openDailyGiftModal();
+      } else {
+        closeDailyGiftModal();
       }
     }
 
@@ -2487,34 +2845,6 @@
       }, 2400);
     }
 
-    function openConfirmModal(title, body, onConfirm) {
-      const modal = document.getElementById('custom-modal');
-      const titleEl = document.getElementById('modal-title');
-      const bodyEl = document.getElementById('modal-body');
-      const cancelBtn = document.getElementById('modal-cancel');
-      const confirmBtn = document.getElementById('modal-confirm');
-      if (!modal) return;
-
-      if (titleEl) titleEl.textContent = title;
-      if (bodyEl) bodyEl.textContent = body;
-
-      const close = () => {
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
-      };
-
-      if (cancelBtn) cancelBtn.onclick = close;
-      if (confirmBtn) {
-        confirmBtn.onclick = () => {
-          close();
-          if (typeof onConfirm === 'function') onConfirm();
-        };
-      }
-
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    }
-
     function escapeHtml(str) {
       return String(str || '')
         .replace(/&/g, '&amp;')
@@ -2538,6 +2868,7 @@
 
     window.addEventListener('DOMContentLoaded', () => {
       loadState();
+      syncDailyTrialState(true);
       checkAndApplyAutoWordRefresh();
       applyTheme();
       setupVisualViewportListeners();
@@ -2591,6 +2922,7 @@
 
       renderPoemsList();
       updatePlanUI();
+      updateDailyGiftUI();
       updateEditorMetricsAndRhymes();
 
       const splash = document.getElementById('splash-screen');
