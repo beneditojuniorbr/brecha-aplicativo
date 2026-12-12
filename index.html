@@ -763,7 +763,7 @@
       </div>
 
       <p id="daily-gift-message" class="text-xs sm:text-sm text-ink-muted dark:text-ink-darkMuted leading-relaxed">
-        Você recebeu acesso ao Brecha Pro por 1 hora. Resgate essa promoção e aproveite os benefícios do Brecha Pro até: <strong id="daily-gift-end-time" class="text-ink-light dark:text-ink-dark">--:--</strong>
+        Resgate essa promoção e aproveite os benefícios do Brecha Pro até: <strong id="daily-gift-end-time" class="text-ink-light dark:text-ink-dark">--:--</strong>
       </p>
 
       <!-- Barra de tempo disponível da degustação de 1 hora -->
@@ -2613,7 +2613,7 @@
         return;
       }
 
-      if (modalTitleEl) modalTitleEl.textContent = 'Você recebeu um presente do Brecha';
+      if (modalTitleEl) modalTitleEl.textContent = 'Você recebeu acesso ao Brecha Pro por 1 hora.';
       if (progressSectionEl) progressSectionEl.classList.remove('hidden');
       if (claimBtnEl) claimBtnEl.classList.remove('hidden');
 
@@ -2621,7 +2621,7 @@
         const previewEndTime = active
           ? formatClockTime(appState.dailyProTrial.expiresAt)
           : formatClockTime(Date.now() + DAILY_TRIAL_DURATION_MS);
-        messageEl.innerHTML = `Você recebeu acesso ao Brecha Pro por 1 hora. Resgate essa promoção e aproveite os benefícios do Brecha Pro até: <strong id="daily-gift-end-time" class="text-ink-light dark:text-ink-dark">${previewEndTime}</strong>`;
+        messageEl.innerHTML = `Resgate essa promoção e aproveite os benefícios do Brecha Pro até: <strong id="daily-gift-end-time" class="text-ink-light dark:text-ink-dark">${previewEndTime}</strong>`;
       }
 
       if (active) {
