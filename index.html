@@ -222,6 +222,36 @@
       caret-color: #3B82F6;
     }
 
+    /* Camada de revisão ortográfica e gramatical simples alinhada ao textarea */
+    #spelling-overlay {
+      line-height: 1.75rem;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+      overflow-wrap: break-word;
+      pointer-events: none;
+    }
+
+    #poem-editor {
+      line-height: 1.75rem;
+    }
+
+    .brecha-spell-error {
+      color: transparent;
+      text-decoration: underline;
+      text-decoration-color: #ef4444;
+      text-decoration-thickness: 1.5px;
+      text-underline-offset: 3px;
+      text-decoration-skip-ink: none;
+    }
+
+    .brecha-inline-suggestion {
+      color: currentColor;
+      opacity: 0.34;
+      font-style: italic;
+      margin-left: 0.25rem;
+      user-select: none;
+    }
+
     .sidebar-panel {
       transition: width 0.25s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease, transform 0.25s ease;
     }
@@ -689,9 +719,14 @@
 
             <!-- CONTAINER DO TEXTAREA + MÉTRICA SILENCIOSA -->
             <div class="relative flex-1 flex min-h-0">
+              <div
+                id="spelling-overlay"
+                aria-hidden="true"
+                class="w-full h-full font-serif text-lg sm:text-xl pr-12 overflow-hidden select-none text-transparent"
+              ></div>
               <textarea
                 id="poem-editor"
-                class="w-full h-full resize-none bg-transparent font-serif text-lg sm:text-xl text-ink-light dark:text-ink-dark focus:outline-none pr-12 select-text"
+                class="absolute inset-0 w-full h-full resize-none bg-transparent font-serif text-lg sm:text-xl text-ink-light dark:text-ink-dark focus:outline-none pr-12 select-text"
                 spellcheck="false"
               ></textarea>
 
@@ -1436,27 +1471,347 @@
     }
 
     const FALLBACK_RHYMES = {
-      saudade: ['cidade', 'verdade', 'liberdade', 'eternidade', 'vontade', 'idade', 'metade', 'tempestade', 'claridade', 'amizade', 'felicidade', 'soledade'],
-      mar: ['amar', 'olhar', 'lugar', 'luar', 'sonhar', 'cantar', 'chegar', 'ficar', 'vento', 'cais', 'onda', 'sal'],
-      noite: ['açoite', 'foice', 'escuro', 'luar', 'estrela', 'madrugada', 'silêncio', 'sombra', 'sonho', 'breu'],
-      silencio: ['silêncio', 'ausência', 'essência', 'paciência', 'presença', 'inocência', 'lembrança', 'esperança', 'calma', 'quietude'],
-      amor: ['flor', 'dor', 'calor', 'sabor', 'cor', 'ardor', 'esplendor', 'louvor', 'temor', 'valor', 'favor', 'rumor'],
-      tempo: ['vento', 'momento', 'pensamento', 'sentimento', 'lamento', 'alento', 'firmamento', 'tormento', 'esquecimento', 'movimento'],
-      vida: ['ferida', 'partida', 'despedida', 'querida', 'guarida', 'ida', 'medida', 'batida', 'saída', 'perdida'],
-      coracao: ['coração', 'canção', 'solidão', 'paixão', 'ilusão', 'mão', 'chão', 'razão', 'emoção', 'imensidão', 'perdão', 'verão'],
-      lua: ['rua', 'nua', 'sua', 'continua', 'flutua', 'recua', 'atua', 'estrela', 'noite', 'prata'],
-      sol: ['farol', 'arrebol', 'girassol', 'anzol', 'lençol', 'rouxinól', 'luz', 'manhã', 'calor', 'dia']
+      saudade: ['cidade', 'verdade', 'liberdade', 'eternidade', 'vontade', 'idade', 'metade', 'tempestade', 'claridade', 'amizade', 'felicidade', 'soledade', 'vaidade', 'ansiedade', 'bondade', 'humildade', 'serenidade', 'intimidade', 'cumplicidade', 'brevidade', 'realidade', 'nostalgia', 'memória', 'ausência'],
+      mar: ['amar', 'olhar', 'lugar', 'luar', 'sonhar', 'cantar', 'chegar', 'ficar', 'voar', 'dançar', 'chorar', 'lembrar', 'esquecer', 'andar', 'calar', 'falar', 'respirar', 'brilhar', 'navegar', 'mergulhar', 'abraçar', 'encontrar', 'partir', 'voltar'],
+      noite: ['açoite', 'foice', 'dezoito', 'biscoito', 'afoito', 'escuro', 'luar', 'estrela', 'madrugada', 'silêncio', 'sombra', 'sonho', 'breu', 'sereno', 'orvalho', 'aurora', 'penumbra', 'mistério', 'quietude', 'firmamento'],
+      silencio: ['silêncio', 'ausência', 'essência', 'paciência', 'presença', 'inocência', 'lembrança', 'esperança', 'consciência', 'existência', 'resistência', 'transparência', 'cadência', 'clemência', 'reverência', 'prudência', 'indolência', 'calma', 'quietude', 'mudez'],
+      amor: ['flor', 'dor', 'calor', 'sabor', 'cor', 'ardor', 'esplendor', 'louvor', 'temor', 'valor', 'favor', 'rumor', 'pudor', 'vigor', 'clamor', 'primor', 'torpor', 'dulçor', 'horror', 'fervor', 'amargor', 'frescor', 'candor', 'suor'],
+      tempo: ['vento', 'momento', 'pensamento', 'sentimento', 'lamento', 'alento', 'firmamento', 'tormento', 'esquecimento', 'movimento', 'juramento', 'encantamento', 'sofrimento', 'nascimento', 'fundamento', 'isolamento', 'desalento', 'pressentimento', 'contentamento', 'amento'],
+      vida: ['ferida', 'partida', 'despedida', 'querida', 'guarida', 'ida', 'medida', 'batida', 'saída', 'perdida', 'esquecida', 'prometida', 'vivida', 'sentida', 'sofrida', 'acolhida', 'avenida', 'corrida', 'erguida', 'florida'],
+      coracao: ['coração', 'canção', 'solidão', 'paixão', 'ilusão', 'mão', 'chão', 'razão', 'emoção', 'imensidão', 'perdão', 'verão', 'escuro', 'irmão', 'então', 'visão', 'canção', 'oração', 'devocão', 'ternura', 'saudação', 'recordação', 'direção', 'constelação'],
+      lua: ['rua', 'nua', 'sua', 'continua', 'flutua', 'recua', 'atua', 'habitua', 'acentua', 'insinua', 'estrela', 'noite', 'prata', 'aurora', 'bruma', 'madrugada'],
+      sol: ['farol', 'arrebol', 'girassol', 'anzol', 'lençol', 'rouxinól', 'espanhol', 'caracol', 'cachecol', 'paiol', 'bemol', 'luz', 'manhã', 'calor', 'dia', 'aurora'],
+      vento: ['tempo', 'momento', 'pensamento', 'sentimento', 'lamento', 'alento', 'firmamento', 'tormento', 'esquecimento', 'movimento', 'juramento', 'encantamento', 'sofrimento', 'isolamento', 'desalento', 'pressentimento', 'contentamento', 'temperamento', 'acento', 'sustento'],
+      estrela: ['bela', 'janela', 'dela', 'vela', 'aquarela', 'sentinela', 'cautela', 'singela', 'donzela', 'capela', 'cancela', 'parcela', 'caravela', 'passarela', 'amarela', 'novela', 'centelha', 'cintila'],
+      chao: ['mão', 'coração', 'canção', 'solidão', 'paixão', 'ilusão', 'razão', 'emoção', 'imensidão', 'perdão', 'verão', 'irmão', 'pão', 'grão', 'trovão', 'clarão', 'sertão', 'portão', 'balcão', 'vulcão'],
+      flor: ['amor', 'dor', 'calor', 'sabor', 'cor', 'ardor', 'esplendor', 'louvor', 'temor', 'valor', 'favor', 'rumor', 'pudor', 'vigor', 'clamor', 'primor', 'torpor', 'dulçor', 'fervor', 'frescor', 'candor'],
+      dor: ['amor', 'flor', 'calor', 'sabor', 'cor', 'ardor', 'esplendor', 'louvor', 'temor', 'valor', 'favor', 'rumor', 'pudor', 'vigor', 'clamor', 'primor', 'torpor', 'horror', 'fervor', 'amargor', 'suor'],
+      luz: ['cruz', 'conduz', 'seduz', 'reluz', 'traduz', 'produz', 'reduz', 'induz', 'capuz', 'avestruz', 'andaluz', 'brilho', 'clarão', 'aurora', 'sol'],
+      alma: ['calma', 'palma', 'acalma', 'ensalma', 'serena', 'plena', 'cena', 'pena', 'arena', 'morena', 'pequena', 'terrena', 'novena'],
+      caminho: ['sozinho', 'carinho', 'ninho', 'espinho', 'vinho', 'vizinho', 'destino', 'menino', 'destino', 'pergaminho', 'mansinho', 'devagarinho', 'moinho', 'linho'],
+      olhar: ['mar', 'amar', 'lugar', 'luar', 'sonhar', 'cantar', 'chegar', 'ficar', 'voar', 'dançar', 'chorar', 'lembrar', 'esquecer', 'andar', 'calar', 'falar', 'respirar', 'brilhar', 'navegar', 'abraçar', 'encontrar', 'partir', 'voltar', 'esperar'],
+      sonho: ['risonho', 'tristonho', 'medonho', 'enfadonho', 'bisonho', 'ponho', 'suponho', 'componho', 'disponho', 'proponho', 'exponho', 'outono', 'abandono', 'dono', 'sono'],
+      ceu: ['véu', 'meu', 'teu', 'seu', 'deu', 'breu', 'troféu', 'chapéu', 'escarcéu', 'mausoléu', 'prometeu', 'nasceu', 'morreu', 'viveu', 'escreveu', 'perdeu', 'venceu', 'amanheceu', 'anoiteceu'],
+      terra: ['serra', 'guerra', 'encerra', 'aferra', 'desterra', 'soterra', 'beira', 'poeira', 'inteira', 'primeira', 'derradeira', 'fronteira', 'ladeira', 'maneira', 'clareira'],
+      agua: ['mágoa', 'frágua', 'légua', 'trégua', 'égua', 'deságua', 'enxágua', 'rio', 'chuva', 'fonte', 'nascente', 'corrente', 'transparente'],
+      chuva: ['luva', 'uva', 'viúva', 'curva', 'turva', 'chuvisco', 'garoa', 'canoa', 'pessoa', 'perdoa', 'ecoa', 'voa', 'entoa', 'ressoa', 'abençoa']
     };
 
+    const EXTRA_VOCABULARY_POOL = [
+      'amar', 'andar', 'ardor', 'aurora', 'ausência', 'abismo', 'abraço', 'acaso', 'alento', 'alma', 'altura', 'amizade', 'anseio', 'arrebol', 'arte', 'astro', 'atento', 'avenida', 'azul',
+      'bailar', 'beijo', 'beleza', 'brisa', 'brilho', 'bruma', 'busca', 'batida', 'bondade', 'breu',
+      'calma', 'caminho', 'canção', 'cantar', 'carinho', 'céu', 'chama', 'chão', 'chegar', 'chorar', 'chuva', 'cidade', 'claridade', 'cor', 'coração', 'corpo', 'crepuscular', 'cristal', 'cruz',
+      'dançar', 'desejo', 'despedida', 'destino', 'dia', 'distância', 'doce', 'dor', 'doçura', 'dúvida',
+      'eco', 'emoção', 'encontro', 'encanto', 'enigma', 'espera', 'esperança', 'espelho', 'esplendor', 'essência', 'estação', 'estrada', 'estrela', 'eternidade', 'eterno', 'existência',
+      'falar', 'fado', 'fantasia', 'farol', 'fé', 'felicidade', 'ferida', 'festa', 'ficar', 'fim', 'firmeza', 'flor', 'floresta', 'fogo', 'folha', 'fonte', 'força', 'frio', 'fronteira', 'fruto', 'fuga', 'futuro',
+      'garoa', 'gesto', 'girassol', 'gota', 'graça', 'grito', 'guarda', 'guarida',
+      'harmonia', 'história', 'homem', 'hora', 'horizonte', 'humildade',
+      'idade', 'ideia', 'ilha', 'ilusão', 'imagem', 'imensidão', 'infinito', 'inocência', 'instante', 'inteiro', 'inverno', 'irmão',
+      'janela', 'jardim', 'jeito', 'jornada', 'juventude', 'juramento',
+      'lágrima', 'lamento', 'lembrança', 'lembrar', 'lenda', 'leveza', 'liberdade', 'limite', 'linha', 'lírio', 'livro', 'longe', 'loucura', 'lua', 'luar', 'lugar', 'luta', 'luz',
+      'madrugada', 'mágoa', 'manhã', 'mansidão', 'manto', 'mão', 'mar', 'maré', 'margem', 'melodia', 'memória', 'menina', 'menino', 'mente', 'metade', 'mistério', 'momento', 'montanha', 'morada', 'morte', 'movimento', 'mundo', 'música',
+      'nascente', 'natureza', 'navegar', 'neblina', 'névoa', 'ninho', 'noite', 'nome', 'nostalgia', 'nuvem',
+      'oceano', 'olhar', 'olho', 'onda', 'oração', 'origem', 'orvalho', 'ouro', 'outono', 'ouvir',
+      'paixão', 'palavra', 'palma', 'papel', 'paraíso', 'parte', 'partida', 'passado', 'pássaro', 'passo', 'paz', 'pedra', 'peito', 'pena', 'pensamento', 'penumbra', 'perdão', 'perder', 'perfume', 'pergunta', 'pessoa', 'poema', 'poesia', 'poeta', 'ponte', 'ponto', 'porta', 'porto', 'praia', 'prata', 'prazer', 'prece', 'presença', 'primavera', 'primeiro', 'procura', 'profundo', 'promessa',
+      'quietude', 'quimera',
+      'raiz', 'raio', 'razão', 'realidade', 'recanto', 'recordação', 'reflexo', 'refúgio', 'regresso', 'reino', 'relâmpago', 'remanso', 'renascer', 'repouso', 'respiro', 'resposta', 'retrato', 'rio', 'riso', 'ritmo', 'rocha', 'roda', 'romance', 'rosa', 'rosto', 'rua', 'rumo', 'rumor',
+      'saber', 'sabor', 'saída', 'sal', 'sangue', 'saudade', 'segredo', 'semente', 'sentido', 'sentimento', 'ser', 'serenidade', 'sereno', 'serra', 'sertão', 'silêncio', 'sinal', 'sincero', 'sino', 'sobre', 'sol', 'soledade', 'solidão', 'sombra', 'som', 'sonhar', 'sonho', 'sorriso', 'sorte', 'suave', 'súplica', 'suspiro',
+      'tarde', 'teia', 'tempestade', 'tempo', 'ternura', 'terra', 'tesouro', 'texto', 'tinta', 'toque', 'tormenta', 'trilha', 'tristeza', 'trovão', 'tudo',
+      'último', 'universo',
+      'vaga', 'vazio', 'vela', 'velho', 'vencer', 'vento', 'verão', 'verdade', 'verde', 'verso', 'véu', 'viagem', 'vida', 'vento', 'vigor', 'vinho', 'visão', 'viver', 'voar', 'volta', 'voltar', 'vontade', 'voz'
+    ];
+
+    // Conjunto de palavras válidas conhecidas em português e erros comuns de digitação/gramática
+    const KNOWN_PT_WORDS = new Set([
+      ...Object.keys(FALLBACK_RHYMES),
+      ...Object.values(FALLBACK_RHYMES).flat(),
+      ...EXTRA_VOCABULARY_POOL,
+      'o', 'a', 'os', 'as', 'um', 'uma', 'uns', 'umas', 'de', 'do', 'da', 'dos', 'das', 'em', 'no', 'na', 'nos', 'nas',
+      'por', 'pelo', 'pela', 'pelos', 'pelas', 'para', 'com', 'sem', 'sob', 'sobre', 'entre', 'ate', 'até', 'como', 'mas',
+      'mais', 'nao', 'não', 'sim', 'eu', 'tu', 'ele', 'ela', 'nos', 'nós', 'eles', 'elas', 'meu', 'minha', 'meus', 'minhas',
+      'teu', 'tua', 'teus', 'tuas', 'seu', 'sua', 'seus', 'suas', 'isso', 'isto', 'aquilo', 'esse', 'essa', 'este', 'esta',
+      'aqui', 'ali', 'la', 'lá', 'hoje', 'ontem', 'amanha', 'amanhã', 'sempre', 'nunca', 'ja', 'já', 'ainda', 'tambem', 'também',
+      'so', 'só', 'apenas', 'quando', 'onde', 'quem', 'qual', 'quais', 'porque', 'porquê', 'por que', 'e', 'ou', 'nem', 'se',
+      'que', 'era', 'foi', 'sao', 'são', 'esta', 'está', 'estava', 'tinha', 'tem', 'ter', 'fazer', 'faz', 'fez', 'ver', 'vi',
+      'vai', 'vou', 'ir', 'vir', 'vem', 'veio', 'dar', 'deu', 'dizer', 'disse', 'saber', 'sei', 'querer', 'quero', 'pode', 'poder'
+    ].map(w => normalizeWord(w)).filter(Boolean));
+
+    const COMMON_TYPO_OR_GRAMMAR_ERRORS = new Set([
+      'vc', 'vcs', 'pq', 'tb', 'tbm', 'td', 'tds', 'blz', 'flw', 'vlw', 'msg', 'qm', 'qndo', 'nd', 'n',
+      'voce', 'voces', 'coracao', 'coracoes', 'cancao', 'cancoes', 'solidao', 'paixao', 'ilusao', 'razao', 'emocao',
+      'perdao', 'irmao', 'irmaos', 'mao', 'maos', 'chao', 'pao', 'cao', 'caes', 'alem', 'alguem', 'ninguem', 'porem',
+      'tambem', 'so', 'no', 'nos', 'mes', 'meses', 'pais', 'paises', 'ceus', 'ceu', 'sol', 'lencol', 'farol', 'anel',
+      'papel', 'fiel', 'cruel', 'hotel', 'raiz', 'raizes', 'luz', 'luzes', 'paz', 'voz', 'vozes', 'vez', 'vezes', 'talvez',
+      'atraves', 'atras', 'tras', 'ate', 'ja', 'la', 'ai', 'doi', 'foi', 'vai', 'sai', 'cai', 'mae', 'maes', 'pao', 'poesia',
+      'muito', 'muitos', 'muita', 'muitas', 'coisa', 'coisas', 'gente', 'quase', 'talvez', 'entao', 'então', 'senao', 'senão',
+      'avemaria', 'depois', 'antes', 'dentro', 'fora', 'perto', 'longe', 'cedo', 'tarde', 'agora', 'logo', 'pois', 'portanto'
+    ].map(w => normalizeWord(w)).filter(Boolean));
+
+    const GRAMMAR_AND_SPELLING_CORRECTIONS = {
+      vc: 'você',
+      vcs: 'vocês',
+      pq: 'por que',
+      tb: 'também',
+      tbm: 'também',
+      td: 'tudo',
+      tds: 'todos',
+      blz: 'beleza',
+      flw: 'falou',
+      vlw: 'valeu',
+      msg: 'mensagem',
+      qm: 'quem',
+      qndo: 'quando',
+      nd: 'nada',
+      n: 'não',
+      voce: 'você',
+      voces: 'vocês',
+      coracao: 'coração',
+      coracoes: 'corações',
+      cancao: 'canção',
+      cancoes: 'canções',
+      solidao: 'solidão',
+      paixao: 'paixão',
+      ilusao: 'ilusão',
+      razao: 'razão',
+      emocao: 'emoção',
+      perdao: 'perdão',
+      irmao: 'irmão',
+      irmaos: 'irmãos',
+      mao: 'mão',
+      maos: 'mãos',
+      chao: 'chão',
+      pao: 'pão',
+      cao: 'cão',
+      caes: 'cães',
+      alem: 'além',
+      alguem: 'alguém',
+      ninguem: 'ninguém',
+      porem: 'porém',
+      tambem: 'também',
+      so: 'só',
+      nos: 'nós',
+      mes: 'mês',
+      paises: 'países',
+      ceu: 'céu',
+      ceus: 'céus',
+      lencol: 'lençol',
+      raiz: 'raiz',
+      raizes: 'raízes',
+      atraves: 'através',
+      atras: 'atrás',
+      tras: 'trás',
+      ate: 'até',
+      ja: 'já',
+      la: 'lá',
+      ai: 'aí',
+      mae: 'mãe',
+      maes: 'mães',
+      entao: 'então',
+      senao: 'senão',
+      mim: 'eu',
+      menas: 'menos',
+      concerteza: 'com certeza',
+      comcerteza: 'com certeza',
+      derrepente: 'de repente',
+      debaixo: 'debaixo',
+      embaixo: 'embaixo',
+      porisso: 'por isso',
+      comigo: 'comigo'
+    };
+
+    function findClosestKnownWord(norm) {
+      if (!norm || norm.length < 3) return '';
+      let bestWord = '';
+      let bestScore = Infinity;
+
+      for (const candidate of KNOWN_PT_WORDS) {
+        if (!candidate || Math.abs(candidate.length - norm.length) > 2) continue;
+        if (candidate[0] !== norm[0] && candidate.slice(-2) !== norm.slice(-2)) continue;
+
+        let diff = Math.abs(candidate.length - norm.length);
+        const minLen = Math.min(candidate.length, norm.length);
+        for (let i = 0; i < minLen; i++) {
+          if (candidate[i] !== norm[i]) diff++;
+        }
+
+        if (diff > 0 && diff <= 2 && diff < bestScore) {
+          bestScore = diff;
+          bestWord = candidate;
+        }
+      }
+
+      return bestWord;
+    }
+
+    function getSuggestedCorrection(rawToken, prevWordNorm, nextWordNorm) {
+      const clean = (rawToken || '').replace(/^[^a-zA-ZÀ-ÿ]+|[^a-zA-ZÀ-ÿ]+$/g, '');
+      if (!clean) return '';
+
+      const lower = clean.toLowerCase();
+      const norm = normalizeWord(clean);
+
+      // Concordância gramatical simples: "para mim fazer/ir/ver..." -> "para eu ..."
+      if (norm === 'mim' && /^(fazer|ir|ver|vir|dar|dizer|saber|ler|escrever|cantar|andar|amar|olhar|ficar|partir|voltar|dormir|sorrir|chorar|ouvir|sentir|viver|sonhar|voar|brilhar|sonhar)/.test(nextWordNorm || '')) {
+        return 'eu';
+      }
+
+      // Concordância simples entre artigo/pronome e substantivo plural/singular
+      if ((prevWordNorm === 'os' || prevWordNorm === 'as' || prevWordNorm === 'meus' || prevWordNorm === 'minhas' || prevWordNorm === 'seus' || prevWordNorm === 'suas') &&
+          norm.length >= 3 && !norm.endsWith('s')) {
+        return `${clean}s`;
+      }
+
+      if (GRAMMAR_AND_SPELLING_CORRECTIONS[lower]) {
+        return GRAMMAR_AND_SPELLING_CORRECTIONS[lower];
+      }
+
+      if (norm && GRAMMAR_AND_SPELLING_CORRECTIONS[norm]) {
+        return GRAMMAR_AND_SPELLING_CORRECTIONS[norm];
+      }
+
+      if (isWordPotentiallyIncorrect(clean)) {
+        const closest = findClosestKnownWord(norm);
+        if (closest && closest !== norm) {
+          return closest;
+        }
+      }
+
+      return '';
+    }
+
+    function escapeHtmlForOverlay(str) {
+      return (str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function isWordPotentiallyIncorrect(rawToken, prevWordNorm, nextWordNorm) {
+      const clean = (rawToken || '').replace(/^[^a-zA-ZÀ-ÿ]+|[^a-zA-ZÀ-ÿ]+$/g, '');
+      if (!clean) return false;
+
+      const norm = normalizeWord(clean);
+      if (!norm) return false;
+
+      if (norm === 'mim' && /^(fazer|ir|ver|vir|dar|dizer|saber|ler|escrever|cantar|andar|amar|olhar|ficar|partir|voltar|dormir|sorrir|chorar|ouvir|sentir|viver|sonhar|voar|brilhar)/.test(nextWordNorm || '')) {
+        return true;
+      }
+
+      if ((prevWordNorm === 'os' || prevWordNorm === 'as' || prevWordNorm === 'meus' || prevWordNorm === 'minhas' || prevWordNorm === 'seus' || prevWordNorm === 'suas') &&
+          norm.length >= 3 && !norm.endsWith('s')) {
+        return true;
+      }
+
+      // Erros conhecidos de ortografia/acentuação/abreviação coloquial
+      if (COMMON_TYPO_OR_GRAMMAR_ERRORS.has(norm)) {
+        // Se o usuário já escreveu a forma acentuada correta quando aplicável, não marca como erro
+        if (clean.toLowerCase() === 'você' || clean.toLowerCase() === 'vocês' || clean.toLowerCase() === 'coração' ||
+            clean.toLowerCase() === 'canção' || clean.toLowerCase() === 'solidão' || clean.toLowerCase() === 'paixão' ||
+            clean.toLowerCase() === 'ilusão' || clean.toLowerCase() === 'razão' || clean.toLowerCase() === 'emoção' ||
+            clean.toLowerCase() === 'perdão' || clean.toLowerCase() === 'irmão' || clean.toLowerCase() === 'mão' ||
+            clean.toLowerCase() === 'chão' || clean.toLowerCase() === 'além' || clean.toLowerCase() === 'alguém' ||
+            clean.toLowerCase() === 'ninguém' || clean.toLowerCase() === 'porém' || clean.toLowerCase() === 'também' ||
+            clean.toLowerCase() === 'só' || clean.toLowerCase() === 'nós' || clean.toLowerCase() === 'mês' ||
+            clean.toLowerCase() === 'país' || clean.toLowerCase() === 'céu' || clean.toLowerCase() === 'céus' ||
+            clean.toLowerCase() === 'raíz' || clean.toLowerCase() === 'raízes' || clean.toLowerCase() === 'atrás' ||
+            clean.toLowerCase() === 'através' || clean.toLowerCase() === 'até' || clean.toLowerCase() === 'já' ||
+            clean.toLowerCase() === 'lá' || clean.toLowerCase() === 'aí' || clean.toLowerCase() === 'mãe' ||
+            clean.toLowerCase() === 'mães' || clean.toLowerCase() === 'então' || clean.toLowerCase() === 'senão') {
+          return false;
+        }
+        return true;
+      }
+
+      // Padrão simples de digitação dupla acidental (ex.: "aa", "ee", "oo" fora de casos válidos)
+      if (/(.)\1{2,}/i.test(norm)) {
+        return true;
+      }
+
+      // Palavras muito curtas sem vogal (exceto siglas curtas em maiúscula)
+      if (norm.length >= 2 && !/[aeiou]/i.test(norm) && clean !== clean.toUpperCase()) {
+        return true;
+      }
+
+      // Se a palavra está no dicionário base ou termina com sufixos comuns regulares do português, aceita
+      if (KNOWN_PT_WORDS.has(norm)) {
+        return false;
+      }
+
+      const regularPtEnding = /(ar|er|ir|or|ado|ada|ados|adas|ido|ida|idos|idas|ando|endo|indo|ava|ia|ou|ei|am|em|ao|ão|oes|ões|ais|eis|ois|uis|mente|dade|ez|eza|ura|oso|osa|osos|osas|avel|ável|ivel|ível|ismo|ista|ico|ica|icos|icas|eiro|eira|eiros|eiras|inho|inha|zinho|zinha|ao|ão|s)$/i;
+      if (norm.length >= 4 && regularPtEnding.test(norm)) {
+        return false;
+      }
+
+      // Palavras com 4+ letras fora do vocabulário conhecido ganham sublinhação simples de atenção
+      if (norm.length >= 4) {
+        return true;
+      }
+
+      return false;
+    }
+
+    function updateSpellingOverlay(text, scrollTop = 0) {
+      const overlay = document.getElementById('spelling-overlay');
+      if (!overlay) return;
+
+      const content = text || '';
+      if (!content) {
+        overlay.innerHTML = '';
+        overlay.scrollTop = 0;
+        return;
+      }
+
+      // Divide mantendo espaços e quebras de linha exatas
+      const tokens = content.split(/(\s+)/);
+      const wordNorms = tokens.map(t => (!t || /^\s+$/.test(t)) ? '' : normalizeWord(t));
+
+      const html = tokens.map((token, idx) => {
+        if (!token || /^\s+$/.test(token)) {
+          return escapeHtmlForOverlay(token);
+        }
+
+        let prevNorm = '';
+        for (let i = idx - 1; i >= 0; i--) {
+          if (wordNorms[i]) {
+            prevNorm = wordNorms[i];
+            break;
+          }
+        }
+
+        let nextNorm = '';
+        for (let j = idx + 1; j < wordNorms.length; j++) {
+          if (wordNorms[j]) {
+            nextNorm = wordNorms[j];
+            break;
+          }
+        }
+
+        const isError = isWordPotentiallyIncorrect(token, prevNorm, nextNorm);
+        const suggestion = isError ? getSuggestedCorrection(token, prevNorm, nextNorm) : '';
+        const cleanToken = token.replace(/^[^a-zA-ZÀ-ÿ]+|[^a-zA-ZÀ-ÿ]+$/g, '');
+        const showSuggestion = Boolean(suggestion && cleanToken && normalizeWord(suggestion) !== normalizeWord(cleanToken));
+
+        if (isError) {
+          const suggestionHtml = showSuggestion
+            ? `<span class="brecha-inline-suggestion">${escapeHtmlForOverlay(suggestion)}</span>`
+            : '';
+          return `<span class="brecha-spell-error">${escapeHtmlForOverlay(token)}</span>${suggestionHtml}`;
+        }
+        return escapeHtmlForOverlay(token);
+      }).join('');
+
+      overlay.innerHTML = html;
+      overlay.scrollTop = scrollTop;
+    }
+
     const SYNONYMS_MAP = {
-      saudade: ['nostalgia', 'lembrança', 'falta', 'melancolia', 'anseio', 'recordação'],
-      mar: ['oceano', 'ondas', 'maré', 'imensidão', 'abismo azul', 'águas'],
-      noite: ['madrugada', 'escuridão', 'penumbra', 'trevas', 'anoitecer', 'crepúsculo'],
-      silêncio: ['quietude', 'calma', 'mudez', 'paz', 'sossego', 'repouso'],
-      amor: ['afeto', 'paixão', 'carinho', 'ternura', 'querer', 'devoção'],
-      tempo: ['instante', 'era', 'época', 'duração', 'eternidade', 'horas'],
-      vida: ['existência', 'jornada', 'respiro', 'alma', 'caminhada', 'vivência'],
-      coração: ['peito', 'alma', 'sentimento', 'âmago', 'pulso', 'interior']
+      saudade: ['lembrança', 'ausência', 'nostalgia', 'memória', 'falta', 'recordação'],
+      mar: ['oceano', 'onda', 'maré', 'horizonte', 'imenso', 'profundeza'],
+      noite: ['madrugada', 'sombra', 'penumbra', 'escuro', 'calada', 'silêncio'],
+      silencio: ['calma', 'quietude', 'mudez', 'pausa', 'serenidade', 'sossego'],
+      amor: ['carinho', 'ternura', 'paixão', 'afeto', 'cuidado', 'entrega'],
+      tempo: ['instante', 'hora', 'momento', 'passo', 'ciclo', 'duração']
     };
 
     function loadState() {
@@ -1464,21 +1819,23 @@
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
-          appState = {
-            ...appState,
-            ...parsed,
-            wordUsage: {
-              ...appState.wordUsage,
-              ...(parsed.wordUsage || {})
-            },
-            dailyProTrial: {
-              ...appState.dailyProTrial,
-              ...(parsed.dailyProTrial || {})
-            }
-          };
+          if (parsed && typeof parsed === 'object') {
+            appState = {
+              ...appState,
+              ...parsed,
+              wordUsage: {
+                ...appState.wordUsage,
+                ...(parsed.wordUsage || {})
+              },
+              dailyProTrial: {
+                ...appState.dailyProTrial,
+                ...(parsed.dailyProTrial || {})
+              }
+            };
+          }
         }
       } catch (e) {
-        console.warn('Falha ao carregar estado:', e);
+        console.warn('Falha ao carregar estado salvo:', e);
       }
 
       if (!Array.isArray(appState.poems) || appState.poems.length === 0) {
@@ -1752,20 +2109,47 @@
       if (!norm || norm.length < 2) return { primary: [], secondary: [] };
 
       const direct = FALLBACK_RHYMES[rawClean] || FALLBACK_RHYMES[norm] || [];
-      const suffix3 = norm.slice(-3);
-      const suffix2 = norm.slice(-2);
+      const suffix4 = norm.length >= 4 ? norm.slice(-4) : '';
+      const suffix3 = norm.length >= 3 ? norm.slice(-3) : '';
+      const suffix2 = norm.length >= 2 ? norm.slice(-2) : '';
+      const lastVowel = (norm.match(/[aeiou]/g) || []).slice(-1)[0] || '';
 
-      const pool = new Set(direct);
-      Object.values(FALLBACK_RHYMES).flat().forEach(candidate => {
+      const strongMatches = new Set(direct);
+      const mediumMatches = new Set();
+      const softMatches = new Set();
+
+      const allCandidates = new Set([
+        ...Object.keys(FALLBACK_RHYMES),
+        ...Object.values(FALLBACK_RHYMES).flat(),
+        ...EXTRA_VOCABULARY_POOL
+      ]);
+
+      allCandidates.forEach(candidate => {
         const cNorm = normalizeWord(candidate);
-        if (cNorm !== norm && (cNorm.endsWith(suffix3) || (suffix2.length === 2 && cNorm.endsWith(suffix2)))) {
-          pool.add(candidate);
+        if (!cNorm || cNorm === norm || cNorm.length < 2) return;
+
+        if (suffix4 && cNorm.endsWith(suffix4)) {
+          strongMatches.add(candidate);
+        } else if (suffix3 && cNorm.endsWith(suffix3)) {
+          strongMatches.add(candidate);
+        } else if (suffix2 && cNorm.endsWith(suffix2)) {
+          mediumMatches.add(candidate);
+        } else if (lastVowel && cNorm.endsWith(lastVowel) && Math.abs(cNorm.length - norm.length) <= 2) {
+          softMatches.add(candidate);
         }
       });
 
-      const planCfg = PLAN_CONFIG[appState.plan] || PLAN_CONFIG.free;
-      const primary = Array.from(pool).filter(w => normalizeWord(w) !== norm).slice(0, planCfg.maxRhymes);
-      const secondary = SYNONYMS_MAP[rawClean] || SYNONYMS_MAP[norm] || [];
+      const merged = [
+        ...Array.from(strongMatches),
+        ...Array.from(mediumMatches),
+        ...Array.from(softMatches)
+      ].filter((w, idx, arr) => normalizeWord(w) !== norm && arr.indexOf(w) === idx);
+
+      const isProOrTrial = appState.plan === 'pro' || appState.plan === 'ultra' || isDailyTrialActive();
+      const primary = isProOrTrial ? merged : merged.slice(0, 10);
+
+      const rawSecondary = SYNONYMS_MAP[rawClean] || SYNONYMS_MAP[norm] || [];
+      const secondary = isProOrTrial ? rawSecondary : rawSecondary.slice(0, 4);
       return { primary, secondary };
     }
 
@@ -1934,6 +2318,7 @@
         gutterEl.scrollTop = editor.scrollTop;
       }
 
+      updateSpellingOverlay(text, editor.scrollTop);
       updateWordUsageUI();
       renderRhymesForWord(getActiveWordAtCursor());
     }
@@ -2343,7 +2728,9 @@
         editor.addEventListener('keyup', updateEditorMetricsAndRhymes);
         editor.addEventListener('scroll', () => {
           const gutter = document.getElementById('meter-gutter');
+          const overlay = document.getElementById('spelling-overlay');
           if (gutter) gutter.scrollTop = editor.scrollTop;
+          if (overlay) overlay.scrollTop = editor.scrollTop;
         });
         editor.addEventListener('blur', () => {
           setTimeout(syncViewportHeightForKeyboard, 80);
