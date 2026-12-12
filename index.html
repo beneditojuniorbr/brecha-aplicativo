@@ -623,10 +623,10 @@
       </header>
 
       <!-- BOTÃO DE TEMA + BOTÃO ATUALIZAR NO CANTO SUPERIOR DIREITO -->
-      <div class="fixed top-2 right-3 z-20 flex items-center gap-2">
+      <div class="fixed top-2 right-3 z-20 flex items-start gap-2">
         <!-- Botão de Presente (Check-in diário de 1h do Brecha Pro) -->
-        <div class="flex flex-col items-center gap-1">
-          <div class="relative flex items-center">
+        <div class="flex flex-col items-center">
+          <div class="relative flex items-center justify-center">
             <button
               id="daily-gift-checkin-btn"
               type="button"
@@ -643,13 +643,13 @@
                 class="hidden absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-accent dark:bg-accent-light ring-2 ring-white dark:ring-paper-dark"
               ></span>
             </button>
-            <span
-              id="daily-gift-icon-badge"
-              class="hidden ml-1.5 px-2 py-0.5 rounded-full text-[10px] font-medium whitespace-nowrap bg-white/95 dark:bg-paper-dark/95 border border-neutral-200/80 dark:border-zinc-800 text-ink-light dark:text-ink-dark shadow-xs select-none pointer-events-none tabular-nums"
-            >
-              00:30
-            </span>
           </div>
+          <span
+            id="daily-gift-icon-badge"
+            class="hidden mt-0.5 px-1.5 py-0.2 rounded-full text-[9px] leading-tight font-medium whitespace-nowrap bg-white/95 dark:bg-paper-dark/95 border border-neutral-200/80 dark:border-zinc-800 text-ink-light dark:text-ink-dark shadow-xs select-none pointer-events-none tabular-nums"
+          >
+            00:30
+          </span>
         </div>
 
         <button onclick="toggleTheme()" class="p-2 rounded-full bg-white/95 dark:bg-paper-dark/90 border border-neutral-200/80 dark:border-zinc-800 text-ink-muted dark:text-ink-darkMuted hover:text-ink-light dark:hover:text-ink-dark shadow-xs transition cursor-pointer" title="Alternar tema claro/escuro">
@@ -806,7 +806,7 @@
       </p>
 
       <!-- Barra de tempo disponível da degustação de 1 hora -->
-      <div class="space-y-1.5 pt-1">
+      <div id="daily-gift-progress-section" class="space-y-1.5 pt-1">
         <div class="flex items-center justify-between text-[11px]">
           <span class="font-medium text-ink-light dark:text-ink-dark">Tempo disponível</span>
           <span id="daily-gift-remaining-label" class="font-semibold text-accent dark:text-accent-light tabular-nums">60:00 / 60m</span>
@@ -1319,6 +1319,7 @@
       const btnEl = document.getElementById('daily-gift-checkin-btn');
       const titleEl = document.querySelector('#daily-gift-modal h3');
       const messageEl = document.getElementById('daily-gift-message');
+      const progressSectionEl = document.getElementById('daily-gift-progress-section');
       const remainingLabelEl = document.getElementById('daily-gift-remaining-label');
       const progressBarEl = document.getElementById('daily-gift-progress-bar');
       const progressTrackEl = document.getElementById('daily-gift-progress-track');
@@ -1335,15 +1336,17 @@
         dotEl.classList.toggle('hidden', !hasNews);
       }
 
-      if (dailyGiftArrivalTargetMs && dailyGiftArrivalTargetMs > Date.now() && !unlocked) {
-        const formatted = formatDurationMMSS(dailyGiftArrivalTargetMs - Date.now());
+      const hasCountdown = Boolean(dailyGiftArrivalTargetMs && dailyGiftArrivalTargetMs > Date.now() && !unlocked);
+      const formattedCountdown = hasCountdown ? formatDurationMMSS(dailyGiftArrivalTargetMs - Date.now()) : '00:00';
+
+      if (hasCountdown) {
         if (badgeEl) {
-          badgeEl.textContent = formatted;
+          badgeEl.textContent = formattedCountdown;
           badgeEl.classList.remove('hidden');
         }
         if (btnEl) {
-          btnEl.title = formatted;
-          btnEl.setAttribute('aria-label', formatted);
+          btnEl.title = formattedCountdown;
+          btnEl.setAttribute('aria-label', formattedCountdown);
         }
       } else {
         if (badgeEl) {
@@ -1358,20 +1361,22 @@
       if (!unlocked) {
         if (titleEl) titleEl.textContent = 'Caixa de presentes vazia';
         if (messageEl) {
-          messageEl.textContent = 'Nenhum presente disponível no momento. Aguarde a chegada do presente diário.';
+          messageEl.textContent = `Você receberá um presente em ${formattedCountdown}`;
         }
-        if (remainingLabelEl) remainingLabelEl.textContent = '00:00 / 60m';
-        if (progressBarEl) progressBarEl.style.width = '0%';
-        if (progressTrackEl) progressTrackEl.setAttribute('aria-valuenow', '0');
-        if (statusNoteEl) {
-          statusNoteEl.textContent = 'Assim que o presente chegar, um ponto azul aparecerá no ícone de presente.';
+        if (progressSectionEl) {
+          progressSectionEl.classList.add('hidden');
         }
         if (claimBtnEl) {
-          claimBtnEl.textContent = 'Aguardando presente';
-          claimBtnEl.disabled = true;
-          claimBtnEl.classList.add('opacity-45', 'cursor-not-allowed');
+          claimBtnEl.classList.add('hidden');
         }
         return;
+      }
+
+      if (progressSectionEl) {
+        progressSectionEl.classList.remove('hidden');
+      }
+      if (claimBtnEl) {
+        claimBtnEl.classList.remove('hidden');
       }
 
       if (titleEl) {
