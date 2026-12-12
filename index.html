@@ -401,7 +401,7 @@
   <div id="app-shell" class="flex-1 flex h-full w-full overflow-hidden relative">
 
     <!-- 0. BARRA LATERAL COMPACTA SEMPRE VISÍVEL (ÍCONES VERTICAIS) -->
-    <nav id="left-icon-rail" aria-label="Ações rápidas da folha" class="w-12 sm:w-13 h-full bg-paper-subtle dark:bg-paper-darkSubtle border-r border-neutral-100 dark:border-zinc-800 flex flex-col items-center py-3 gap-2 shrink-0 z-30">
+    <nav id="left-icon-rail" aria-label="Ações rápidas da folha" class="hidden w-12 sm:w-13 h-full bg-paper-subtle dark:bg-paper-darkSubtle border-r border-neutral-100 dark:border-zinc-800 flex-col items-center py-3 gap-2 shrink-0 z-30">
       <!-- Ícone Brecha (icone4.png - Abrir/Fechar Caderno) -->
       <button
         type="button"
@@ -576,7 +576,24 @@
 
       <!-- CABEÇALHO MINIMALISTA SUPERIOR -->
       <header class="h-14 px-4 sm:px-8 flex items-center justify-between bg-transparent shrink-0 pointer-events-none">
-        <div class="flex items-center gap-3"></div>
+        <div class="flex items-center gap-3 pointer-events-auto">
+          <button
+            id="open-sidebar-icon4-btn"
+            type="button"
+            onclick="revealSidebarFromIcon4()"
+            title="Abrir barra lateral"
+            aria-label="Abrir barra lateral"
+            class="w-9 h-9 rounded-full flex items-center justify-center bg-white/95 dark:bg-paper-dark/90 border border-neutral-200/80 dark:border-zinc-800 hover:border-accent/50 shadow-xs transition cursor-pointer"
+          >
+            <span class="w-6 h-6 inline-flex items-center justify-center shrink-0">
+              <img
+                src="./icon4.png"
+                alt="Brecha"
+                class="brecha-logo-img object-contain"
+              />
+            </span>
+          </button>
+        </div>
 
         <div class="flex items-center gap-3 pr-44 sm:pr-56 text-xs text-ink-muted dark:text-ink-darkMuted">
           <span id="save-status" class="hidden sm:inline opacity-75">Salvo automaticamente</span>
@@ -1327,13 +1344,19 @@
     function toggleLeftSidebar() {
       const sidebar = document.getElementById('left-sidebar');
       const rail = document.getElementById('left-icon-rail');
+      const openBtn = document.getElementById('open-sidebar-icon4-btn');
       if (!sidebar) return;
       const isHidden = sidebar.classList.contains('hidden');
       if (isHidden) {
-        sidebar.classList.remove('hidden');
         if (rail) {
+          rail.classList.remove('hidden');
+          rail.classList.add('flex');
           rail.classList.remove('border-r', 'border-neutral-100', 'dark:border-zinc-800');
         }
+        if (openBtn) {
+          openBtn.classList.add('hidden');
+        }
+        sidebar.classList.remove('hidden');
         requestAnimationFrame(() => {
           sidebar.classList.remove('w-0', 'opacity-0');
           sidebar.classList.add('w-64', 'opacity-100');
@@ -1347,8 +1370,23 @@
         setTimeout(() => {
           if (sidebar.classList.contains('w-0')) {
             sidebar.classList.add('hidden');
+            closeWordLimitPopover();
+            if (rail) {
+              rail.classList.add('hidden');
+              rail.classList.remove('flex');
+            }
+            if (openBtn) {
+              openBtn.classList.remove('hidden');
+            }
           }
         }, 230);
+      }
+    }
+
+    function revealSidebarFromIcon4() {
+      const sidebar = document.getElementById('left-sidebar');
+      if (sidebar && sidebar.classList.contains('hidden')) {
+        toggleLeftSidebar();
       }
     }
 
