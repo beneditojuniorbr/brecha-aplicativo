@@ -584,24 +584,34 @@
       </header>
 
       <!-- BOTÃO DE TEMA + BOTÃO ATUALIZAR NO CANTO SUPERIOR DIREITO -->
-      <div class="fixed top-2 right-3 z-20 flex items-center gap-2">
+      <div class="fixed top-2 right-3 z-20 flex items-start gap-2">
         <!-- Botão de Presente (Check-in diário de 1h do Brecha Pro) -->
-        <button
-          id="daily-gift-checkin-btn"
-          type="button"
-          onclick="toggleDailyGiftModal()"
-          title="Check-in diário: 1h de Brecha Pro"
-          aria-label="Check-in diário de presente Brecha Pro"
-          class="relative p-2 rounded-full bg-white/95 dark:bg-paper-dark/90 border border-neutral-200/80 dark:border-zinc-800 text-ink-muted dark:text-ink-darkMuted hover:text-accent dark:hover:text-accent-light hover:border-accent/50 shadow-xs transition cursor-pointer"
-        >
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V6a2 2 0 10-2 2h2m-6 4h12v7a2 2 0 01-2 2H8a2 2 0 01-2-2v-7zm-1-4h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V9a1 1 0 011-1z" />
-          </svg>
-          <span
-            id="daily-gift-dot"
-            class="hidden absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-accent dark:bg-accent-light ring-2 ring-white dark:ring-paper-dark"
-          ></span>
-        </button>
+        <div class="flex flex-col items-center gap-1">
+          <div class="relative flex items-center">
+            <button
+              id="daily-gift-checkin-btn"
+              type="button"
+              onclick="toggleDailyGiftModal()"
+              title="Você receberá um presente em: 00:30"
+              aria-label="Você receberá um presente em: 00:30"
+              class="relative p-2 rounded-full bg-white/95 dark:bg-paper-dark/90 border border-neutral-200/80 dark:border-zinc-800 text-ink-muted dark:text-ink-darkMuted hover:text-accent dark:hover:text-accent-light hover:border-accent/50 shadow-xs transition cursor-pointer"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V6a2 2 0 10-2 2h2m-6 4h12v7a2 2 0 01-2 2H8a2 2 0 01-2-2v-7zm-1-4h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V9a1 1 0 011-1z" />
+              </svg>
+              <span
+                id="daily-gift-dot"
+                class="hidden absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-accent dark:bg-accent-light ring-2 ring-white dark:ring-paper-dark"
+              ></span>
+            </button>
+            <span
+              id="daily-gift-icon-badge"
+              class="hidden ml-1.5 px-2 py-0.5 rounded-full text-[10px] font-medium whitespace-nowrap bg-white/95 dark:bg-paper-dark/95 border border-neutral-200/80 dark:border-zinc-800 text-ink-light dark:text-ink-dark shadow-xs select-none pointer-events-none"
+            >
+              Você receberá um presente em: 00:30
+            </span>
+          </div>
+        </div>
 
         <button onclick="toggleTheme()" class="p-2 rounded-full bg-white/95 dark:bg-paper-dark/90 border border-neutral-200/80 dark:border-zinc-800 text-ink-muted dark:text-ink-darkMuted hover:text-ink-light dark:hover:text-ink-dark shadow-xs transition cursor-pointer" title="Alternar tema claro/escuro">
           <svg class="theme-icon-moon w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
@@ -739,7 +749,7 @@
             </svg>
           </div>
           <div>
-            <h3 class="font-serif text-lg font-medium text-ink-light dark:text-ink-dark leading-tight">Você recebeu um Presente do Brecha</h3>
+            <h3 class="font-serif text-lg font-medium text-ink-light dark:text-ink-dark leading-tight">Você recebeu um presente do Brecha</h3>
           </div>
         </div>
         <button
@@ -1019,6 +1029,9 @@
     let wordResetTimerId = null;
     let dailyTrialTimerId = null;
     let dailyGiftAutoOpenTimerId = null;
+    let dailyGiftCountdownIntervalId = null;
+    let dailyGiftArrivalTargetMs = null;
+    let dailyGiftNotifiedOnInit = false;
     let adCardToggleIndex = 0;
     let baselineViewportHeight = window.innerHeight;
     let isEditorFocusedOnMobile = false;
@@ -2391,6 +2404,11 @@
         clearTimeout(dailyGiftAutoOpenTimerId);
         dailyGiftAutoOpenTimerId = null;
       }
+      if (dailyGiftCountdownIntervalId) {
+        clearInterval(dailyGiftCountdownIntervalId);
+        dailyGiftCountdownIntervalId = null;
+      }
+      dailyGiftArrivalTargetMs = null;
 
       syncDailyTrialState(true);
       const alreadyActiveOrClaimed = isDailyTrialActive() || hasClaimedDailyTrialToday();
@@ -2407,8 +2425,52 @@
         return;
       }
 
+      const delayMs = 30000;
+      dailyGiftArrivalTargetMs = Date.now() + delayMs;
+
+      const tickArrivalCountdown = () => {
+        const iconBadgeEl = document.getElementById('daily-gift-icon-badge');
+        const giftBtnEl = document.getElementById('daily-gift-checkin-btn');
+        if (!dailyGiftArrivalTargetMs) return;
+
+        const remainingMs = Math.max(0, dailyGiftArrivalTargetMs - Date.now());
+        const totalSecs = Math.ceil(remainingMs / 1000);
+        const mins = Math.floor(totalSecs / 60);
+        const secs = totalSecs % 60;
+        const formatted = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+        const label = `Você receberá um presente em: ${formatted}`;
+
+        if (iconBadgeEl) {
+          iconBadgeEl.classList.toggle('hidden', totalSecs <= 0);
+          iconBadgeEl.textContent = label;
+        }
+        if (giftBtnEl) {
+          giftBtnEl.title = label;
+          giftBtnEl.setAttribute('aria-label', label);
+        }
+      };
+
+      tickArrivalCountdown();
+      if (!dailyGiftNotifiedOnInit) {
+        dailyGiftNotifiedOnInit = true;
+        showToast('Você receberá um presente em: 00:30');
+      }
+      dailyGiftCountdownIntervalId = setInterval(() => {
+        tickArrivalCountdown();
+        if (dailyGiftArrivalTargetMs && Date.now() >= dailyGiftArrivalTargetMs) {
+          clearInterval(dailyGiftCountdownIntervalId);
+          dailyGiftCountdownIntervalId = null;
+          dailyGiftArrivalTargetMs = null;
+        }
+      }, 250);
+
       dailyGiftAutoOpenTimerId = setTimeout(() => {
         dailyGiftAutoOpenTimerId = null;
+        dailyGiftArrivalTargetMs = null;
+        if (dailyGiftCountdownIntervalId) {
+          clearInterval(dailyGiftCountdownIntervalId);
+          dailyGiftCountdownIntervalId = null;
+        }
         syncDailyTrialState(true);
         if (isDailyTrialActive() || hasClaimedDailyTrialToday()) {
           return;
@@ -2421,7 +2483,8 @@
         };
         saveState();
         updateDailyGiftUI();
-      }, 30000);
+        showToast('Você recebeu um presente do Brecha!');
+      }, delayMs);
     }
 
     function syncDailyTrialState(shouldPersist = false) {
@@ -2506,6 +2569,8 @@
       syncDailyTrialState(true);
 
       const dotEl = document.getElementById('daily-gift-dot');
+      const iconBadgeEl = document.getElementById('daily-gift-icon-badge');
+      const giftBtnEl = document.getElementById('daily-gift-checkin-btn');
       const modalTitleEl = document.querySelector('#daily-gift-modal h3');
       const messageEl = document.getElementById('daily-gift-message');
       const progressSectionEl = document.getElementById('daily-gift-progress-track')?.parentElement;
@@ -2524,6 +2589,19 @@
       if (dotEl) {
         dotEl.classList.toggle('hidden', !hasGiftNews);
       }
+      if (iconBadgeEl) {
+        const showWaitingBadge = !unlocked && typeof dailyGiftArrivalTargetMs === 'number' && dailyGiftArrivalTargetMs > Date.now();
+        iconBadgeEl.classList.toggle('hidden', !showWaitingBadge);
+      }
+      if (giftBtnEl) {
+        if (hasGiftNews) {
+          giftBtnEl.title = 'Você recebeu um presente do Brecha';
+          giftBtnEl.setAttribute('aria-label', 'Você recebeu um presente do Brecha');
+        } else if (unlocked) {
+          giftBtnEl.title = 'Presente Brecha';
+          giftBtnEl.setAttribute('aria-label', 'Presente Brecha');
+        }
+      }
 
       if (!unlocked) {
         if (modalTitleEl) modalTitleEl.textContent = 'Caixa de presentes';
@@ -2535,7 +2613,7 @@
         return;
       }
 
-      if (modalTitleEl) modalTitleEl.textContent = 'Você recebeu um Presente do Brecha';
+      if (modalTitleEl) modalTitleEl.textContent = 'Você recebeu um presente do Brecha';
       if (progressSectionEl) progressSectionEl.classList.remove('hidden');
       if (claimBtnEl) claimBtnEl.classList.remove('hidden');
 
