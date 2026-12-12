@@ -1960,14 +1960,30 @@
     function handleRailHourglassClick() {
       const pop = document.getElementById('word-limit-popover');
       const railBtn = document.getElementById('rail-hourglass-btn');
+      const sidebar = document.getElementById('left-sidebar');
+      const rail = document.getElementById('left-icon-rail');
       if (!pop) return;
 
       updateWordLimitUI();
       const willOpen = pop.classList.contains('hidden');
-      if (willOpen && railBtn) {
-        const rect = railBtn.getBoundingClientRect();
-        pop.style.left = `${Math.round(rect.right + 10)}px`;
-        pop.style.top = `${Math.max(12, Math.round(rect.top - 10))}px`;
+
+      if (willOpen && sidebar && sidebar.classList.contains('hidden')) {
+        sidebar.classList.remove('hidden');
+        if (rail) {
+          rail.classList.remove('border-r', 'border-neutral-100', 'dark:border-zinc-800');
+        }
+        requestAnimationFrame(() => {
+          sidebar.classList.remove('w-0', 'opacity-0');
+          sidebar.classList.add('w-64', 'opacity-100');
+        });
+      }
+
+      if (willOpen) {
+        const sidebarWidth = sidebar ? 256 : 0;
+        const baseLeft = railBtn ? Math.round(railBtn.getBoundingClientRect().right + sidebarWidth + 12) : 320;
+        const maxLeft = Math.max(12, window.innerWidth - 300);
+        pop.style.left = `${Math.min(maxLeft, baseLeft)}px`;
+        pop.style.top = railBtn ? `${Math.max(12, Math.round(railBtn.getBoundingClientRect().top - 10))}px` : '80px';
       }
       pop.classList.toggle('hidden');
     }
