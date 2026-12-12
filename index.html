@@ -1036,6 +1036,7 @@
     let baselineViewportHeight = window.innerHeight;
     let isEditorFocusedOnMobile = false;
     let customRhymesPanelHeightPx = null;
+    let preKeyboardRhymesPanelHeightPx = null;
     const FREE_PLAN_FIXED_RHYMES_CACHE = new Map();
 
     // =========================================================================
@@ -2754,6 +2755,11 @@
       if (vv && writingSection && rhymesSection) {
         const vvHeight = Math.round(vv.height);
         const vvOffsetTop = Math.round(vv.offsetTop);
+        const maxObservedHeight = Math.max(baselineViewportHeight, currentInnerHeight, vvHeight);
+        if (!isEditorFocusedOnMobile && vvHeight >= maxObservedHeight - 40) {
+          baselineViewportHeight = Math.max(baselineViewportHeight, vvHeight, currentInnerHeight);
+        }
+
         const detectedKeyboardHeight = Math.max(0, baselineViewportHeight - vvHeight);
         const isMobileWidth = window.innerWidth <= 900;
         const isKeyboardOpen = isMobileWidth && (detectedKeyboardHeight > 90 || isEditorFocusedOnMobile);
@@ -2766,30 +2772,40 @@
         shell.style.maxHeight = `${vvHeight}px`;
 
         if (isKeyboardOpen) {
-          writingSection.style.minHeight = '88px';
-          writingSection.style.paddingTop = '10px';
+          if (preKeyboardRhymesPanelHeightPx === null && typeof customRhymesPanelHeightPx === 'number') {
+            preKeyboardRhymesPanelHeightPx = customRhymesPanelHeightPx;
+          }
+
+          writingSection.style.flex = '0 0 auto';
+          writingSection.style.height = `${Math.max(84, Math.min(140, Math.round(vvHeight * 0.24)))}px`;
+          writingSection.style.minHeight = '84px';
+          writingSection.style.paddingTop = '8px';
           writingSection.style.paddingBottom = '6px';
-          rhymesSection.style.height = 'auto';
+
+          const availableForRhymes = Math.max(104, Math.min(220, Math.round(vvHeight * 0.42)));
+          rhymesSection.style.flex = '0 0 auto';
+          rhymesSection.style.height = `${availableForRhymes}px`;
           rhymesSection.style.minHeight = '104px';
-          rhymesSection.style.maxHeight = '42%';
+          rhymesSection.style.maxHeight = `${Math.max(120, Math.round(vvHeight * 0.5))}px`;
           rhymesSection.style.paddingTop = '8px';
           rhymesSection.style.paddingBottom = '8px';
-
-          if (detectedKeyboardHeight <= 90 && isEditorFocusedOnMobile) {
-            const fallbackLift = Math.round(vvHeight * 0.34);
-            rhymesSection.style.transform = `translateY(-${fallbackLift}px)`;
-            writingSection.style.paddingBottom = `${fallbackLift + 8}px`;
-          } else {
-            rhymesSection.style.transform = '';
-          }
+          rhymesSection.style.transform = '';
         } else {
-          writingSection.style.minHeight = '';
+          if (preKeyboardRhymesPanelHeightPx !== null) {
+            customRhymesPanelHeightPx = preKeyboardRhymesPanelHeightPx;
+            preKeyboardRhymesPanelHeightPx = null;
+          }
+
+          writingSection.style.flex = '1 1 0%';
+          writingSection.style.height = '';
+          writingSection.style.minHeight = '0px';
           writingSection.style.paddingTop = '';
           writingSection.style.paddingBottom = '';
 
+          rhymesSection.style.flex = '0 0 auto';
           if (typeof customRhymesPanelHeightPx === 'number' && customRhymesPanelHeightPx > 0) {
-            const minH = 96;
-            const maxH = Math.max(minH, Math.round(vvHeight * 0.8));
+            const minH = 72;
+            const maxH = Math.max(minH, Math.round(vvHeight * 0.85));
             const clampedH = Math.min(maxH, Math.max(minH, customRhymesPanelHeightPx));
             rhymesSection.style.height = `${clampedH}px`;
             rhymesSection.style.minHeight = `${clampedH}px`;
@@ -2851,6 +2867,9 @@
       const stopDragging = () => {
         if (!isDragging) return;
         isDragging = false;
+        if (!isEditorFocusedOnMobile) {
+          preKeyboardRhymesPanelHeightPx = null;
+        }
         document.body.style.cursor = '';
         document.body.style.userSelect = '';
         grip.classList.remove('border-accent', 'dark:border-accent-light', 'scale-105', 'ring-2', 'ring-accent/25');
@@ -2921,7 +2940,9 @@
         });
         editor.addEventListener('blur', () => {
           isEditorFocusedOnMobile = false;
-          setTimeout(syncViewportHeightForKeyboard, 120);
+          syncViewportHeightForKeyboard();
+          setTimeout(syncViewportHeightForKeyboard, 80);
+          setTimeout(syncViewportHeightForKeyboard, 260);
         });
       }
     }
