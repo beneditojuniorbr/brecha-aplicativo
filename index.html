@@ -196,9 +196,12 @@
       mix-blend-mode: normal !important;
     }
 
-    #poem-editor {
-      caret-color: #2563EB;
-      line-height: 1.85;
+    #left-rail-icon-img {
+      mix-blend-mode: lighten !important;
+    }
+
+    html:not(.dark) #left-rail-icon-img {
+      mix-blend-mode: multiply !important;
     }
     .dark #poem-editor {
       caret-color: #3B82F6;
@@ -405,15 +408,15 @@
         onclick="toggleLeftSidebar()"
         title="Abrir ou fechar Caderno"
         aria-label="Abrir ou fechar Caderno"
-        class="relative w-9 h-9 rounded-full flex items-center justify-center hover:bg-neutral-100 dark:hover:bg-zinc-800 transition cursor-pointer"
+        class="relative w-9 h-9 rounded-full flex items-center justify-center bg-transparent border-0 hover:bg-neutral-100 dark:hover:bg-zinc-800 transition cursor-pointer"
       >
         <span id="brecha-btn-notif-dot" class="hidden absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-red-500 ring-2 ring-paper-subtle dark:ring-paper-darkSubtle"></span>
-        <span class="w-6 h-6 inline-flex items-center justify-center shrink-0">
+        <span class="w-6 h-6 inline-flex items-center justify-center shrink-0 bg-transparent">
           <img
             id="left-rail-icon-img"
             src="./icon4.png"
             alt="Brecha"
-            class="brecha-logo-img object-contain"
+            class="brecha-logo-img object-contain bg-transparent"
           />
         </span>
       </button>
@@ -572,7 +575,7 @@
     <main class="flex-1 flex flex-col h-full min-w-0 relative">
 
       <!-- CABEÇALHO MINIMALISTA SUPERIOR -->
-      <header class="h-14 px-4 sm:px-8 flex items-center justify-between bg-paper-subtle dark:bg-paper-darkSubtle border-b border-neutral-100 dark:border-zinc-800/80 shrink-0">
+      <header class="h-14 px-4 sm:px-8 flex items-center justify-between bg-transparent shrink-0 pointer-events-none">
         <div class="flex items-center gap-3"></div>
 
         <div class="flex items-center gap-3 pr-24 sm:pr-28 text-xs text-ink-muted dark:text-ink-darkMuted">
