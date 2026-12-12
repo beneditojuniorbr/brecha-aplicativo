@@ -397,13 +397,117 @@
   <!-- LAYOUT PRINCIPAL -->
   <div id="app-shell" class="flex-1 flex h-full w-full overflow-hidden relative">
 
-    <!-- 1. BARRA LATERAL ESQUERDA (INICIA FECHADA) -->
+    <!-- 0. BARRA LATERAL COMPACTA SEMPRE VISÍVEL (ÍCONES VERTICAIS) -->
+    <nav id="left-icon-rail" aria-label="Ações rápidas da folha" class="w-12 sm:w-13 h-full bg-paper-subtle dark:bg-paper-darkSubtle border-r border-neutral-100 dark:border-zinc-800 flex flex-col items-center py-3 gap-2 shrink-0 z-30">
+      <!-- Ícone Brecha (icon4.png - Abrir/Fechar Caderno) -->
+      <button
+        type="button"
+        onclick="toggleLeftSidebar()"
+        title="Abrir ou fechar Caderno"
+        aria-label="Abrir ou fechar Caderno"
+        class="relative w-9 h-9 rounded-full flex items-center justify-center hover:bg-neutral-100 dark:hover:bg-zinc-800 transition cursor-pointer"
+      >
+        <span id="brecha-btn-notif-dot" class="hidden absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-red-500 ring-2 ring-paper-subtle dark:ring-paper-darkSubtle"></span>
+        <span class="w-6 h-6 inline-flex items-center justify-center shrink-0">
+          <img
+            src="./icon4.png"
+            alt="Brecha"
+            class="brecha-logo-img object-contain"
+          />
+        </span>
+      </button>
+
+      <!-- + (Novo poema - sem borda e sem fundo) -->
+      <button
+        type="button"
+        onclick="createNewPoem()"
+        title="Novo poema"
+        aria-label="Novo poema"
+        class="w-9 h-9 rounded-full flex items-center justify-center bg-transparent border-0 text-ink-muted dark:text-ink-darkMuted hover:bg-neutral-100 dark:hover:bg-zinc-800 hover:text-ink-light dark:hover:text-ink-dark transition cursor-pointer"
+      >
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+        </svg>
+      </button>
+
+      <!-- Ampulheta (Limite de uso) -->
+      <button
+        id="rail-hourglass-btn"
+        type="button"
+        onclick="handleRailHourglassClick()"
+        title="Limite de uso por palavras"
+        aria-label="Limite de uso por palavras"
+        class="relative w-9 h-9 rounded-full flex items-center justify-center text-ink-muted dark:text-ink-darkMuted hover:bg-neutral-100 dark:hover:bg-zinc-800 hover:text-ink-light dark:hover:text-ink-dark transition cursor-pointer"
+      >
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6.5 3h11M6.5 21h11M8 3v4.5a4 4 0 001.4 3.04L12 12.5l2.6-1.96A4 4 0 0016 7.5V3M8 21v-4.5a4 4 0 011.4-3.04L12 11.5l2.6 1.96A4 4 0 0116 16.5V21" />
+        </svg>
+        <span id="rail-hourglass-notif-dot" class="hidden absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-red-500 ring-2 ring-paper-subtle dark:ring-paper-darkSubtle"></span>
+      </button>
+
+      <!-- Tema (Claro / Escuro) -->
+      <button
+        type="button"
+        onclick="toggleTheme()"
+        title="Alternar tema claro/escuro"
+        aria-label="Alternar tema claro/escuro"
+        class="w-9 h-9 rounded-full flex items-center justify-center text-ink-muted dark:text-ink-darkMuted hover:bg-neutral-100 dark:hover:bg-zinc-800 hover:text-ink-light dark:hover:text-ink-dark transition cursor-pointer"
+      >
+        <svg class="theme-icon-moon w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" />
+        </svg>
+        <svg class="theme-icon-sun w-4 h-4 hidden" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="5" />
+          <path stroke-linecap="round" d="M12 1v2m0 18v2M4.22 4.22l1.42 1.42m12.72 12.72l1.42 1.42M1 12h2m18 0h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" />
+        </svg>
+      </button>
+
+      <!-- Baixar (.txt) -->
+      <button
+        type="button"
+        onclick="downloadCurrentPoem()"
+        title="Baixar poema (.txt)"
+        aria-label="Baixar poema (.txt)"
+        class="w-9 h-9 rounded-full flex items-center justify-center text-ink-muted dark:text-ink-darkMuted hover:bg-neutral-100 dark:hover:bg-zinc-800 hover:text-ink-light dark:hover:text-ink-dark transition cursor-pointer"
+      >
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3" />
+        </svg>
+      </button>
+
+      <!-- Copiar -->
+      <button
+        type="button"
+        onclick="copyCurrentPoem()"
+        title="Copiar poema"
+        aria-label="Copiar poema"
+        class="w-9 h-9 rounded-full flex items-center justify-center text-ink-muted dark:text-ink-darkMuted hover:bg-neutral-100 dark:hover:bg-zinc-800 hover:text-ink-light dark:hover:text-ink-dark transition cursor-pointer"
+      >
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+        </svg>
+      </button>
+
+      <!-- Lixeira (Excluir folha atual) -->
+      <button
+        type="button"
+        onclick="deleteCurrentActivePoem()"
+        title="Excluir folha atual"
+        aria-label="Excluir folha atual"
+        class="w-9 h-9 rounded-full flex items-center justify-center text-ink-muted dark:text-ink-darkMuted hover:bg-red-500/10 hover:text-red-500 transition cursor-pointer"
+      >
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+        </svg>
+      </button>
+    </nav>
+
+    <!-- 1. BARRA LATERAL ESQUERDA EXPANSÍVEL (CADERNO) -->
     <aside id="left-sidebar" class="sidebar-panel hidden w-0 opacity-0 bg-paper-subtle dark:bg-paper-darkSubtle border-r border-neutral-100 dark:border-zinc-800 flex-col justify-between overflow-hidden shrink-0 z-30">
       <div class="p-4 flex flex-col h-full w-64">
         <div class="flex items-center justify-between pb-3 border-b border-neutral-100 dark:border-zinc-800">
           <div class="flex items-center gap-2">
-            <span class="font-serif text-lg font-medium text-ink-light dark:text-ink-dark">Caderno</span>
-            <span id="poem-count-badge" class="text-[11px] px-2 py-0.5 rounded-full bg-neutral-100 dark:bg-zinc-800 text-ink-muted dark:text-ink-darkMuted">0/6</span>
+            <span class="font-serif text-lg font-medium tracking-tight text-ink-light dark:text-ink-dark">Brecha</span>
           </div>
           <button onclick="toggleLeftSidebar()" class="p-1.5 rounded-lg text-ink-muted hover:text-ink-light dark:hover:text-ink-dark transition cursor-pointer" title="Recolher caderno">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
@@ -419,42 +523,11 @@
           Novo
         </button>
 
-        <!-- ÍCONES DE AÇÃO DA FOLHA -->
-        <div class="mt-2.5 flex items-center justify-between gap-1 px-1">
-          <button onclick="copyCurrentPoem()" class="flex-1 h-8 rounded-full flex items-center justify-center text-ink-muted dark:text-ink-darkMuted hover:bg-paper-subtle dark:hover:bg-paper-darkSubtle hover:text-ink-light dark:hover:text-ink-dark transition cursor-pointer" title="Copiar poema">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
-            </svg>
-          </button>
-
-          <button onclick="downloadCurrentPoem()" class="flex-1 h-8 rounded-full flex items-center justify-center text-ink-muted dark:text-ink-darkMuted hover:bg-paper-subtle dark:hover:bg-paper-darkSubtle hover:text-ink-light dark:hover:text-ink-dark transition cursor-pointer" title="Baixar (.txt)">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3" />
-            </svg>
-          </button>
-
-          <button onclick="toggleTheme()" class="flex-1 h-8 rounded-full flex items-center justify-center text-ink-muted dark:text-ink-darkMuted hover:bg-paper-subtle dark:hover:bg-paper-darkSubtle hover:text-ink-light dark:hover:text-ink-dark transition cursor-pointer" title="Alternar tema claro/escuro">
-            <svg id="theme-icon-moon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" />
-            </svg>
-            <svg id="theme-icon-sun" class="w-4 h-4 hidden" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
-              <circle cx="12" cy="12" r="5" />
-              <path stroke-linecap="round" d="M12 1v2m0 18v2M4.22 4.22l1.42 1.42m12.72 12.72l1.42 1.42M1 12h2m18 0h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" />
-            </svg>
-          </button>
-          <button id="left-hourglass-btn" onclick="handleLeftHourglassClick()" class="relative flex-1 h-8 rounded-full flex items-center justify-center text-ink-muted dark:text-ink-darkMuted hover:bg-paper-subtle dark:hover:bg-paper-darkSubtle hover:text-ink-light dark:hover:text-ink-dark transition cursor-pointer" title="Limite de uso: quando atingido, será refrescado em 15 minutos">
-            <svg id="left-hourglass-icon" class="w-4 h-4 transition-transform duration-300" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M6.5 3h11M6.5 21h11M8 3v4.5a4 4 0 001.4 3.04L12 12.5l2.6-1.96A4 4 0 0016 7.5V3M8 21v-4.5a4 4 0 011.4-3.04L12 11.5l2.6 1.96A4 4 0 0116 16.5V21" />
-            </svg>
-            <span id="hourglass-notif-dot" class="hidden absolute top-1.5 right-2.5 w-2 h-2 rounded-full bg-red-500 ring-2 ring-paper-subtle dark:ring-paper-darkSubtle"></span>
-          </button>
-        </div>
-
         <!-- POP-UP GRÁFICO DE LIMITE POR PALAVRAS ESCRITAS -->
-        <div id="word-limit-popover" class="hidden mt-2.5 p-3.5 rounded-2xl bg-paper-light dark:bg-paper-dark border border-gray-200 dark:border-zinc-800 shadow-lg space-y-2.5">
+        <div id="word-limit-popover" class="hidden fixed left-14 sm:left-16 top-20 z-50 w-72 max-w-[calc(100vw-4.5rem)] p-4 rounded-2xl bg-paper-light dark:bg-paper-darkSubtle border border-gray-200 dark:border-zinc-800 shadow-2xl space-y-2.5">
           <div class="flex items-center justify-between gap-2">
-            <span class="text-[11px] font-medium text-ink-light dark:text-ink-dark">Limite por palavras escritas</span>
-            <button onclick="closeWordLimitPopover()" class="text-[11px] text-ink-muted dark:text-ink-darkMuted hover:text-ink-light dark:hover:text-ink-dark cursor-pointer" aria-label="Fechar pop-up de limite">
+            <span class="text-xs font-medium text-ink-light dark:text-ink-dark">Limite por palavras escritas</span>
+            <button type="button" onclick="closeWordLimitPopover()" class="w-6 h-6 rounded-full flex items-center justify-center text-xs text-ink-muted dark:text-ink-darkMuted hover:bg-neutral-100 dark:hover:bg-zinc-800 hover:text-ink-light dark:hover:text-ink-dark transition cursor-pointer" title="Fechar pop-up" aria-label="Fechar pop-up de limite">
               ✕
             </button>
           </div>
@@ -497,26 +570,9 @@
     <!-- 2. ÁREA CENTRAL DE TRABALHO -->
     <main class="flex-1 flex flex-col h-full min-w-0 relative">
 
-      <!-- CABEÇALHO MINIMALISTA SUPERIOR COM ÍCONE ./icon.png NO CANTO ESQUERDO -->
+      <!-- CABEÇALHO MINIMALISTA SUPERIOR -->
       <header class="h-14 px-4 sm:px-8 flex items-center justify-between bg-paper-subtle dark:bg-paper-darkSubtle border-b border-neutral-100 dark:border-zinc-800/80 shrink-0">
-        <div class="flex items-center gap-3">
-          <button id="brecha-menu-btn" onclick="toggleLeftSidebar()" class="relative group flex items-center gap-2 py-1.5 px-2.5 -ml-2.5 rounded-xl hover:bg-neutral-100 dark:hover:bg-paper-dark/70 transition cursor-pointer" title="Abrir ou fechar Caderno">
-            <span id="brecha-btn-notif-dot" class="hidden absolute top-1 right-1 w-2.5 h-2.5 rounded-full bg-red-500 ring-2 ring-paper-subtle dark:ring-paper-darkSubtle"></span>
-            <svg class="w-4 h-4 text-ink-muted dark:text-ink-darkMuted group-hover:text-accent transition" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h10M4 18h14" />
-            </svg>
-            <span class="inline-flex items-center gap-1.5">
-              <span class="w-6 h-6 inline-flex items-center justify-center shrink-0">
-                <img
-                  src="./icon.png"
-                  alt="Brecha"
-                  class="brecha-logo-img object-contain"
-                />
-              </span>
-              <span class="font-serif text-lg font-medium tracking-tight text-ink-light dark:text-ink-dark">Brecha</span>
-            </span>
-          </button>
-        </div>
+        <div class="flex items-center gap-3"></div>
 
         <div class="flex items-center gap-3 pr-24 sm:pr-28 text-xs text-ink-muted dark:text-ink-darkMuted">
           <span id="save-status" class="hidden sm:inline opacity-75">Salvo automaticamente</span>
@@ -1150,10 +1206,14 @@
 
     function toggleLeftSidebar() {
       const sidebar = document.getElementById('left-sidebar');
+      const rail = document.getElementById('left-icon-rail');
       if (!sidebar) return;
       const isHidden = sidebar.classList.contains('hidden');
       if (isHidden) {
         sidebar.classList.remove('hidden');
+        if (rail) {
+          rail.classList.remove('border-r', 'border-neutral-100', 'dark:border-zinc-800');
+        }
         requestAnimationFrame(() => {
           sidebar.classList.remove('w-0', 'opacity-0');
           sidebar.classList.add('w-64', 'opacity-100');
@@ -1161,6 +1221,9 @@
       } else {
         sidebar.classList.remove('w-64', 'opacity-100');
         sidebar.classList.add('w-0', 'opacity-0');
+        if (rail) {
+          rail.classList.add('border-r', 'border-neutral-100', 'dark:border-zinc-800');
+        }
         setTimeout(() => {
           if (sidebar.classList.contains('w-0')) {
             sidebar.classList.add('hidden');
@@ -1820,15 +1883,29 @@
       const inlineNotice = document.getElementById('word-limit-inline-notice');
       const inlineText = document.getElementById('word-limit-inline-text');
       const hourglassDot = document.getElementById('hourglass-notif-dot');
+      const railHourglassDot = document.getElementById('rail-hourglass-notif-dot');
       const menuDot = document.getElementById('brecha-btn-notif-dot');
 
       const countdownStr = isLimitReached ? getRemainingRefreshTimeFormatted() : null;
       const remainingWords = Math.max(0, planCfg.wordLimit - used);
-      const isNearLimit = appState.plan === 'free' && !isLimitReached && remainingWords <= 10;
+      const isNearLimit = !isLimitReached && remainingWords <= 10;
+      const useRedBar = isLimitReached || isNearLimit;
 
       if (usedLabel) usedLabel.textContent = `${used} / ${planCfg.wordLimit} palavras`;
-      if (pctLabel) pctLabel.textContent = `${pct}%`;
-      if (bar) bar.style.width = `${pct}%`;
+      if (pctLabel) {
+        pctLabel.textContent = `${pct}%`;
+        pctLabel.classList.toggle('text-red-500', useRedBar);
+        pctLabel.classList.toggle('dark:text-red-400', useRedBar);
+        pctLabel.classList.toggle('text-accent', !useRedBar);
+        pctLabel.classList.toggle('dark:text-accent-light', !useRedBar);
+      }
+      if (bar) {
+        bar.style.width = `${pct}%`;
+        bar.classList.toggle('bg-red-500', useRedBar);
+        bar.classList.toggle('dark:bg-red-500', useRedBar);
+        bar.classList.toggle('bg-accent', !useRedBar);
+        bar.classList.toggle('dark:bg-accent-light', !useRedBar);
+      }
       if (track) {
         track.setAttribute('aria-valuemax', String(planCfg.wordLimit));
         track.setAttribute('aria-valuenow', String(used));
@@ -1836,6 +1913,8 @@
       if (refreshInfo) {
         if (isLimitReached && countdownStr) {
           refreshInfo.textContent = `Limite atingido. Refresca automaticamente em ${countdownStr}.`;
+        } else if (isNearLimit) {
+          refreshInfo.textContent = `Faltam apenas ${remainingWords} ${remainingWords === 1 ? 'palavra' : 'palavras'} para atingir o limite de ${planCfg.wordLimit} palavras.`;
         } else {
           refreshInfo.textContent = `Quando atingir ${planCfg.wordLimit} palavras, refresca em ${planCfg.refreshMinutes} minutos.`;
         }
@@ -1845,6 +1924,9 @@
       }
       if (hourglassDot) {
         hourglassDot.classList.toggle('hidden', !isLimitReached);
+      }
+      if (railHourglassDot) {
+        railHourglassDot.classList.toggle('hidden', !isLimitReached);
       }
       if (menuDot) {
         menuDot.classList.toggle('hidden', !isLimitReached);
@@ -1873,6 +1955,30 @@
       if (!pop) return;
       updateWordLimitUI();
       pop.classList.toggle('hidden');
+    }
+
+    function handleRailHourglassClick() {
+      const pop = document.getElementById('word-limit-popover');
+      const railBtn = document.getElementById('rail-hourglass-btn');
+      if (!pop) return;
+
+      updateWordLimitUI();
+      const willOpen = pop.classList.contains('hidden');
+      if (willOpen && railBtn) {
+        const rect = railBtn.getBoundingClientRect();
+        pop.style.left = `${Math.round(rect.right + 10)}px`;
+        pop.style.top = `${Math.max(12, Math.round(rect.top - 10))}px`;
+      }
+      pop.classList.toggle('hidden');
+    }
+
+    function deleteCurrentActivePoem() {
+      const current = getCurrentPoem();
+      if (!current) {
+        showToast('Nenhuma folha selecionada.');
+        return;
+      }
+      deletePoem(current.id);
     }
 
     function closeWordLimitPopover() {
