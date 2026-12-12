@@ -578,7 +578,7 @@
       <header class="h-14 px-4 sm:px-8 flex items-center justify-between bg-transparent shrink-0 pointer-events-none">
         <div class="flex items-center gap-3"></div>
 
-        <div class="flex items-center gap-3 pr-36 sm:pr-44 text-xs text-ink-muted dark:text-ink-darkMuted">
+        <div class="flex items-center gap-3 pr-44 sm:pr-56 text-xs text-ink-muted dark:text-ink-darkMuted">
           <span id="save-status" class="hidden sm:inline opacity-75">Salvo automaticamente</span>
         </div>
       </header>
@@ -592,8 +592,8 @@
               id="daily-gift-checkin-btn"
               type="button"
               onclick="toggleDailyGiftModal()"
-              title="Você receberá um presente em: 00:30"
-              aria-label="Você receberá um presente em: 00:30"
+              title="00:30"
+              aria-label="00:30"
               class="relative p-2 rounded-full bg-white/95 dark:bg-paper-dark/90 border border-neutral-200/80 dark:border-zinc-800 text-ink-muted dark:text-ink-darkMuted hover:text-accent dark:hover:text-accent-light hover:border-accent/50 shadow-xs transition cursor-pointer"
             >
               <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
@@ -606,9 +606,9 @@
             </button>
             <span
               id="daily-gift-icon-badge"
-              class="hidden ml-1.5 px-2 py-0.5 rounded-full text-[10px] font-medium whitespace-nowrap bg-white/95 dark:bg-paper-dark/95 border border-neutral-200/80 dark:border-zinc-800 text-ink-light dark:text-ink-dark shadow-xs select-none pointer-events-none"
+              class="hidden ml-1.5 px-2 py-0.5 rounded-full text-[10px] font-medium whitespace-nowrap bg-white/95 dark:bg-paper-dark/95 border border-neutral-200/80 dark:border-zinc-800 text-ink-light dark:text-ink-dark shadow-xs select-none pointer-events-none tabular-nums"
             >
-              Você receberá um presente em: 00:30
+              00:30
             </span>
           </div>
         </div>
@@ -2438,22 +2438,21 @@
         const mins = Math.floor(totalSecs / 60);
         const secs = totalSecs % 60;
         const formatted = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
-        const label = `Você receberá um presente em: ${formatted}`;
 
         if (iconBadgeEl) {
           iconBadgeEl.classList.toggle('hidden', totalSecs <= 0);
-          iconBadgeEl.textContent = label;
+          iconBadgeEl.textContent = formatted;
         }
         if (giftBtnEl) {
-          giftBtnEl.title = label;
-          giftBtnEl.setAttribute('aria-label', label);
+          giftBtnEl.title = formatted;
+          giftBtnEl.setAttribute('aria-label', formatted);
         }
       };
 
       tickArrivalCountdown();
       if (!dailyGiftNotifiedOnInit) {
         dailyGiftNotifiedOnInit = true;
-        showToast('Você receberá um presente em: 00:30');
+        showToast('00:30');
       }
       dailyGiftCountdownIntervalId = setInterval(() => {
         tickArrivalCountdown();
