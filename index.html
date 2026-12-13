@@ -483,7 +483,7 @@
         <span class="w-6 h-6 inline-flex items-center justify-center shrink-0 bg-transparent">
           <img
             id="left-rail-icon-img"
-            src="./icon4.png"
+            src="./icon2.png"
             alt="Brecha"
             class="brecha-logo-img object-contain bg-transparent"
           />
@@ -673,7 +673,8 @@
           >
             <span class="w-6 h-6 inline-flex items-center justify-center shrink-0 bg-transparent">
               <img
-                src="./icon3.png"
+                id="open-sidebar-icon4-img"
+                src="./icon2.png"
                 alt="Brecha"
                 class="brecha-logo-img object-contain bg-transparent"
               />
@@ -2441,17 +2442,23 @@
       const metaTheme = document.querySelector('meta[name="theme-color"]');
       const moons = document.querySelectorAll('.theme-icon-moon');
       const suns = document.querySelectorAll('.theme-icon-sun');
+      const leftRailIcon = document.getElementById('left-rail-icon-img');
+      const openSidebarIcon = document.getElementById('open-sidebar-icon4-img');
 
       if (appState.theme === 'dark') {
         htmlEl.classList.add('dark');
         if (metaTheme) metaTheme.setAttribute('content', '#171717');
         moons.forEach(el => el.classList.add('hidden'));
         suns.forEach(el => el.classList.remove('hidden'));
+        if (leftRailIcon) leftRailIcon.setAttribute('src', './icon2.png');
+        if (openSidebarIcon) openSidebarIcon.setAttribute('src', './icon2.png');
       } else {
         htmlEl.classList.remove('dark');
         if (metaTheme) metaTheme.setAttribute('content', '#FFFFFF');
         moons.forEach(el => el.classList.remove('hidden'));
         suns.forEach(el => el.classList.add('hidden'));
+        if (leftRailIcon) leftRailIcon.setAttribute('src', './icon5.png');
+        if (openSidebarIcon) openSidebarIcon.setAttribute('src', './icon5.png');
       }
       saveState();
     }
