@@ -50,7 +50,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Lora:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Lora:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet" />
 
   <script>
     // Configuração do Tailwind CSS para suportar tema escuro por classe e fontes poéticas/editoriais
@@ -246,6 +246,21 @@
 
     .sidebar-panel {
       transition: width 0.25s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease, transform 0.25s ease;
+    }
+
+    /* Otimização de GPU e rolagem fluida em dispositivos móveis */
+    @media (max-width: 768px) {
+      .backdrop-blur-sm,
+      .backdrop-blur-md,
+      .backdrop-blur-xs {
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+      }
+      #poem-editor,
+      #rhymes-container,
+      #poems-list {
+        -webkit-overflow-scrolling: touch;
+      }
     }
   </style>
 </head>
@@ -1649,34 +1664,34 @@
 
     Array.from(PORTUGUESE_BASE_WORDS).forEach(registerKnownPortugueseWord);
 
-    // Carrega dicionário amplo de português em segundo plano (com cache local) para enriquecer a revisão
-    (function loadExternalPortugueseDictionary() {
+    // Carrega dicionário externo sob demanda (apenas quando necessário) para poupar memória e rede no celular
+    let externalDictLoadedOrLoading = false;
+    function ensureExternalPortugueseDictionary() {
+      if (externalDictLoadedOrLoading) return;
+      externalDictLoadedOrLoading = true;
+
       const DICT_CACHE_KEY = 'brecha_pt_dict_cache_v2';
       try {
         const cached = localStorage.getItem(DICT_CACHE_KEY);
         if (cached) {
           cached.split('\n').forEach(registerKnownPortugueseWord);
+          return;
         }
       } catch (e) {}
 
-      const dictSources = [
-        'https://raw.githubusercontent.com/pythonprobr/palavras/master/palavras.txt',
-        'https://raw.githubusercontent.com/fserb/pt-br/master/palavras'
-      ];
-
-      dictSources.forEach((url) => {
-        fetch(url)
+      const loadDict = () => {
+        fetch('https://raw.githubusercontent.com/pythonprobr/palavras/master/palavras.txt')
           .then(res => (res.ok ? res.text() : ''))
           .then(txt => {
             if (!txt) return;
             const lines = txt
               .split(/\r?\n/)
               .map(w => w.trim().toLowerCase())
-              .filter(w => w.length >= 2 && w.length <= 32);
+              .filter(w => w.length >= 2 && w.length <= 24);
             if (lines.length > 5000) {
               lines.forEach(registerKnownPortugueseWord);
               try {
-                localStorage.setItem(DICT_CACHE_KEY, Array.from(PORTUGUESE_BASE_WORDS).join('\n'));
+                localStorage.setItem(DICT_CACHE_KEY, lines.slice(0, 35000).join('\n'));
               } catch (e) {}
               if (typeof updateSpellingOverlay === 'function') {
                 updateSpellingOverlay();
@@ -1684,8 +1699,14 @@
             }
           })
           .catch(() => {});
-      });
-    })();
+      };
+
+      if ('requestIdleCallback' in window) {
+        requestIdleCallback(loadDict, { timeout: 2500 });
+      } else {
+        setTimeout(loadDict, 800);
+      }
+    }
 
     // Palavras claramente incorretas no português (falta de acento obrigatório, cedilha ou grafia errada)
     const EXPLICIT_WRONG_WORDS = new Set([
@@ -2093,6 +2114,7 @@
       }
 
       // 8. Palavra desconhecida no léxico em português -> sugere palavras próximas
+      ensureExternalPortugueseDictionary();
       const nearby = findDictionarySuggestionsForWord(word, prevWord, nextWord, contextWords);
       return {
         category: 'Ortografia',
@@ -2490,7 +2512,7 @@
         const item = document.createElement('div');
         item.className = `group flex items-center justify-between gap-2 px-3.5 py-2 rounded-full text-xs cursor-pointer transition ${
           isActive
-            ? 'bg-neutral-300 text-neutral-950 dark:bg-zinc-700 dark:text-zinc-100 border border-neutral-400/70 dark:border-zinc-600 font-medium'
+            ? 'bg-neutral-500/50 text-neutral-950 dark:bg-black/50 dark:text-zinc-100 border-0 font-medium'
             : 'text-ink-light dark:text-ink-dark hover:bg-neutral-100 dark:hover:bg-zinc-800'
         }`;
 
@@ -2898,6 +2920,17 @@
       renderRhymesForWord(getActiveWordAtCursor());
     }
 
+    let editorAnalysisDebounceTimer = null;
+    function scheduleEditorAnalysis() {
+      if (editorAnalysisDebounceTimer) {
+        clearTimeout(editorAnalysisDebounceTimer);
+      }
+      editorAnalysisDebounceTimer = setTimeout(() => {
+        editorAnalysisDebounceTimer = null;
+        updateEditorMetricsAndRhymes();
+      }, 140);
+    }
+
     function handleEditorInput() {
       const editor = document.getElementById('poem-editor');
       if (!editor) return;
@@ -2922,7 +2955,7 @@
       }
       saveState();
       renderPoemsList();
-      updateEditorMetricsAndRhymes();
+      scheduleEditorAnalysis();
     }
 
     function handleTitleInput() {
@@ -3356,8 +3389,8 @@
           setTimeout(() => {
             splash.classList.add('hidden');
             checkTermsOnStartup();
-          }, 550);
-        }, 650);
+          }, 320);
+        }, 300);
       } else {
         checkTermsOnStartup();
       }
