@@ -2129,6 +2129,9 @@
 
     let currentSpellAnalysisTokens = [];
     let activeSuggestionTarget = null;
+    const SPELL_ANALYSIS_CACHE = new Map();
+    let lastOverlayTextSnapshot = null;
+    let lastOverlayCursorAtEnd = null;
 
     function preserveInitialCapitalization(originalWord, replacement) {
       if (!originalWord || !replacement) return replacement;
@@ -2274,6 +2277,17 @@
 
       const text = editor.value || '';
       const cursorPos = typeof editor.selectionStart === 'number' ? editor.selectionStart : text.length;
+      const isCursorAtEnd = cursorPos === text.length;
+
+      // Evita re-renderizar o HTML do overlay se o texto e estado de fim não mudaram
+      if (text === lastOverlayTextSnapshot && isCursorAtEnd === lastOverlayCursorAtEnd) {
+        overlay.scrollTop = editor.scrollTop;
+        overlay.scrollLeft = editor.scrollLeft;
+        return;
+      }
+      lastOverlayTextSnapshot = text;
+      lastOverlayCursorAtEnd = isCursorAtEnd;
+
       const newAnalyzedTokens = [];
 
       // Tokeniza preservando espaços, quebras de linha e pontuação com fidelidade absoluta
@@ -2306,10 +2320,23 @@
         const nextWord = wIdx < wordTokens.length - 1 ? wordTokens[wIdx + 1].value : '';
 
         // Só marca depois que a pessoa termina de digitar a palavra no final do texto
-        const isBeingTypedAtEnd = tok.end === text.length && cursorPos === text.length;
+        const isBeingTypedAtEnd = tok.end === text.length && isCursorAtEnd;
         const isFinishedWord = !isBeingTypedAtEnd;
 
-        const analysis = analyzeWordGrammarAndOrthography(tok.value, prevWord, nextWord, isFinishedWord, allContextWords);
+        let analysis = null;
+        if (isFinishedWord) {
+          const cacheKey = `${tok.value}|${prevWord}|${nextWord}`;
+          if (SPELL_ANALYSIS_CACHE.has(cacheKey)) {
+            analysis = SPELL_ANALYSIS_CACHE.get(cacheKey);
+          } else {
+            analysis = analyzeWordGrammarAndOrthography(tok.value, prevWord, nextWord, true, allContextWords);
+            if (SPELL_ANALYSIS_CACHE.size > 1500) {
+              SPELL_ANALYSIS_CACHE.clear();
+            }
+            SPELL_ANALYSIS_CACHE.set(cacheKey, analysis);
+          }
+        }
+
         if (analysis) {
           newAnalyzedTokens.push({
             word: tok.value,
@@ -2921,6 +2948,8 @@
     }
 
     let editorAnalysisDebounceTimer = null;
+    let editorPersistDebounceTimer = null;
+
     function scheduleEditorAnalysis() {
       if (editorAnalysisDebounceTimer) {
         clearTimeout(editorAnalysisDebounceTimer);
@@ -2928,12 +2957,31 @@
       editorAnalysisDebounceTimer = setTimeout(() => {
         editorAnalysisDebounceTimer = null;
         updateEditorMetricsAndRhymes();
-      }, 140);
+      }, 220);
+    }
+
+    function scheduleEditorPersistence() {
+      if (editorPersistDebounceTimer) {
+        clearTimeout(editorPersistDebounceTimer);
+      }
+      editorPersistDebounceTimer = setTimeout(() => {
+        editorPersistDebounceTimer = null;
+        saveState();
+        renderPoemsList();
+      }, 420);
     }
 
     function handleEditorInput() {
       const editor = document.getElementById('poem-editor');
+      const overlay = document.getElementById('poem-spell-overlay');
       if (!editor) return;
+
+      // Mantém a camada de sublinhação alinhada instantaneamente durante a digitação
+      if (overlay) {
+        overlay.scrollTop = editor.scrollTop;
+        overlay.scrollLeft = editor.scrollLeft;
+      }
+
       const poem = getCurrentPoem();
       const newText = editor.value;
       const newTotal = countWords(newText);
@@ -2953,8 +3001,9 @@
         poem.content = newText;
         poem.updatedAt = Date.now();
       }
-      saveState();
-      renderPoemsList();
+
+      // Adia gravação no localStorage, lista lateral, rimas e ortografia para não travar a digitação
+      scheduleEditorPersistence();
       scheduleEditorAnalysis();
     }
 
@@ -3342,11 +3391,11 @@
         editor.addEventListener('contextmenu', (e) => {
           setTimeout(() => inspectEditorWordInteraction(e, true), 0);
         });
-        editor.addEventListener('touchend', (e) => {
-          const touch = e.changedTouches && e.changedTouches[0];
-          setTimeout(() => inspectEditorWordInteraction(touch || e, false), 60);
-        }, { passive: true });
-        editor.addEventListener('keyup', updateEditorMetricsAndRhymes);
+        editor.addEventListener('keyup', (e) => {
+          if (e.key && e.key.startsWith('Arrow')) {
+            updateEditorMetricsAndRhymes();
+          }
+        });
         editor.addEventListener('scroll', () => {
           closeSpellSuggestionPopover();
           const gutter = document.getElementById('meter-gutter');
