@@ -239,20 +239,32 @@
         white-space: pre;
         word-wrap: normal;
         overflow-wrap: normal;
+        word-break: normal;
       }
       #app-shell.mobile-sidebar-open #poem-editor {
         overflow-x: auto;
       }
       #app-shell.mobile-sidebar-open #poem-title-input {
         white-space: nowrap;
+        word-break: normal;
         overflow-x: auto;
       }
       #app-shell.mobile-sidebar-open #rhymes-panel-section,
       #app-shell.mobile-sidebar-open #rhymes-panel-section * {
         white-space: nowrap;
+        word-break: normal;
+        overflow-wrap: normal;
       }
-      #app-shell.mobile-sidebar-open #rhymes-container {
+      #app-shell.mobile-sidebar-open #rhymes-container,
+      #app-shell.mobile-sidebar-open #rhymes-grid,
+      #app-shell.mobile-sidebar-open #secondary-suggestions-grid {
+        flex-wrap: nowrap;
         overflow-x: auto;
+      }
+      #app-shell.mobile-sidebar-open #rhymes-grid > *,
+      #app-shell.mobile-sidebar-open #secondary-suggestions-grid > * {
+        flex: 0 0 auto;
+        shrink: 0;
       }
     }
   </style>
