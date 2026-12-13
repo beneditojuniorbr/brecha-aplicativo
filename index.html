@@ -2395,8 +2395,13 @@
     }
 
     function revealSidebarFromIcon4() {
+      const sidebar = document.getElementById('left-sidebar');
       const rail = document.getElementById('left-icon-rail');
       const openBtn = document.getElementById('open-sidebar-icon4-btn');
+      if (sidebar) {
+        sidebar.classList.remove('hidden', 'w-0', 'opacity-0');
+        sidebar.classList.add('flex', 'w-64', 'opacity-100');
+      }
       if (rail) {
         rail.classList.remove('hidden');
         rail.classList.add('flex');
