@@ -317,6 +317,16 @@
   <!-- MODAL DE NOTIFICAÇÃO / CONFIRMAÇÃO -->
   <div id="toast-container" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col items-center gap-2"></div>
 
+  <!-- POPOVER SIMPLES DE SUGESTÕES DE PALAVRAS EM LISTA (CLIQUE / BOTÃO DIREITO / TOQUE) -->
+  <div
+    id="spell-suggestion-popover"
+    role="listbox"
+    aria-label="Sugestões de palavras"
+    class="hidden fixed z-[65] min-w-[10.5rem] max-w-[16rem] rounded-xl bg-paper-light dark:bg-paper-darkSubtle border border-gray-200 dark:border-zinc-700 shadow-xl py-1 animate-rhyme overflow-hidden"
+  >
+    <div id="spell-popover-suggestions" class="flex flex-col divide-y divide-neutral-100 dark:divide-zinc-800/80 max-h-60 overflow-y-auto"></div>
+  </div>
+
   <!-- OVERLAY DE CARREGAMENTO EM TELA CHEIA (3s AO RESGATAR BRECHA PRO) -->
   <div id="daily-gift-loading-overlay" class="fixed inset-0 z-[70] hidden items-center justify-center bg-black/65 backdrop-blur-md p-4">
     <svg class="w-11 h-11 half-circle-spinner text-accent dark:text-accent-light" viewBox="0 0 40 40" fill="none" aria-label="Ativando Brecha Pro">
@@ -1641,31 +1651,40 @@
 
     // Carrega dicionário amplo de português em segundo plano (com cache local) para enriquecer a revisão
     (function loadExternalPortugueseDictionary() {
-      const DICT_CACHE_KEY = 'brecha_pt_dict_cache_v1';
+      const DICT_CACHE_KEY = 'brecha_pt_dict_cache_v2';
       try {
         const cached = localStorage.getItem(DICT_CACHE_KEY);
         if (cached) {
           cached.split('\n').forEach(registerKnownPortugueseWord);
-          return;
         }
       } catch (e) {}
 
-      fetch('https://raw.githubusercontent.com/pythonprobr/palavras/master/palavras.txt')
-        .then(res => (res.ok ? res.text() : ''))
-        .then(txt => {
-          if (!txt) return;
-          const lines = txt.split(/\r?\n/).map(w => w.trim().toLowerCase()).filter(w => w.length >= 2 && w.length <= 28);
-          if (lines.length > 5000) {
-            lines.forEach(registerKnownPortugueseWord);
-            try {
-              localStorage.setItem(DICT_CACHE_KEY, lines.slice(0, 60000).join('\n'));
-            } catch (e) {}
-            if (typeof updateSpellingOverlay === 'function') {
-              updateSpellingOverlay();
+      const dictSources = [
+        'https://raw.githubusercontent.com/pythonprobr/palavras/master/palavras.txt',
+        'https://raw.githubusercontent.com/fserb/pt-br/master/palavras'
+      ];
+
+      dictSources.forEach((url) => {
+        fetch(url)
+          .then(res => (res.ok ? res.text() : ''))
+          .then(txt => {
+            if (!txt) return;
+            const lines = txt
+              .split(/\r?\n/)
+              .map(w => w.trim().toLowerCase())
+              .filter(w => w.length >= 2 && w.length <= 32);
+            if (lines.length > 5000) {
+              lines.forEach(registerKnownPortugueseWord);
+              try {
+                localStorage.setItem(DICT_CACHE_KEY, Array.from(PORTUGUESE_BASE_WORDS).join('\n'));
+              } catch (e) {}
+              if (typeof updateSpellingOverlay === 'function') {
+                updateSpellingOverlay();
+              }
             }
-          }
-        })
-        .catch(() => {});
+          })
+          .catch(() => {});
+      });
     })();
 
     // Palavras claramente incorretas no português (falta de acento obrigatório, cedilha ou grafia errada)
@@ -1677,95 +1696,391 @@
       'poesia', 'gramatica', 'linguagm', 'palvra', 'palvras', 'escrevr', 'corrigir', 'errdo', 'errda',
       'menas', 'seje', 'sejem', 'esteje', 'estejem', 'fazi', 'faziu', 'fazeu', 'trazi', 'trazeu', 'traziu',
       'poblema', 'poblemas', 'adevogado', 'mortandela', 'asteristico', 'beneficiente', 'probrema', 'mendingo', 'pranta',
-      'agente', 'derrepente', 'concerteza', 'porisso', 'afim', 'embaixo', 'encima', 'comigo', 'agente'
+      'derrepente', 'concerteza', 'porisso', 'encima'
     ]);
-    // Remove falsos positivos válidos isoladamente ('agente', 'afim', 'comigo', 'embaixo') da lista incondicional
-    ['agente', 'afim', 'comigo', 'embaixo'].forEach(w => EXPLICIT_WRONG_WORDS.delete(w));
 
-    function escapeHtmlForOverlay(str) {
-      return (str || '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;');
+    // Dicionário detalhado de correções ortográficas (acentos, cedilha, hífen, grafia)
+    const ORTHOGRAPHY_SUGGESTIONS_MAP = {
+      voce: { suggestions: ['você'], category: 'Acentuação', reason: 'Falta acento circunflexo (^).' },
+      voces: { suggestions: ['vocês'], category: 'Acentuação', reason: 'Falta acento circunflexo (^).' },
+      nao: { suggestions: ['não'], category: 'Acentuação (til)', reason: 'Falta til (~) sobre o "a".' },
+      tambem: { suggestions: ['também'], category: 'Acentuação', reason: 'Oxítona terminada em "em" exige acento agudo.' },
+      ja: { suggestions: ['já'], category: 'Acentuação', reason: 'Monossílabo tônico terminado em "a" exige acento.' },
+      ate: { suggestions: ['até'], category: 'Acentuação', reason: 'Falta acento agudo no "e".' },
+      so: { suggestions: ['só'], category: 'Acentuação', reason: 'Monossílabo tônico exige acento agudo.' },
+      ai: { suggestions: ['aí'], category: 'Acentuação (hiato)', reason: 'O "i" tônico em hiato exige acento agudo.' },
+      la: { suggestions: ['lá'], category: 'Acentuação', reason: 'Advérbio de lugar exige acento agudo.' },
+      ca: { suggestions: ['cá'], category: 'Acentuação', reason: 'Advérbio de lugar exige acento agudo.' },
+      coracao: { suggestions: ['coração'], category: 'Cedilha e til', reason: 'Usa-se "ç" e til (~) em "coração".' },
+      coracoes: { suggestions: ['corações'], category: 'Cedilha e til', reason: 'Plural exige "ç" e til (~).' },
+      cancao: { suggestions: ['canção'], category: 'Cedilha e til', reason: 'Usa-se "ç" e til (~) em "canção".' },
+      cancoes: { suggestions: ['canções'], category: 'Cedilha e til', reason: 'Plural exige "ç" e til (~).' },
+      paixao: { suggestions: ['paixão'], category: 'Acentuação (til)', reason: 'Falta til (~) sobre o "a".' },
+      paixoes: { suggestions: ['paixões'], category: 'Acentuação (til)', reason: 'Falta til (~) sobre o "o".' },
+      ilusao: { suggestions: ['ilusão'], category: 'Acentuação (til)', reason: 'Falta til (~) sobre o "a".' },
+      emocao: { suggestions: ['emoção'], category: 'Cedilha e til', reason: 'Usa-se "ç" e til (~) em "emoção".' },
+      solidao: { suggestions: ['solidão'], category: 'Acentuação (til)', reason: 'Falta til (~) sobre o "a".' },
+      razao: { suggestions: ['razão'], category: 'Acentuação (til)', reason: 'Falta til (~) sobre o "a".' },
+      mao: { suggestions: ['mão'], category: 'Acentuação (til)', reason: 'Falta til (~) sobre o "a".' },
+      maos: { suggestions: ['mãos'], category: 'Acentuação (til)', reason: 'Falta til (~) sobre o "a".' },
+      irmao: { suggestions: ['irmão'], category: 'Acentuação (til)', reason: 'Falta til (~) sobre o "a".' },
+      irmaos: { suggestions: ['irmãos'], category: 'Acentuação (til)', reason: 'Falta til (~) sobre o "a".' },
+      irma: { suggestions: ['irmã'], category: 'Acentuação (til)', reason: 'Falta til (~) sobre o "a".' },
+      irmas: { suggestions: ['irmãs'], category: 'Acentuação (til)', reason: 'Falta til (~) sobre o "a".' },
+      silencio: { suggestions: ['silêncio'], category: 'Acentuação', reason: 'Paroxítona terminada em ditongo exige acento circunflexo (^).' },
+      memoria: { suggestions: ['memória'], category: 'Acentuação', reason: 'Paroxítona terminada em ditongo exige acento agudo.' },
+      historia: { suggestions: ['história'], category: 'Acentuação', reason: 'Paroxítona terminada em ditongo exige acento agudo.' },
+      gloria: { suggestions: ['glória'], category: 'Acentuação', reason: 'Falta acento agudo no "o".' },
+      vitoria: { suggestions: ['vitória'], category: 'Acentuação', reason: 'Falta acento agudo no "o".' },
+      essencia: { suggestions: ['essência'], category: 'Acentuação', reason: 'Falta acento circunflexo (^).' },
+      ausencia: { suggestions: ['ausência'], category: 'Acentuação', reason: 'Falta acento circunflexo (^).' },
+      presenca: { suggestions: ['presença'], category: 'Cedilha', reason: 'Grafia correta com cedilha (ç).' },
+      paciencia: { suggestions: ['paciência'], category: 'Acentuação', reason: 'Falta acento circunflexo (^).' },
+      inocencia: { suggestions: ['inocência'], category: 'Acentuação', reason: 'Falta acento circunflexo (^).' },
+      consciencia: { suggestions: ['consciência'], category: 'Acentuação', reason: 'Falta acento circunflexo (^).' },
+      existencia: { suggestions: ['existência'], category: 'Acentuação', reason: 'Falta acento circunflexo (^).' },
+      lagrima: { suggestions: ['lágrima'], category: 'Acentuação', reason: 'Proparoxítona exige acento agudo.' },
+      lagrimas: { suggestions: ['lágrimas'], category: 'Acentuação', reason: 'Proparoxítona exige acento agudo.' },
+      magoa: { suggestions: ['mágoa'], category: 'Acentuação', reason: 'Falta acento agudo no "a".' },
+      magoas: { suggestions: ['mágoas'], category: 'Acentuação', reason: 'Falta acento agudo no "a".' },
+      agua: { suggestions: ['água'], category: 'Acentuação', reason: 'Paroxítona terminada em ditongo exige acento agudo.' },
+      aguas: { suggestions: ['águas'], category: 'Acentuação', reason: 'Falta acento agudo no "a".' },
+      ceu: { suggestions: ['céu'], category: 'Acentuação', reason: 'Ditongo aberto tônico "éu" exige acento agudo.' },
+      ceus: { suggestions: ['céus'], category: 'Acentuação', reason: 'Ditongo aberto tônico "éu" exige acento agudo.' },
+      veu: { suggestions: ['véu'], category: 'Acentuação', reason: 'Ditongo aberto tônico "éu" exige acento agudo.' },
+      veus: { suggestions: ['véus'], category: 'Acentuação', reason: 'Ditongo aberto tônico "éu" exige acento agudo.' },
+      chao: { suggestions: ['chão'], category: 'Acentuação (til)', reason: 'Falta til (~) sobre o "a".' },
+      poesia: { suggestions: ['poesia'], category: 'Ortografia', reason: 'Grafia validada.' },
+      gramatica: { suggestions: ['gramática'], category: 'Acentuação', reason: 'Proparoxítona exige acento agudo.' },
+      linguagm: { suggestions: ['linguagem'], category: 'Ortografia', reason: 'Falta a vogal "e" antes de "m".' },
+      palvra: { suggestions: ['palavra'], category: 'Ortografia', reason: 'Falta a vogal "a" após "l".' },
+      palvras: { suggestions: ['palavras'], category: 'Ortografia', reason: 'Falta a vogal "a" após "l".' }
+    };
+
+    function computeLevenshteinDistance(a, b) {
+      const s1 = (a || '').toLowerCase();
+      const s2 = (b || '').toLowerCase();
+      const len1 = s1.length;
+      const len2 = s2.length;
+      if (len1 === 0) return len2;
+      if (len2 === 0) return len1;
+
+      const dp = Array.from({ length: len1 + 1 }, () => new Array(len2 + 1).fill(0));
+      for (let i = 0; i <= len1; i++) dp[i][0] = i;
+      for (let j = 0; j <= len2; j++) dp[0][j] = j;
+
+      for (let i = 1; i <= len1; i++) {
+        for (let j = 1; j <= len2; j++) {
+          const cost = s1[i - 1] === s2[j - 1] ? 0 : 1;
+          dp[i][j] = Math.min(
+            dp[i - 1][j] + 1,
+            dp[i][j - 1] + 1,
+            dp[i - 1][j - 1] + cost
+          );
+        }
+      }
+      return dp[len1][len2];
     }
 
-    function hasWordSpellingOrGrammarError(word, prevWord, nextWord, isFinishedWord) {
-      if (!word || !isFinishedWord) return false;
+    function escapeHtmlForOverlay(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function findDictionarySuggestionsForWord(word, prevWord, nextWord, contextWords) {
+      const lower = (word || '').toLowerCase();
+      const norm = normalizeWord(lower);
+      const suggestions = [];
+      const seen = new Set([lower]);
+
+      const addCandidate = (cand) => {
+        if (!cand) return;
+        const cLower = cand.toLowerCase();
+        if (!seen.has(cLower)) {
+          seen.add(cLower);
+          suggestions.push(cand);
+        }
+      };
+
+      // 1. Mapeamento direto (acentos, cedilha, hífen, conjugação)
+      if (ORTHOGRAPHY_SUGGESTIONS_MAP[lower]) {
+        ORTHOGRAPHY_SUGGESTIONS_MAP[lower].suggestions.forEach(addCandidate);
+      }
+
+      // 2. Formas válidas com mesma base sem acento/cedilha
+      const validForms = NORMALIZED_TO_VALID_FORMS.get(norm);
+      if (validForms) {
+        validForms.forEach(addCandidate);
+      }
+
+      // 3. Busca palavras próximas por distância de edição (até 2 letras) em todo o dicionário carregado
+      if (suggestions.length < 6 && lower.length >= 2) {
+        const candidatesPool = Array.from(PORTUGUESE_BASE_WORDS);
+        const scored = [];
+        for (let i = 0; i < candidatesPool.length; i++) {
+          const cand = candidatesPool[i];
+          if (Math.abs(cand.length - lower.length) > 2) continue;
+          if (cand[0] !== lower[0] && normalizeWord(cand[0]) !== norm[0]) continue;
+          const dist = computeLevenshteinDistance(lower, cand);
+          if (dist > 0 && dist <= 2) {
+            scored.push({ cand, dist });
+          }
+        }
+        scored.sort((a, b) => a.dist - b.dist || a.cand.localeCompare(b.cand, 'pt-BR'));
+        scored.slice(0, 6).forEach(item => addCandidate(item.cand));
+      }
+
+      return rankSuggestionsByContext(suggestions, word, prevWord, nextWord, contextWords).slice(0, 6);
+    }
+
+    function rankSuggestionsByContext(suggestions, originalWord, prevWord, nextWord, contextWords) {
+      if (!Array.isArray(suggestions) || suggestions.length <= 1) return suggestions || [];
+
+      const origLower = (originalWord || '').toLowerCase();
+      const origNorm = normalizeWord(origLower);
+      const prevLower = (prevWord || '').toLowerCase();
+      const nextLower = (nextWord || '').toLowerCase();
+      const ctxSet = new Set((Array.isArray(contextWords) ? contextWords : []).map(w => (w || '').toLowerCase()));
+      const ctxNormEnds2 = new Set();
+      const ctxNormEnds3 = new Set();
+
+      ctxSet.forEach(cw => {
+        const cn = normalizeWord(cw);
+        if (cn.length >= 2) ctxNormEnds2.add(cn.slice(-2));
+        if (cn.length >= 3) ctxNormEnds3.add(cn.slice(-3));
+      });
+
+      const pluralDeterminers = new Set(['os', 'as', 'uns', 'umas', 'meus', 'minhas', 'teus', 'tuas', 'seus', 'suas', 'nossos', 'nossas', 'estes', 'estas', 'esses', 'essas', 'aqueles', 'aquelas', 'muitos', 'muitas', 'poucos', 'poucas', 'vários', 'várias', 'dois', 'duas', 'três']);
+      const singularDeterminers = new Set(['o', 'a', 'um', 'uma', 'meu', 'minha', 'teu', 'tua', 'seu', 'sua', 'nosso', 'nossa', 'este', 'esta', 'esse', 'essa', 'aquele', 'aquela', 'cada', 'algum', 'alguma', 'nenhum', 'nenhuma']);
+      const verbPronouns = new Set(['eu', 'tu', 'ele', 'ela', 'nós', 'eles', 'elas', 'não', 'já', 'sempre', 'também', 'ainda', 'só', 'me', 'te', 'se', 'nos', 'lhe']);
+
+      const scoredList = suggestions.map((cand, index) => {
+        const cLower = (cand || '').toLowerCase();
+        const cNorm = normalizeWord(cLower);
+        let score = 0;
+
+        // 1. Mantém prioridade natural da lista original
+        score -= index * 4;
+
+        // 2. Proximidade ortográfica direta com a palavra digitada
+        if (cNorm === origNorm) score += 35;
+        if (cLower[0] === origLower[0]) score += 8;
+        if (cLower.length === origLower.length) score += 6;
+        const dist = computeLevenshteinDistance(origLower, cLower);
+        if (dist <= 2) score += (3 - dist) * 10;
+
+        // 3. Concordância com palavra anterior e seguinte no contexto
+        if (pluralDeterminers.has(prevLower)) {
+          if (cLower.endsWith('s') || cLower.endsWith('ões') || cLower.endsWith('ães') || cLower.endsWith('ns')) {
+            score += 28;
+          } else {
+            score -= 10;
+          }
+        } else if (singularDeterminers.has(prevLower)) {
+          if (!cLower.endsWith('s') || cLower.endsWith('ês') || cLower.endsWith('is') || cLower.endsWith('us')) {
+            score += 24;
+          } else {
+            score -= 8;
+          }
+        }
+
+        if (verbPronouns.has(prevLower)) {
+          if (/(ar|er|ir|ou|iu|ava|ia|em|am|ão|e|a|o)$/.test(cLower)) {
+            score += 18;
+          }
+        }
+
+        // Se a palavra seguinte parece verbo no singular/plural, ajusta coerência
+        if (nextLower) {
+          if (/(a|e|i|o|u)$/.test(nextLower) && !cLower.endsWith('s')) {
+            score += 6;
+          }
+        }
+
+        // 4. Harmonia poética/sonora com outras palavras já escritas no texto
+        if (ctxSet.has(cLower)) {
+          score += 14;
+        }
+        if (cNorm.length >= 3 && ctxNormEnds3.has(cNorm.slice(-3))) {
+          score += 12;
+        } else if (cNorm.length >= 2 && ctxNormEnds2.has(cNorm.slice(-2))) {
+          score += 6;
+        }
+
+        return { cand, score, index };
+      });
+
+      scoredList.sort((a, b) => b.score - a.score || a.index - b.index);
+      return scoredList.map(item => item.cand);
+    }
+
+    function analyzeWordGrammarAndOrthography(word, prevWord, nextWord, isFinishedWord, contextWords) {
+      if (!word || !isFinishedWord) return null;
       const lower = word.toLowerCase();
-      if (lower.length < 2) return false;
+      if (lower.length < 2) return null;
       // Ignora números ou siglas em caixa alta
       if (/^\d+$/.test(lower) || (word.length >= 2 && word === word.toUpperCase() && /[A-ZÁÀÂÃÉÊÍÓÔÕÚÜÇ]/.test(word))) {
-        return false;
+        return null;
       }
 
       const prevLower = (prevWord || '').toLowerCase();
       const nextLower = (nextWord || '').toLowerCase();
 
-      // 1. Repetição imediata da mesma palavra (ex.: "de de", "a a", "o o")
+      // 1. Repetição imediata da mesma palavra
       if (prevLower && prevLower === lower && !['ha', 'há', 'muito', 'bem', 'mais', 'não', 'sim'].includes(lower)) {
-        return true;
+        return {
+          category: 'Repetição',
+          reason: `A palavra "${word}" está repetida em seguida.`,
+          suggestions: [word],
+          removeDuplicate: true
+        };
       }
 
-      // 2. Regras gramaticais contextuais simples
-      // "a gente" vs "agente" (quando seguido de verbo na 3ª pessoa / plural)
+      // 2. Crase obrigatória em locuções femininas e antes de substantivos femininos após verbos de movimento
+      const feminineCraseNouns = ['noite', 'tarde', 'manhã', 'lua', 'estrela', 'cidade', 'praia', 'escola', 'casa', 'janela', 'porta', 'rua', 'beira', 'sombra', 'luz', 'frente', 'procura', 'espera', 'medida', 'proporção', 'vezes', 'pressas', 'escondidas'];
+      if (lower === 'a' && ['medida', 'proporção', 'espera', 'procura', 'beira', 'sombra', 'luz', 'frente', 'noite', 'tarde'].includes(nextLower)) {
+        return {
+          category: 'Crase (`)',
+          reason: `Locução feminina exige crase: "à ${nextWord}".`,
+          suggestions: ['à']
+        };
+      }
+      if (lower === 'as' && ['vezes', 'pressas', 'escondidas', 'claras', 'escuras', 'tontas', 'cegas', 'margens'].includes(nextLower)) {
+        return {
+          category: 'Crase (`)',
+          reason: `Locução feminina plural exige crase: "às ${nextWord}".`,
+          suggestions: ['às']
+        };
+      }
+      if (['vou', 'vai', 'vamos', 'vão', 'fui', 'foi', 'foram', 'cheguei', 'chegou', 'voltei', 'voltou', 'irei', 'irá'].includes(prevLower) &&
+          lower === 'a' && feminineCraseNouns.includes(nextLower)) {
+        return {
+          category: 'Crase (`)',
+          reason: `Preposição "a" + artigo "a" antes de "${nextWord}" pede crase.`,
+          suggestions: ['à']
+        };
+      }
+
+      // 3. Regras gramaticais contextuais
       if (lower === 'agente' && ['vai', 'vamos', 'foi', 'fomos', 'está', 'estamos', 'tem', 'temos', 'pode', 'podemos', 'quer', 'queremos', 'faz', 'fazemos', 'sabe', 'sabemos'].includes(nextLower)) {
-        return true;
+        return {
+          category: 'Gramática',
+          reason: 'Para pronome pessoal (nós), escreve-se separado: "a gente".',
+          suggestions: ['a gente']
+        };
       }
-      // "a gente vamos / fomos / estamos / temos" -> concordância verbal incorreta após "gente"
       if (prevLower === 'gente' && ['vamos', 'fomos', 'estamos', 'temos', 'fazemos', 'podemos', 'queremos', 'sabemos', 'somos'].includes(lower)) {
-        return true;
+        const singularMap = {
+          vamos: 'vai', fomos: 'foi', estamos: 'está', temos: 'tem',
+          fazemos: 'faz', podemos: 'pode', queremos: 'quer', sabemos: 'sabe', somos: 'é'
+        };
+        return {
+          category: 'Concordância verbal',
+          reason: '"A gente" pede o verbo na 3ª pessoa do singular.',
+          suggestions: [singularMap[lower] || 'vai']
+        };
       }
-      // "fazem" / "haviam" impessoal de tempo decorrido ("fazem dois anos", "haviam muitas pessoas")
       if (lower === 'fazem' && ['dias', 'meses', 'anos', 'horas', 'semanas', 'séculos', 'minutos'].includes(nextLower)) {
-        return true;
+        return {
+          category: 'Verbo impessoal',
+          reason: 'Verbo "fazer" indicando tempo decorrido fica no singular: "faz".',
+          suggestions: ['faz']
+        };
       }
       if (lower === 'haviam' && ['muitas', 'muitos', 'pessoas', 'coisas', 'dias', 'anos', 'razões'].includes(nextLower)) {
-        return true;
+        return {
+          category: 'Verbo impessoal',
+          reason: 'Verbo "haver" no sentido de existir fica no singular: "havia".',
+          suggestions: ['havia']
+        };
       }
-      // Concordância nominal básica artigo + substantivo/adjetivo com número divergente
+
+      // Concordância nominal básica artigo/pronome + substantivo
       if ((prevLower === 'os' || prevLower === 'uns' || prevLower === 'meus' || prevLower === 'teus' || prevLower === 'seus' || prevLower === 'nossos') &&
           ['poema', 'verso', 'dia', 'tempo', 'olho', 'sonho', 'caminho', 'livro', 'texto', 'homem', 'menino', 'amigo'].includes(lower)) {
-        return true;
+        return {
+          category: 'Concordância nominal',
+          reason: `O determinante "${prevWord}" está no plural.`,
+          suggestions: [lower === 'homem' ? 'homens' : lower + 's']
+        };
       }
       if ((prevLower === 'as' || prevLower === 'umas' || prevLower === 'minhas' || prevLower === 'tuas' || prevLower === 'suas' || prevLower === 'nossas') &&
           ['palavra', 'folha', 'noite', 'vida', 'coisa', 'casa', 'flor', 'pessoa', 'mulher', 'menina', 'amiga'].includes(lower)) {
-        return true;
+        return {
+          category: 'Concordância nominal',
+          reason: `O determinante "${prevWord}" está no plural.`,
+          suggestions: [lower === 'flor' ? 'flores' : lower === 'mulher' ? 'mulheres' : lower + 's']
+        };
       }
       if ((prevLower === 'o' || prevLower === 'um' || prevLower === 'meu' || prevLower === 'teu' || prevLower === 'seu' || prevLower === 'nosso') &&
           ['poemas', 'versos', 'dias', 'tempos', 'olhos', 'sonhos', 'caminhos', 'livros', 'textos', 'homens', 'meninos', 'amigos'].includes(lower)) {
-        return true;
+        return {
+          category: 'Concordância nominal',
+          reason: `O determinante "${prevWord}" está no singular.`,
+          suggestions: [lower === 'homens' ? 'homem' : lower.slice(0, -1)]
+        };
       }
       if ((prevLower === 'a' || prevLower === 'uma' || prevLower === 'minha' || prevLower === 'tua' || prevLower === 'sua' || prevLower === 'nossa') &&
           ['palavras', 'folhas', 'noites', 'vidas', 'coisas', 'casas', 'flores', 'pessoas', 'mulheres', 'meninas', 'amigas'].includes(lower)) {
-        return true;
+        return {
+          category: 'Concordância nominal',
+          reason: `O determinante "${prevWord}" está no singular.`,
+          suggestions: [lower === 'flores' ? 'flor' : lower === 'mulheres' ? 'mulher' : lower.slice(0, -1)]
+        };
       }
+
       // "mim" antes de infinitivo ("para mim fazer")
       if (lower === 'mim' && ['fazer', 'ir', 'ver', 'ler', 'escrever', 'dizer', 'falar', 'amar', 'viver', 'ser', 'estar', 'ter'].includes(nextLower)) {
-        return true;
+        return {
+          category: 'Pronome sujeito',
+          reason: 'Antes de verbo no infinitivo, usa-se o pronome reto "eu".',
+          suggestions: ['eu']
+        };
       }
-      // "porque" em início de pergunta direta ou antes de ponto de interrogação
+
+      // "porque" em início de pergunta
       if (lower === 'porque' && !prevLower && nextLower) {
-        return true;
+        return {
+          category: 'Uso dos porquês',
+          reason: 'Em início de frase interrogativa, usa-se separado: "por que".',
+          suggestions: ['por que', 'por quê']
+        };
       }
 
-      // 3. Grafias explicitamente erradas
-      if (EXPLICIT_WRONG_WORDS.has(lower)) {
-        return true;
+      // 4. Grafias explicitamente mapeadas (acento, cedilha, hífen, conjugação)
+      if (ORTHOGRAPHY_SUGGESTIONS_MAP[lower]) {
+        const entry = ORTHOGRAPHY_SUGGESTIONS_MAP[lower];
+        return {
+          category: entry.category,
+          reason: entry.reason,
+          suggestions: entry.suggestions
+        };
       }
 
-      // 4. Palavra conhecida no dicionário
+      // 5. Palavra conhecida no dicionário
       if (PORTUGUESE_BASE_WORDS.has(lower)) {
-        return false;
+        return null;
       }
 
-      // 5. Se a forma sem acento/cedilha existir APENAS com acento/cedilha no dicionário, está escrita errada
+      // 6. Se a forma sem acento/cedilha existir APENAS com acento/cedilha no dicionário
       const norm = normalizeWord(lower);
       const validForms = NORMALIZED_TO_VALID_FORMS.get(norm);
       if (validForms && validForms.size > 0 && !validForms.has(lower)) {
-        return true;
+        const formsList = Array.from(validForms);
+        const hasCedilla = formsList.some(f => f.includes('ç'));
+        const hasHyphen = formsList.some(f => f.includes('-'));
+        return {
+          category: hasHyphen ? 'Hífen' : hasCedilla ? 'Cedilha / Acento' : 'Acentuação',
+          reason: `Esta palavra exige grafia acentuada ou com cedilha/hífen.`,
+          suggestions: formsList.slice(0, 5)
+        };
       }
 
-      // 6. Flexões comuns regulares do português (plural, diminutivo, gerúndio, particípio, advérbio -mente)
+      // 7. Flexões comuns regulares do português
       if (
         (lower.endsWith('s') && PORTUGUESE_BASE_WORDS.has(lower.slice(0, -1))) ||
         (lower.endsWith('es') && PORTUGUESE_BASE_WORDS.has(lower.slice(0, -2))) ||
@@ -1774,11 +2089,160 @@
         (lower.endsWith('endo') && PORTUGUESE_BASE_WORDS.has(lower.slice(0, -4) + 'er')) ||
         (lower.endsWith('indo') && PORTUGUESE_BASE_WORDS.has(lower.slice(0, -4) + 'ir'))
       ) {
-        return false;
+        return null;
       }
 
-      // 7. Palavra desconhecida no léxico em português
-      return true;
+      // 8. Palavra desconhecida no léxico em português -> sugere palavras próximas
+      const nearby = findDictionarySuggestionsForWord(word, prevWord, nextWord, contextWords);
+      return {
+        category: 'Ortografia',
+        reason: nearby.length > 0 ? 'Palavra não encontrada no dicionário. Veja sugestões:' : 'Palavra não reconhecida no dicionário em português.',
+        suggestions: nearby
+      };
+    }
+
+    function hasWordSpellingOrGrammarError(word, prevWord, nextWord, isFinishedWord) {
+      return Boolean(analyzeWordGrammarAndOrthography(word, prevWord, nextWord, isFinishedWord));
+    }
+
+    let currentSpellAnalysisTokens = [];
+    let activeSuggestionTarget = null;
+
+    function preserveInitialCapitalization(originalWord, replacement) {
+      if (!originalWord || !replacement) return replacement;
+      if (originalWord === originalWord.toUpperCase() && originalWord.length > 1) {
+        return replacement.toUpperCase();
+      }
+      if (originalWord[0] === originalWord[0].toUpperCase()) {
+        return replacement.charAt(0).toUpperCase() + replacement.slice(1);
+      }
+      return replacement;
+    }
+
+    function closeSpellSuggestionPopover() {
+      const popover = document.getElementById('spell-suggestion-popover');
+      if (popover) {
+        popover.classList.add('hidden');
+      }
+      activeSuggestionTarget = null;
+    }
+
+    function applySpellSuggestion(replacement, removeDuplicate) {
+      const editor = document.getElementById('poem-editor');
+      if (!editor || !activeSuggestionTarget) return;
+
+      const text = editor.value || '';
+      const { start, end, word } = activeSuggestionTarget;
+
+      if (removeDuplicate) {
+        // Remove a palavra repetida e eventual espaço duplicado antes dela
+        const sliceStart = start > 0 && text[start - 1] === ' ' ? start - 1 : start;
+        editor.value = text.slice(0, sliceStart) + text.slice(end);
+        editor.focus();
+        editor.setSelectionRange(sliceStart, sliceStart);
+      } else {
+        const finalWord = preserveInitialCapitalization(word, replacement);
+        editor.value = text.slice(0, start) + finalWord + text.slice(end);
+        const nextCursor = start + finalWord.length;
+        editor.focus();
+        editor.setSelectionRange(nextCursor, nextCursor);
+      }
+
+      closeSpellSuggestionPopover();
+      handleEditorInput();
+    }
+
+    function showSpellSuggestionPopoverForToken(tokenInfo, clientX, clientY) {
+      const popover = document.getElementById('spell-suggestion-popover');
+      const listEl = document.getElementById('spell-popover-suggestions');
+      const editor = document.getElementById('poem-editor');
+      if (!popover || !listEl || !editor) return;
+
+      if (!tokenInfo || !tokenInfo.analysis) {
+        closeSpellSuggestionPopover();
+        return;
+      }
+
+      const { suggestions, removeDuplicate } = tokenInfo.analysis;
+      if (!removeDuplicate && (!Array.isArray(suggestions) || suggestions.length === 0)) {
+        closeSpellSuggestionPopover();
+        return;
+      }
+
+      activeSuggestionTarget = tokenInfo;
+      listEl.innerHTML = '';
+
+      if (removeDuplicate) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.style.borderRadius = '0';
+        btn.className = 'w-full text-left px-3.5 py-2 text-xs sm:text-sm font-serif text-ink-light dark:text-ink-dark hover:bg-accent-soft hover:text-accent dark:hover:text-accent-light transition cursor-pointer';
+        btn.textContent = 'Remover repetição';
+        btn.onclick = () => applySpellSuggestion('', true);
+        listEl.appendChild(btn);
+      } else {
+        suggestions.forEach((sug) => {
+          const formatted = preserveInitialCapitalization(tokenInfo.word, sug);
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.style.borderRadius = '0';
+          btn.className = 'w-full text-left px-3.5 py-2 text-xs sm:text-sm font-serif text-ink-light dark:text-ink-dark hover:bg-accent-soft hover:text-accent dark:hover:text-accent-light transition cursor-pointer';
+          btn.textContent = formatted;
+          btn.onclick = () => applySpellSuggestion(sug, false);
+          listEl.appendChild(btn);
+        });
+      }
+
+      popover.classList.remove('hidden');
+
+      const editorRect = editor.getBoundingClientRect();
+      const popRect = popover.getBoundingClientRect();
+      const baseX = typeof clientX === 'number' && clientX > 0 ? clientX : editorRect.left + 24;
+      const baseY = typeof clientY === 'number' && clientY > 0 ? clientY + 12 : editorRect.top + 48;
+
+      const maxLeft = Math.max(12, window.innerWidth - popRect.width - 12);
+      const maxTop = Math.max(12, window.innerHeight - popRect.height - 12);
+      const left = Math.min(maxLeft, Math.max(12, baseX - popRect.width / 2));
+      const top = baseY > maxTop ? Math.max(12, baseY - popRect.height - 24) : Math.max(12, baseY);
+
+      popover.style.left = `${left}px`;
+      popover.style.top = `${top}px`;
+    }
+
+    function findAnalyzedTokenAtOffset(offset) {
+      if (!Array.isArray(currentSpellAnalysisTokens)) return null;
+      return currentSpellAnalysisTokens.find(t => offset >= t.start && offset <= t.end) || null;
+    }
+
+    function inspectEditorWordInteraction(e, isContextMenu) {
+      const editor = document.getElementById('poem-editor');
+      if (!editor) return;
+
+      updateSpellingOverlay();
+
+      let charOffset = typeof editor.selectionStart === 'number' ? editor.selectionStart : -1;
+
+      // Em clique direito no desktop, tenta localizar exatamente o ponto sob o ponteiro
+      if (isContextMenu && e && typeof e.clientX === 'number' && typeof e.clientY === 'number') {
+        if (document.caretRangeFromPoint) {
+          const range = document.caretRangeFromPoint(e.clientX, e.clientY);
+          if (range && typeof range.startOffset === 'number') {
+            // Usa o cursor se já estiver na palavra ou mantém seleção atual
+          }
+        }
+      }
+
+      const token = findAnalyzedTokenAtOffset(charOffset);
+      if (token && token.analysis) {
+        if (isContextMenu && e) {
+          e.preventDefault();
+        }
+        const cx = e && typeof e.clientX === 'number' ? e.clientX : undefined;
+        const cy = e && typeof e.clientY === 'number' ? e.clientY : undefined;
+        showSpellSuggestionPopoverForToken(token, cx, cy);
+      } else if (!isContextMenu) {
+        closeSpellSuggestionPopover();
+      }
     }
 
     function updateSpellingOverlay() {
@@ -1788,6 +2252,7 @@
 
       const text = editor.value || '';
       const cursorPos = typeof editor.selectionStart === 'number' ? editor.selectionStart : text.length;
+      const newAnalyzedTokens = [];
 
       // Tokeniza preservando espaços, quebras de linha e pontuação com fidelidade absoluta
       const tokenRegex = /([a-zA-ZáàâãéêíóôõúüçÁÀÂÃÉÊÍÓÔÕÚÜÇ-]+)|([^a-zA-ZáàâãéêíóôõúüçÁÀÂÃÉÊÍÓÔÕÚÜÇ-]+)/g;
@@ -1805,6 +2270,7 @@
       const wordTokens = tokens.filter(t => t.isWord);
       const wordIndexMap = new Map();
       wordTokens.forEach((wt, idx) => wordIndexMap.set(wt, idx));
+      const allContextWords = wordTokens.map(wt => wt.value);
 
       let html = '';
       for (const tok of tokens) {
@@ -1817,18 +2283,25 @@
         const prevWord = wIdx > 0 ? wordTokens[wIdx - 1].value : '';
         const nextWord = wIdx < wordTokens.length - 1 ? wordTokens[wIdx + 1].value : '';
 
-        // Só marca depois que a pessoa termina de digitar a palavra (cursor fora ou após delimitador)
+        // Só marca depois que a pessoa termina de digitar a palavra no final do texto
         const isBeingTypedAtEnd = tok.end === text.length && cursorPos === text.length;
-        const isCursorInside = cursorPos > tok.start && cursorPos <= tok.end;
-        const isFinishedWord = !isBeingTypedAtEnd && !isCursorInside;
+        const isFinishedWord = !isBeingTypedAtEnd;
 
-        const hasError = hasWordSpellingOrGrammarError(tok.value, prevWord, nextWord, isFinishedWord);
-        if (hasError) {
+        const analysis = analyzeWordGrammarAndOrthography(tok.value, prevWord, nextWord, isFinishedWord, allContextWords);
+        if (analysis) {
+          newAnalyzedTokens.push({
+            word: tok.value,
+            start: tok.start,
+            end: tok.end,
+            analysis
+          });
           html += `<span class="brecha-spell-error">${escapeHtmlForOverlay(tok.value)}</span>`;
         } else {
           html += escapeHtmlForOverlay(tok.value);
         }
       }
+
+      currentSpellAnalysisTokens = newAnalyzedTokens;
 
       // Garante altura idêntica quando termina com quebra de linha
       if (text.endsWith('\n')) {
@@ -2820,10 +3293,24 @@
       if (editor && currentPoem) {
         editor.value = currentPoem.content || '';
         appState.wordUsage.lastWordTotal = countWords(currentPoem.content || '');
-        editor.addEventListener('input', handleEditorInput);
-        editor.addEventListener('click', updateEditorMetricsAndRhymes);
+        editor.addEventListener('input', () => {
+          closeSpellSuggestionPopover();
+          handleEditorInput();
+        });
+        editor.addEventListener('click', (e) => {
+          updateEditorMetricsAndRhymes();
+          setTimeout(() => inspectEditorWordInteraction(e, false), 10);
+        });
+        editor.addEventListener('contextmenu', (e) => {
+          setTimeout(() => inspectEditorWordInteraction(e, true), 0);
+        });
+        editor.addEventListener('touchend', (e) => {
+          const touch = e.changedTouches && e.changedTouches[0];
+          setTimeout(() => inspectEditorWordInteraction(touch || e, false), 60);
+        }, { passive: true });
         editor.addEventListener('keyup', updateEditorMetricsAndRhymes);
         editor.addEventListener('scroll', () => {
+          closeSpellSuggestionPopover();
           const gutter = document.getElementById('meter-gutter');
           const overlay = document.getElementById('poem-spell-overlay');
           if (gutter) gutter.scrollTop = editor.scrollTop;
@@ -2837,6 +3324,15 @@
           setTimeout(syncViewportHeightForKeyboard, 80);
         });
       }
+
+      document.addEventListener('mousedown', (e) => {
+        const popover = document.getElementById('spell-suggestion-popover');
+        const editorEl = document.getElementById('poem-editor');
+        if (!popover || popover.classList.contains('hidden')) return;
+        if (!popover.contains(e.target) && e.target !== editorEl) {
+          closeSpellSuggestionPopover();
+        }
+      });
 
       renderPoemsList();
       updatePlanUI();
