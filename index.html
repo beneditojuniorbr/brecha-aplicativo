@@ -222,6 +222,28 @@
       caret-color: #3B82F6;
     }
 
+    /* Camada espelho sincronizada para linha vermelha exatamente sob palavras com erro */
+    .brecha-editor-layer {
+      font-family: 'Lora', Georgia, serif;
+      line-height: 1.75rem;
+      letter-spacing: normal;
+      word-spacing: normal;
+      tab-size: 4;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+      overflow-wrap: break-word;
+    }
+
+    .brecha-spell-error {
+      color: transparent;
+      text-decoration-line: underline;
+      text-decoration-style: solid;
+      text-decoration-color: #ef4444;
+      text-decoration-thickness: 2px;
+      text-underline-offset: 3px;
+      text-decoration-skip-ink: none;
+    }
+
     .sidebar-panel {
       transition: width 0.25s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease, transform 0.25s ease;
     }
@@ -689,11 +711,20 @@
 
             <!-- CONTAINER DO TEXTAREA + MÉTRICA SILENCIOSA -->
             <div class="relative flex-1 flex min-h-0">
-              <textarea
-                id="poem-editor"
-                class="w-full h-full resize-none bg-transparent font-serif text-lg sm:text-xl text-ink-light dark:text-ink-dark focus:outline-none pr-12 select-text"
-                spellcheck="false"
-              ></textarea>
+              <div class="relative flex-1 h-full min-w-0">
+                <!-- Camada visual de sublinhação vermelha apenas sob palavras erradas -->
+                <div
+                  id="poem-spell-overlay"
+                  aria-hidden="true"
+                  class="brecha-editor-layer pointer-events-none absolute inset-0 overflow-hidden text-lg sm:text-xl text-transparent pr-12 select-none"
+                ></div>
+
+                <textarea
+                  id="poem-editor"
+                  class="brecha-editor-layer relative z-10 w-full h-full resize-none bg-transparent text-lg sm:text-xl text-ink-light dark:text-ink-dark focus:outline-none pr-12 select-text"
+                  spellcheck="false"
+                ></textarea>
+              </div>
 
               <!-- Régua lateral discreta de sílabas poéticas -->
               <div id="meter-gutter" class="w-10 shrink-0 pt-1 text-right font-sans text-[11px] text-ink-muted/70 dark:text-ink-darkMuted/60 overflow-hidden pointer-events-none select-none space-y-[15px]"></div>
@@ -1483,7 +1514,18 @@
       'saber', 'sabor', 'saída', 'sal', 'sangue', 'saudade', 'segredo', 'semente', 'sentido', 'sentimento', 'ser', 'serenidade', 'sereno', 'serra', 'sertão', 'silêncio', 'sinal', 'sincero', 'sino', 'sobre', 'sol', 'soledade', 'solidão', 'sombra', 'som', 'sonhar', 'sonho', 'sorriso', 'sorte', 'suave', 'súplica', 'suspiro',
       'tarde', 'teia', 'tempestade', 'tempo', 'ternura', 'terra', 'tesouro', 'texto', 'tinta', 'toque', 'tormenta', 'trilha', 'tristeza', 'trovão', 'tudo',
       'último', 'universo',
-      'vaga', 'vazio', 'vela', 'velho', 'vencer', 'vento', 'verão', 'verdade', 'verde', 'verso', 'véu', 'viagem', 'vida', 'vento', 'vigor', 'vinho', 'visão', 'viver', 'voar', 'volta', 'voltar', 'vontade', 'voz'
+      'vaga', 'vazio', 'vela', 'velho', 'vencer', 'vento', 'verão', 'verdade', 'verde', 'verso', 'véu', 'viagem', 'vida', 'vigor', 'vinho', 'visão', 'viver', 'voar', 'volta', 'voltar', 'vontade', 'voz',
+      'acalanto', 'encanto', 'pranto', 'espanto', 'canto', 'manto', 'santo', 'tanto', 'quanto', 'recanto', 'desencanto',
+      'mente', 'sente', 'frente', 'gente', 'quente', 'presente', 'ausente', 'contente', 'valente', 'ardente', 'nascente', 'poente', 'corrente', 'semente', 'repente', 'transparente', 'diferente', 'inocente', 'sorridente',
+      'mente', 'mente', 'luzente', 'crescente', 'cadente', 'silente', 'dolente', 'clemente',
+      'fado', 'lado', 'passado', 'calado', 'cansado', 'amado', 'guardado', 'sonhado', 'molhado', 'estrelado', 'encantado', 'abandonado', 'enamorado', 'desesperado', 'iluminado',
+      'vida', 'ferida', 'partida', 'despedida', 'querida', 'guarida', 'medida', 'batida', 'saída', 'perdida', 'esquecida', 'prometida', 'vivida', 'sentida', 'sofrida', 'acolhida', 'florida',
+      'ura', 'ternura', 'doçura', 'amargura', 'loucura', 'altura', 'procura', 'ventura', 'criatura', 'figura', 'pintura', 'escritura', 'leitura', 'frescura', 'bravura', 'escuridão', 'clarão', 'imensidão',
+      'eza', 'beleza', 'tristeza', 'certeza', 'leveza', 'firmeza', 'natureza', 'pureza', 'grandeza', 'riqueza', 'pobreza', 'delicadeza', 'gentileza', 'sutileza', 'nobreza',
+      'ismo', 'abismo', 'lirismo', 'batismo', 'heroísmo', 'romantismo', 'realismo', 'otimismo', 'altruísmo',
+      'ente', 'mente', 'verso', 'universo', 'disperso', 'imerso', 'perverso', 'inverso', 'diverso', 'converso',
+      'ilha', 'trilha', 'brilha', 'maravilha', 'partilha', 'centelha', 'velha', 'abelha', 'orelha', 'vermelha', 'espelha', 'aconselha',
+      'eiro', 'primeiro', 'inteiro', 'derradeiro', 'cheiro', 'beijo', 'desejo', 'ensejo', 'cortejos', 'lampejo', 'despejo', 'bocejo', 'gracejo', 'sertanejo', 'caranguejo'
     ];
 
     const SYNONYMS_MAP = {
@@ -1494,6 +1536,309 @@
       amor: ['carinho', 'ternura', 'paixão', 'afeto', 'cuidado', 'entrega'],
       tempo: ['instante', 'hora', 'momento', 'passo', 'ciclo', 'duração']
     };
+
+    // Base léxica e palavras comuns do português para validação ortográfica e gramatical
+    const PORTUGUESE_BASE_WORDS = new Set([
+      'a', 'à', 'às', 'ao', 'aos', 'o', 'os', 'as', 'um', 'uma', 'uns', 'umas',
+      'de', 'do', 'da', 'dos', 'das', 'em', 'no', 'na', 'nos', 'nas', 'num', 'numa',
+      'por', 'pelo', 'pela', 'pelos', 'pelas', 'para', 'pra', 'com', 'sem', 'sob', 'sobre',
+      'entre', 'até', 'após', 'ante', 'contra', 'desde', 'perante',
+      'e', 'ou', 'mas', 'porém', 'contudo', 'todavia', 'entretanto', 'portanto', 'logo', 'pois',
+      'que', 'quem', 'qual', 'quais', 'cujo', 'cuja', 'cujos', 'cujas', 'onde', 'quando', 'como', 'quanto', 'quanta', 'quantos', 'quantas',
+      'porque', 'porquê', 'se', 'caso', 'embora', 'conforme', 'enquanto', 'assim', 'também', 'nem',
+      'eu', 'tu', 'ele', 'ela', 'nós', 'vós', 'eles', 'elas', 'me', 'te', 'se', 'nos', 'vos', 'lhe', 'lhes',
+      'mim', 'ti', 'si', 'comigo', 'contigo', 'consigo', 'conosco', 'convosco',
+      'meu', 'minha', 'meus', 'minhas', 'teu', 'tua', 'teus', 'tuas', 'seu', 'sua', 'seus', 'suas',
+      'nosso', 'nossa', 'nossos', 'nossas', 'este', 'esta', 'estes', 'estas', 'isto',
+      'esse', 'essa', 'esses', 'essas', 'isso', 'aquele', 'aquela', 'aqueles', 'aquelas', 'aquilo',
+      'mesmo', 'mesma', 'mesmos', 'mesmas', 'próprio', 'própria', 'outro', 'outra', 'outros', 'outras',
+      'todo', 'toda', 'todos', 'todas', 'tudo', 'nada', 'algo', 'alguém', 'ninguém', 'cada', 'algum', 'alguma', 'alguns', 'algumas', 'nenhum', 'nenhuma',
+      'muito', 'muita', 'muitos', 'muitas', 'pouco', 'pouca', 'poucos', 'poucas', 'mais', 'menos', 'tanto', 'tanta', 'tantos', 'tantas',
+      'não', 'sim', 'já', 'ainda', 'sempre', 'nunca', 'jamais', 'hoje', 'ontem', 'amanhã', 'agora', 'depois', 'antes', 'cedo', 'tarde',
+      'aqui', 'aí', 'ali', 'lá', 'cá', 'dentro', 'fora', 'perto', 'longe', 'acima', 'abaixo', 'atrás', 'adiante', 'além',
+      'bem', 'mal', 'bom', 'boa', 'bons', 'boas', 'mau', 'má', 'maus', 'más', 'melhor', 'pior', 'maior', 'menor', 'grande', 'grandes', 'pequeno', 'pequena', 'pequenos', 'pequenas',
+      'novo', 'nova', 'novos', 'novas', 'velho', 'velha', 'velhos', 'velhas', 'belo', 'bela', 'belos', 'belas', 'bonito', 'bonita', 'feio', 'feia',
+      'claro', 'clara', 'escuro', 'escura', 'alto', 'alta', 'baixo', 'baixa', 'longo', 'longa', 'curto', 'curta', 'forte', 'fraco', 'fraca',
+      'doce', 'amargo', 'amarga', 'suave', 'leve', 'pesado', 'pesada', 'quente', 'frio', 'fria', 'seco', 'seca', 'molhado', 'molhada',
+      'vivo', 'viva', 'vivos', 'vivas', 'morto', 'morta', 'cheio', 'cheia', 'vazio', 'vazia', 'aberto', 'aberta', 'fechado', 'fechada',
+      'certo', 'certa', 'certos', 'certas', 'errado', 'errada', 'errados', 'erradas', 'verdadeiro', 'verdadeira', 'falso', 'falsa',
+      'são', 'sou', 'és', 'é', 'somos', 'sois', 'era', 'eras', 'éramos', 'eram', 'fui', 'foi', 'fomos', 'foram', 'seja', 'sejam', 'fosse', 'fossem', 'será', 'serão', 'seria', 'seriam', 'sendo', 'sido',
+      'estou', 'estás', 'está', 'estamos', 'estão', 'estava', 'estavam', 'estive', 'esteve', 'estiveram', 'esteja', 'estejam', 'estivesse', 'estará', 'estarão', 'estando', 'estado',
+      'tenho', 'tens', 'tem', 'temos', 'têm', 'tinha', 'tinham', 'tive', 'teve', 'tiveram', 'tenha', 'tenham', 'tivesse', 'terá', 'terão', 'ter', 'tendo', 'tido',
+      'há', 'havia', 'haviam', 'houve', 'haverá', 'haver', 'havendo', 'havido',
+      'faço', 'faz', 'fazemos', 'fazem', 'fazia', 'faziam', 'fiz', 'fez', 'fizeram', 'faça', 'façam', 'fizesse', 'fará', 'farão', 'fazer', 'fazendo', 'feito', 'feita',
+      'vou', 'vais', 'vai', 'vamos', 'vão', 'ia', 'iam', 'fui', 'foi', 'foram', 'vá', 'vão', 'ir', 'indo', 'ido',
+      'venho', 'vens', 'vem', 'vimos', 'vêm', 'vinha', 'vim', 'veio', 'vieram', 'venha', 'vir', 'vindo',
+      'digo', 'diz', 'dizemos', 'dizem', 'dizia', 'disse', 'disseram', 'diga', 'dizer', 'dizendo', 'dito', 'dita',
+      'vejo', 'vê', 'vemos', 'veem', 'via', 'vi', 'viu', 'viram', 'veja', 'ver', 'vendo', 'visto', 'vista',
+      'sei', 'sabes', 'sabe', 'sabemos', 'sabem', 'sabia', 'soube', 'saiba', 'saber', 'sabendo',
+      'quero', 'quer', 'queremos', 'querem', 'queria', 'quis', 'quiseram', 'queira', 'querer',
+      'posso', 'pode', 'podemos', 'podem', 'podia', 'pude', 'pôde', 'puderam', 'possa', 'poder',
+      'amo', 'amas', 'ama', 'amamos', 'amam', 'amava', 'amei', 'amou', 'amaram', 'ame', 'amar', 'amando', 'amado', 'amada',
+      'sinto', 'sente', 'sentimos', 'sentem', 'sentia', 'senti', 'sentiu', 'sentiram', 'sinta', 'sentir', 'sentindo', 'sentido',
+      'vivo', 'vive', 'vivemos', 'vivem', 'vivia', 'vivi', 'viveu', 'viveram', 'viva', 'viver', 'vivendo', 'vivido',
+      'olho', 'olha', 'olhamos', 'olham', 'olhava', 'olhei', 'olhou', 'olharam', 'olhe', 'olhar', 'olhando',
+      'choro', 'chora', 'choramos', 'choram', 'chorava', 'chorei', 'chorou', 'choraram', 'chore', 'chorar', 'chorando',
+      'canto', 'canta', 'cantamos', 'cantam', 'cantava', 'cantei', 'cantou', 'cantaram', 'cante', 'cantar', 'cantando',
+      'sonho', 'sonha', 'sonhamos', 'sonham', 'sonhava', 'sonhei', 'sonhou', 'sonharam', 'sonhe', 'sonhar', 'sonhando',
+      'escrevo', 'escreve', 'escrevemos', 'escrevem', 'escrevia', 'escrevi', 'escreveu', 'escreveram', 'escreva', 'escrever', 'escrevendo', 'escrito', 'escrita',
+      'leio', 'lê', 'lemos', 'leem', 'lia', 'li', 'leu', 'leram', 'leia', 'ler', 'lendo', 'lido', 'lida',
+      'guardo', 'guarda', 'guardamos', 'guardam', 'guardava', 'guardei', 'guardou', 'guardaram', 'guarde', 'guardar',
+      'espero', 'espera', 'esperamos', 'esperam', 'esperava', 'esperei', 'esperou', 'esperaram', 'espere', 'esperar',
+      'deixo', 'deixa', 'deixamos', 'deixam', 'deixava', 'deixei', 'deixou', 'deixaram', 'deixe', 'deixar',
+      'levo', 'leva', 'levamos', 'levam', 'levava', 'levei', 'levou', 'levaram', 'leve', 'levar',
+      'trago', 'traz', 'trazemos', 'trazem', 'trazia', 'trouxe', 'trouxeram', 'traga', 'trazer',
+      'fico', 'fica', 'ficamos', 'ficam', 'ficava', 'fiquei', 'ficou', 'ficaram', 'fique', 'ficar',
+      'passo', 'passa', 'passamos', 'passam', 'passava', 'passei', 'passou', 'passaram', 'passe', 'passar',
+      'volto', 'volta', 'voltamos', 'voltam', 'voltava', 'voltei', 'voltou', 'voltaram', 'volte', 'voltar',
+      'parto', 'parte', 'partimos', 'partem', 'partia', 'parti', 'partiu', 'partiram', 'parta', 'partir',
+      'chego', 'chega', 'chegamos', 'chegam', 'chegava', 'cheguei', 'chegou', 'chegaram', 'chegue', 'chegar',
+      'ando', 'anda', 'andamos', 'andam', 'andava', 'andei', 'andou', 'andaram', 'ande', 'andar',
+      'corro', 'corre', 'corremos', 'correm', 'corria', 'corri', 'correu', 'correram', 'corra', 'correr',
+      'caio', 'cai', 'caímos', 'caem', 'caía', 'caí', 'caiu', 'caíram', 'caia', 'cair',
+      'nasço', 'nasce', 'nascemos', 'nascem', 'nascia', 'nasci', 'nasceu', 'nasceram', 'nasça', 'nascer',
+      'morro', 'morre', 'morremos', 'morrem', 'morria', 'morri', 'morreu', 'morreram', 'morra', 'morrer',
+      'linguagem', 'poema', 'poemas', 'verso', 'versos', 'estrofe', 'estrofes', 'rima', 'rimas', 'palavra', 'palavras',
+      'texto', 'textos', 'frase', 'frases', 'gramática', 'ortografia', 'brecha', 'caderno', 'folha', 'folhas',
+      'coração', 'corações', 'canção', 'canções', 'paixão', 'paixões', 'ilusão', 'ilusões', 'emoção', 'emoções',
+      'razão', 'razões', 'mão', 'mãos', 'irmão', 'irmãos', 'irmã', 'irmãs', 'pão', 'pães', 'cão', 'cães',
+      'homem', 'homens', 'mulher', 'mulheres', 'criança', 'crianças', 'menino', 'meninos', 'menina', 'meninas',
+      'gente', 'pessoas', 'pessoa', 'mundo', 'mundos', 'vida', 'vidas', 'morte', 'mortes', 'tempo', 'tempos',
+      'dia', 'dias', 'noite', 'noites', 'manhã', 'manhãs', 'tarde', 'tardes', 'madrugada', 'madrugadas',
+      'sol', 'sóis', 'lua', 'luas', 'estrela', 'estrelas', 'céu', 'céus', 'nuvem', 'nuvens', 'chuva', 'chuvas',
+      'vento', 'ventos', 'mar', 'mares', 'rio', 'rios', 'água', 'águas', 'terra', 'terras', 'fogo', 'fogos',
+      'flor', 'flores', 'árvore', 'árvores', 'folha', 'folhas', 'raiz', 'raízes', 'semente', 'sementes', 'fruto', 'frutos',
+      'casa', 'casas', 'porta', 'portas', 'janela', 'janelas', 'rua', 'ruas', 'cidade', 'cidades', 'caminho', 'caminhos',
+      'olho', 'olhos', 'olhar', 'olhares', 'boca', 'bocas', 'voz', 'vozes', 'rosto', 'rostos', 'corpo', 'corpos', 'alma', 'almas',
+      'mente', 'mentes', 'pensamento', 'pensamentos', 'sentimento', 'sentimentos', 'memória', 'memórias', 'lembrança', 'lembranças',
+      'saudade', 'saudades', 'esperança', 'esperanças', 'silêncio', 'silêncios', 'sombra', 'sombras', 'luz', 'luzes',
+      'dor', 'dores', 'alegria', 'alegrias', 'tristeza', 'tristezas', 'medo', 'medos', 'paz', 'guerra', 'guerras',
+      'sonho', 'sonhos', 'verdade', 'verdades', 'mentira', 'mentiras', 'segredo', 'segredos', 'história', 'histórias',
+      'livro', 'livros', 'carta', 'cartas', 'papel', 'papéis', 'tinta', 'tintas', 'arte', 'artes', 'música', 'músicas'
+    ]);
+
+    // Adiciona automaticamente todo o vocabulário poético e de rimas à base conhecida
+    Object.keys(FALLBACK_RHYMES).forEach(k => PORTUGUESE_BASE_WORDS.add(k.toLowerCase()));
+    Object.values(FALLBACK_RHYMES).flat().forEach(w => PORTUGUESE_BASE_WORDS.add(w.toLowerCase()));
+    EXTRA_VOCABULARY_POOL.forEach(w => PORTUGUESE_BASE_WORDS.add(w.toLowerCase()));
+    Object.values(SYNONYMS_MAP).flat().forEach(w => PORTUGUESE_BASE_WORDS.add(w.toLowerCase()));
+
+    // Mapa normalizado -> formas válidas com acento/cedilha para detectar ausência obrigatória de acento/ç
+    const NORMALIZED_TO_VALID_FORMS = new Map();
+    function registerKnownPortugueseWord(word) {
+      const lower = (word || '').toLowerCase().trim();
+      if (!lower || !/^[a-záàâãéêíóôõúüç-]+$/.test(lower)) return;
+      PORTUGUESE_BASE_WORDS.add(lower);
+      const norm = normalizeWord(lower);
+      if (!norm) return;
+      if (!NORMALIZED_TO_VALID_FORMS.has(norm)) {
+        NORMALIZED_TO_VALID_FORMS.set(norm, new Set());
+      }
+      NORMALIZED_TO_VALID_FORMS.get(norm).add(lower);
+    }
+
+    Array.from(PORTUGUESE_BASE_WORDS).forEach(registerKnownPortugueseWord);
+
+    // Carrega dicionário amplo de português em segundo plano (com cache local) para enriquecer a revisão
+    (function loadExternalPortugueseDictionary() {
+      const DICT_CACHE_KEY = 'brecha_pt_dict_cache_v1';
+      try {
+        const cached = localStorage.getItem(DICT_CACHE_KEY);
+        if (cached) {
+          cached.split('\n').forEach(registerKnownPortugueseWord);
+          return;
+        }
+      } catch (e) {}
+
+      fetch('https://raw.githubusercontent.com/pythonprobr/palavras/master/palavras.txt')
+        .then(res => (res.ok ? res.text() : ''))
+        .then(txt => {
+          if (!txt) return;
+          const lines = txt.split(/\r?\n/).map(w => w.trim().toLowerCase()).filter(w => w.length >= 2 && w.length <= 28);
+          if (lines.length > 5000) {
+            lines.forEach(registerKnownPortugueseWord);
+            try {
+              localStorage.setItem(DICT_CACHE_KEY, lines.slice(0, 60000).join('\n'));
+            } catch (e) {}
+            if (typeof updateSpellingOverlay === 'function') {
+              updateSpellingOverlay();
+            }
+          }
+        })
+        .catch(() => {});
+    })();
+
+    // Palavras claramente incorretas no português (falta de acento obrigatório, cedilha ou grafia errada)
+    const EXPLICIT_WRONG_WORDS = new Set([
+      'voce', 'voces', 'nao', 'tambem', 'ja', 'ate', 'so', 'ai', 'la', 'ca',
+      'coracao', 'coracoes', 'cancao', 'cancoes', 'paixao', 'paixoes', 'ilusao', 'emocao', 'solidao', 'razao', 'mao', 'maos', 'irmao', 'irmaos', 'irma', 'irmas',
+      'silencio', 'memoria', 'historia', 'gloria', 'vitoria', 'essencia', 'ausencia', 'presenca', 'paciencia', 'inocencia', 'consciencia', 'existencia',
+      'lagrima', 'lagrimas', 'magoa', 'magoas', 'agua', 'aguas', 'ceu', 'ceus', 'veu', 'veus', 'chao',
+      'poesia', 'gramatica', 'linguagm', 'palvra', 'palvras', 'escrevr', 'corrigir', 'errdo', 'errda',
+      'menas', 'seje', 'sejem', 'esteje', 'estejem', 'fazi', 'faziu', 'fazeu', 'trazi', 'trazeu', 'traziu',
+      'poblema', 'poblemas', 'adevogado', 'mortandela', 'asteristico', 'beneficiente', 'probrema', 'mendingo', 'pranta',
+      'agente', 'derrepente', 'concerteza', 'porisso', 'afim', 'embaixo', 'encima', 'comigo', 'agente'
+    ]);
+    // Remove falsos positivos válidos isoladamente ('agente', 'afim', 'comigo', 'embaixo') da lista incondicional
+    ['agente', 'afim', 'comigo', 'embaixo'].forEach(w => EXPLICIT_WRONG_WORDS.delete(w));
+
+    function escapeHtmlForOverlay(str) {
+      return (str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    function hasWordSpellingOrGrammarError(word, prevWord, nextWord, isFinishedWord) {
+      if (!word || !isFinishedWord) return false;
+      const lower = word.toLowerCase();
+      if (lower.length < 2) return false;
+      // Ignora números ou siglas em caixa alta
+      if (/^\d+$/.test(lower) || (word.length >= 2 && word === word.toUpperCase() && /[A-ZÁÀÂÃÉÊÍÓÔÕÚÜÇ]/.test(word))) {
+        return false;
+      }
+
+      const prevLower = (prevWord || '').toLowerCase();
+      const nextLower = (nextWord || '').toLowerCase();
+
+      // 1. Repetição imediata da mesma palavra (ex.: "de de", "a a", "o o")
+      if (prevLower && prevLower === lower && !['ha', 'há', 'muito', 'bem', 'mais', 'não', 'sim'].includes(lower)) {
+        return true;
+      }
+
+      // 2. Regras gramaticais contextuais simples
+      // "a gente" vs "agente" (quando seguido de verbo na 3ª pessoa / plural)
+      if (lower === 'agente' && ['vai', 'vamos', 'foi', 'fomos', 'está', 'estamos', 'tem', 'temos', 'pode', 'podemos', 'quer', 'queremos', 'faz', 'fazemos', 'sabe', 'sabemos'].includes(nextLower)) {
+        return true;
+      }
+      // "a gente vamos / fomos / estamos / temos" -> concordância verbal incorreta após "gente"
+      if (prevLower === 'gente' && ['vamos', 'fomos', 'estamos', 'temos', 'fazemos', 'podemos', 'queremos', 'sabemos', 'somos'].includes(lower)) {
+        return true;
+      }
+      // "fazem" / "haviam" impessoal de tempo decorrido ("fazem dois anos", "haviam muitas pessoas")
+      if (lower === 'fazem' && ['dias', 'meses', 'anos', 'horas', 'semanas', 'séculos', 'minutos'].includes(nextLower)) {
+        return true;
+      }
+      if (lower === 'haviam' && ['muitas', 'muitos', 'pessoas', 'coisas', 'dias', 'anos', 'razões'].includes(nextLower)) {
+        return true;
+      }
+      // Concordância nominal básica artigo + substantivo/adjetivo com número divergente
+      if ((prevLower === 'os' || prevLower === 'uns' || prevLower === 'meus' || prevLower === 'teus' || prevLower === 'seus' || prevLower === 'nossos') &&
+          ['poema', 'verso', 'dia', 'tempo', 'olho', 'sonho', 'caminho', 'livro', 'texto', 'homem', 'menino', 'amigo'].includes(lower)) {
+        return true;
+      }
+      if ((prevLower === 'as' || prevLower === 'umas' || prevLower === 'minhas' || prevLower === 'tuas' || prevLower === 'suas' || prevLower === 'nossas') &&
+          ['palavra', 'folha', 'noite', 'vida', 'coisa', 'casa', 'flor', 'pessoa', 'mulher', 'menina', 'amiga'].includes(lower)) {
+        return true;
+      }
+      if ((prevLower === 'o' || prevLower === 'um' || prevLower === 'meu' || prevLower === 'teu' || prevLower === 'seu' || prevLower === 'nosso') &&
+          ['poemas', 'versos', 'dias', 'tempos', 'olhos', 'sonhos', 'caminhos', 'livros', 'textos', 'homens', 'meninos', 'amigos'].includes(lower)) {
+        return true;
+      }
+      if ((prevLower === 'a' || prevLower === 'uma' || prevLower === 'minha' || prevLower === 'tua' || prevLower === 'sua' || prevLower === 'nossa') &&
+          ['palavras', 'folhas', 'noites', 'vidas', 'coisas', 'casas', 'flores', 'pessoas', 'mulheres', 'meninas', 'amigas'].includes(lower)) {
+        return true;
+      }
+      // "mim" antes de infinitivo ("para mim fazer")
+      if (lower === 'mim' && ['fazer', 'ir', 'ver', 'ler', 'escrever', 'dizer', 'falar', 'amar', 'viver', 'ser', 'estar', 'ter'].includes(nextLower)) {
+        return true;
+      }
+      // "porque" em início de pergunta direta ou antes de ponto de interrogação
+      if (lower === 'porque' && !prevLower && nextLower) {
+        return true;
+      }
+
+      // 3. Grafias explicitamente erradas
+      if (EXPLICIT_WRONG_WORDS.has(lower)) {
+        return true;
+      }
+
+      // 4. Palavra conhecida no dicionário
+      if (PORTUGUESE_BASE_WORDS.has(lower)) {
+        return false;
+      }
+
+      // 5. Se a forma sem acento/cedilha existir APENAS com acento/cedilha no dicionário, está escrita errada
+      const norm = normalizeWord(lower);
+      const validForms = NORMALIZED_TO_VALID_FORMS.get(norm);
+      if (validForms && validForms.size > 0 && !validForms.has(lower)) {
+        return true;
+      }
+
+      // 6. Flexões comuns regulares do português (plural, diminutivo, gerúndio, particípio, advérbio -mente)
+      if (
+        (lower.endsWith('s') && PORTUGUESE_BASE_WORDS.has(lower.slice(0, -1))) ||
+        (lower.endsWith('es') && PORTUGUESE_BASE_WORDS.has(lower.slice(0, -2))) ||
+        (lower.endsWith('mente') && PORTUGUESE_BASE_WORDS.has(lower.slice(0, -5))) ||
+        (lower.endsWith('ando') && PORTUGUESE_BASE_WORDS.has(lower.slice(0, -4) + 'ar')) ||
+        (lower.endsWith('endo') && PORTUGUESE_BASE_WORDS.has(lower.slice(0, -4) + 'er')) ||
+        (lower.endsWith('indo') && PORTUGUESE_BASE_WORDS.has(lower.slice(0, -4) + 'ir'))
+      ) {
+        return false;
+      }
+
+      // 7. Palavra desconhecida no léxico em português
+      return true;
+    }
+
+    function updateSpellingOverlay() {
+      const editor = document.getElementById('poem-editor');
+      const overlay = document.getElementById('poem-spell-overlay');
+      if (!editor || !overlay) return;
+
+      const text = editor.value || '';
+      const cursorPos = typeof editor.selectionStart === 'number' ? editor.selectionStart : text.length;
+
+      // Tokeniza preservando espaços, quebras de linha e pontuação com fidelidade absoluta
+      const tokenRegex = /([a-zA-ZáàâãéêíóôõúüçÁÀÂÃÉÊÍÓÔÕÚÜÇ-]+)|([^a-zA-ZáàâãéêíóôõúüçÁÀÂÃÉÊÍÓÔÕÚÜÇ-]+)/g;
+      const tokens = [];
+      let match;
+      while ((match = tokenRegex.exec(text)) !== null) {
+        tokens.push({
+          value: match[0],
+          isWord: Boolean(match[1]),
+          start: match.index,
+          end: match.index + match[0].length
+        });
+      }
+
+      const wordTokens = tokens.filter(t => t.isWord);
+      const wordIndexMap = new Map();
+      wordTokens.forEach((wt, idx) => wordIndexMap.set(wt, idx));
+
+      let html = '';
+      for (const tok of tokens) {
+        if (!tok.isWord) {
+          html += escapeHtmlForOverlay(tok.value);
+          continue;
+        }
+
+        const wIdx = wordIndexMap.get(tok);
+        const prevWord = wIdx > 0 ? wordTokens[wIdx - 1].value : '';
+        const nextWord = wIdx < wordTokens.length - 1 ? wordTokens[wIdx + 1].value : '';
+
+        // Só marca depois que a pessoa termina de digitar a palavra (cursor fora ou após delimitador)
+        const isBeingTypedAtEnd = tok.end === text.length && cursorPos === text.length;
+        const isCursorInside = cursorPos > tok.start && cursorPos <= tok.end;
+        const isFinishedWord = !isBeingTypedAtEnd && !isCursorInside;
+
+        const hasError = hasWordSpellingOrGrammarError(tok.value, prevWord, nextWord, isFinishedWord);
+        if (hasError) {
+          html += `<span class="brecha-spell-error">${escapeHtmlForOverlay(tok.value)}</span>`;
+        } else {
+          html += escapeHtmlForOverlay(tok.value);
+        }
+      }
+
+      // Garante altura idêntica quando termina com quebra de linha
+      if (text.endsWith('\n')) {
+        html += ' ';
+      }
+
+      overlay.innerHTML = html;
+      overlay.scrollTop = editor.scrollTop;
+      overlay.scrollLeft = editor.scrollLeft;
+    }
 
     function loadState() {
       try {
@@ -1789,45 +2134,116 @@
       const norm = normalizeWord(rawClean);
       if (!norm || norm.length < 2) return { primary: [], secondary: [] };
 
-      const direct = FALLBACK_RHYMES[rawClean] || FALLBACK_RHYMES[norm] || [];
-      const suffix4 = norm.length >= 4 ? norm.slice(-4) : '';
-      const suffix3 = norm.length >= 3 ? norm.slice(-3) : '';
-      const suffix2 = norm.length >= 2 ? norm.slice(-2) : '';
-      const lastVowel = (norm.match(/[aeiou]/g) || []).slice(-1)[0] || '';
+      // Terminações das 4 últimas, 3 últimas e 2 últimas letras (exata e normalizada)
+      const rawEnd4 = rawClean.length >= 4 ? rawClean.slice(-4) : '';
+      const rawEnd3 = rawClean.length >= 3 ? rawClean.slice(-3) : '';
+      const rawEnd2 = rawClean.length >= 2 ? rawClean.slice(-2) : '';
 
-      const strongMatches = new Set(direct);
-      const mediumMatches = new Set();
-      const softMatches = new Set();
+      const normEnd4 = norm.length >= 4 ? norm.slice(-4) : '';
+      const normEnd3 = norm.length >= 3 ? norm.slice(-3) : '';
+      const normEnd2 = norm.length >= 2 ? norm.slice(-2) : '';
+
+      const match4Exact = new Set();
+      const match4Norm = new Set();
+      const match3Exact = new Set();
+      const match3Norm = new Set();
+      const match2Exact = new Set();
+      const match2Norm = new Set();
+
+      const direct = FALLBACK_RHYMES[rawClean] || FALLBACK_RHYMES[norm] || [];
+      const currentPoemWords = (getCurrentPoem()?.content || '')
+        .split(/[^a-zA-ZáàâãéêíóôõúüçÁÀÂÃÉÊÍÓÔÕÚÜÇ-]+/)
+        .map(w => w.toLowerCase())
+        .filter(w => w.length >= 2);
+
+      // Amplia radicais e terminações frequentes do português para garantir boas opções de 4 últimas letras
+      const extraFourLetterEnds = [
+        'ando', 'endo', 'indo', 'ado', 'ido', 'ada', 'ida', 'ante', 'ente', 'inte',
+        'avel', 'ivel', 'ável', 'ível', 'oso', 'osa', 'osos', 'osas', 'ismo', 'ista',
+        'mento', 'agem', 'eiro', 'eira', 'inho', 'inha', 'zinho', 'zinha', 'ança', 'ença',
+        'ação', 'ição', 'são', 'dade', 'tude', 'eza', 'ura', 'aria', 'oria', 'alha', 'elha', 'ilha', 'olha', 'ulha'
+      ];
 
       const allCandidates = new Set([
+        ...direct,
         ...Object.keys(FALLBACK_RHYMES),
         ...Object.values(FALLBACK_RHYMES).flat(),
-        ...EXTRA_VOCABULARY_POOL
+        ...EXTRA_VOCABULARY_POOL,
+        ...currentPoemWords
       ]);
 
-      allCandidates.forEach(candidate => {
-        const cNorm = normalizeWord(candidate);
-        if (!cNorm || cNorm === norm || cNorm.length < 2) return;
+      // Banco auxiliar de palavras comuns por terminação de 4 letras para complementar quando necessário
+      const fourLetterLexicon = {
+        dade: ['saudade', 'cidade', 'verdade', 'liberdade', 'eternidade', 'vontade', 'metade', 'tempestade', 'claridade', 'amizade', 'felicidade', 'soledade', 'serenidade', 'intimidade', 'cumplicidade', 'realidade'],
+        mento: ['momento', 'pensamento', 'sentimento', 'lamento', 'alento', 'firmamento', 'tormento', 'esquecimento', 'movimento', 'juramento', 'encantamento', 'sofrimento', 'nascimento', 'fundamento', 'pressentimento'],
+        ente: ['mente', 'sente', 'frente', 'gente', 'quente', 'presente', 'ausente', 'contente', 'valente', 'ardente', 'nascente', 'poente', 'corrente', 'semente', 'repente', 'transparente', 'diferente', 'inocente', 'sorridente', 'silente'],
+        ando: ['amando', 'sonhando', 'olhando', 'cantando', 'chorando', 'andando', 'voando', 'dançando', 'lembrando', 'esperando', 'chegando', 'ficando', 'buscando', 'guardando', 'calando', 'falando', 'brilhando'],
+        endo: ['vivendo', 'sentindo', 'dizendo', 'escrevendo', 'correndo', 'sofrendo', 'aprendendo', 'esquecendo', 'nascendo', 'morrendo', 'crescendo', 'chovendo', 'querendo', 'perdendo', 'vencendo'],
+        indo: ['vindo', 'rindo', 'sorrindo', 'sentindo', 'partindo', 'seguindo', 'abrindo', 'caindo', 'subindo', 'dormindo', 'florindo', 'fugindo', 'pedindo', 'ouvindo', 'infinito'],
+        ança: ['lembrança', 'esperança', 'criança', 'dança', 'mudança', 'confiança', 'aliança', 'bonança', 'balança', 'herança', 'festança', 'liderança', 'semelhança', 'vizinhança'],
+        ença: ['presença', 'ausência', 'essência', 'paciência', 'inocência', 'consciência', 'existência', 'resistência', 'transparência', 'cadência', 'clemência', 'reverência', 'diferença', 'doença', 'crença'],
+        eiro: ['primeiro', 'inteiro', 'derradeiro', 'cheiro', 'companheiro', 'passageiro', 'verdadeiro', 'ligeiro', 'luzeiro', 'nevoeiro', 'janeiro', 'fevereiro', 'travesseiro', 'marinheiro', 'cativeiro'],
+        eira: ['beira', 'poeira', 'inteira', 'primeira', 'derradeira', 'fronteira', 'ladeira', 'maneira', 'clareira', 'fogueira', 'bandeira', 'esteira', 'roseira', 'palmeira', 'cachoeira'],
+        inha: ['minha', 'tinha', 'vinha', 'linha', 'rainha', 'sozinha', 'vizinha', 'andorinha', 'espinha', 'farinha', 'madrinha', 'camisola', 'folhinha', 'estrelinha', 'casinha'],
+        inho: ['caminho', 'sozinho', 'carinho', 'ninho', 'espinho', 'vinho', 'vizinho', 'destino', 'menino', 'pergaminho', 'mansinho', 'devagarinho', 'moinho', 'linho', 'passarinho'],
+        ação: ['coração', 'canção', 'paixão', 'emoção', 'oração', 'saudação', 'recordação', 'direção', 'constelação', 'estação', 'inspiração', 'criação', 'devoção', 'contemplação', 'revelação'],
+        idão: ['solidão', 'imensidão', 'escuridão', 'multidão', 'gratidão', 'aptidão', 'servidão', 'inquietidão', 'mansidão', 'retidão'],
+        eza: ['beleza', 'tristeza', 'certeza', 'leveza', 'firmeza', 'natureza', 'pureza', 'grandeza', 'riqueza', 'pobreza', 'delicadeza', 'gentileza', 'sutileza', 'nobreza', 'clareza'],
+        ura: ['ternura', 'doçura', 'amargura', 'loucura', 'altura', 'procura', 'ventura', 'criatura', 'figura', 'pintura', 'escritura', 'leitura', 'frescura', 'bravura', 'moldura', 'sepultura'],
+        ilha: ['trilha', 'brilha', 'maravilha', 'partilha', 'ilha', 'centelha', 'família', 'vigília', 'baunilha', 'armadilha', 'quadrilha', 'cartilha', 'palmilha'],
+        elha: ['velha', 'abelha', 'orelha', 'vermelha', 'espelha', 'aconselha', 'centelha', 'telha', 'ovelha', 'sobrancelha', 'grelha'],
+        ado: ['fado', 'lado', 'passado', 'calado', 'cansado', 'amado', 'guardado', 'sonhado', 'molhado', 'estrelado', 'encantado', 'abandonado', 'enamorado', 'iluminado', 'silenciado', 'abraçado'],
+        ada: ['estrada', 'madrugada', 'amada', 'calada', 'jornada', 'morada', 'chegada', 'partir', 'alvorada', 'estrelada', 'encantada', 'iluminada', 'abraçada', 'olhada', 'espada', 'nada'],
+        ida: ['vida', 'ferida', 'partida', 'despedida', 'querida', 'guarida', 'medida', 'batida', 'saída', 'perdida', 'esquecida', 'prometida', 'vivida', 'sentida', 'sofrida', 'acolhida', 'florida'],
+        ido: ['sentido', 'perdido', 'esquecido', 'querido', 'ferido', 'sofrido', 'vivido', 'prometido', 'acolhido', 'florido', 'gemido', 'latido', 'vestido', 'abrigo', 'ouvido', 'unido'],
+        oso: ['saudoso', 'amoroso', 'silencioso', 'misterioso', 'luminoso', 'formoso', 'cheiroso', 'dengoso', 'teimoso', 'corajoso', 'piedoso', 'glorioso', 'generoso', 'harmonioso'],
+        osa: ['saudosa', 'amorosa', 'silenciosa', 'misteriosa', 'luminosa', 'formosa', 'cheirosa', 'rosa', 'prosa', 'maravilhosa', 'graciosa', 'carinhosa', 'melodiosa', 'harmoniosa']
+      };
 
-        if (suffix4 && cNorm.endsWith(suffix4)) {
-          strongMatches.add(candidate);
-        } else if (suffix3 && cNorm.endsWith(suffix3)) {
-          strongMatches.add(candidate);
-        } else if (suffix2 && cNorm.endsWith(suffix2)) {
-          mediumMatches.add(candidate);
-        } else if (lastVowel && cNorm.endsWith(lastVowel) && Math.abs(cNorm.length - norm.length) <= 2) {
-          softMatches.add(candidate);
+      if (normEnd4 && fourLetterLexicon[normEnd4]) {
+        fourLetterLexicon[normEnd4].forEach(w => allCandidates.add(w));
+      }
+
+      allCandidates.forEach(candidate => {
+        const cClean = (candidate || '').toLowerCase().replace(/[^a-záàâãéêíóôõúüç-]/gi, '');
+        const cNorm = normalizeWord(cClean);
+        if (!cNorm || cNorm === norm || cClean === rawClean || cNorm.length < 2) return;
+
+        // 1º: 4 últimas letras iguais (prioridade máxima quando necessário)
+        if (rawEnd4 && cClean.endsWith(rawEnd4)) {
+          match4Exact.add(candidate);
+        } else if (normEnd4 && cNorm.endsWith(normEnd4)) {
+          match4Norm.add(candidate);
+        }
+        // 2º: 3 últimas letras iguais
+        else if (rawEnd3 && cClean.endsWith(rawEnd3)) {
+          match3Exact.add(candidate);
+        } else if (normEnd3 && cNorm.endsWith(normEnd3)) {
+          match3Norm.add(candidate);
+        }
+        // 3º: 2 últimas letras iguais
+        else if (rawEnd2 && cClean.endsWith(rawEnd2)) {
+          match2Exact.add(candidate);
+        } else if (normEnd2 && cNorm.endsWith(normEnd2)) {
+          match2Norm.add(candidate);
         }
       });
 
-      const merged = [
-        ...Array.from(strongMatches),
-        ...Array.from(mediumMatches),
-        ...Array.from(softMatches)
-      ].filter((w, idx, arr) => normalizeWord(w) !== norm && arr.indexOf(w) === idx);
+      // Se houver poucas opções com as 4 últimas letras mas a terminação permitir rima rica, mantém elas sempre no topo
+      const seenNorm = new Set([norm]);
+      const ordered = [];
+      [match4Exact, match4Norm, match3Exact, match3Norm, match2Exact, match2Norm].forEach(bucket => {
+        bucket.forEach(item => {
+          const itemNorm = normalizeWord(item);
+          if (itemNorm && !seenNorm.has(itemNorm)) {
+            seenNorm.add(itemNorm);
+            ordered.push(item);
+          }
+        });
+      });
 
       const isProOrTrial = appState.plan === 'pro' || appState.plan === 'ultra' || isDailyTrialActive();
-      const primary = isProOrTrial ? merged : merged.slice(0, 10);
+      const primary = isProOrTrial ? ordered : ordered.slice(0, 10);
 
       const rawSecondary = SYNONYMS_MAP[rawClean] || SYNONYMS_MAP[norm] || [];
       const secondary = isProOrTrial ? rawSecondary : rawSecondary.slice(0, 4);
@@ -1999,6 +2415,7 @@
         gutterEl.scrollTop = editor.scrollTop;
       }
 
+      updateSpellingOverlay();
       updateWordUsageUI();
       renderRhymesForWord(getActiveWordAtCursor());
     }
@@ -2408,9 +2825,15 @@
         editor.addEventListener('keyup', updateEditorMetricsAndRhymes);
         editor.addEventListener('scroll', () => {
           const gutter = document.getElementById('meter-gutter');
+          const overlay = document.getElementById('poem-spell-overlay');
           if (gutter) gutter.scrollTop = editor.scrollTop;
+          if (overlay) {
+            overlay.scrollTop = editor.scrollTop;
+            overlay.scrollLeft = editor.scrollLeft;
+          }
         });
         editor.addEventListener('blur', () => {
+          updateSpellingOverlay();
           setTimeout(syncViewportHeightForKeyboard, 80);
         });
       }
