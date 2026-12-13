@@ -469,17 +469,17 @@
   <div id="app-shell" class="flex-1 flex h-full w-full overflow-hidden relative">
 
     <!-- 0. BARRA LATERAL COMPACTA SEMPRE VISÍVEL (ÍCONES VERTICAIS) -->
-    <nav id="left-icon-rail" aria-label="Ações rápidas da folha" class="hidden w-12 sm:w-13 h-full bg-paper-subtle dark:bg-paper-darkSubtle flex-col items-center py-3 gap-2 shrink-0 z-30">
+    <nav id="left-icon-rail" aria-label="Ações rápidas da folha" class="hidden w-14 sm:w-13 h-full bg-paper-subtle dark:bg-paper-darkSubtle flex-col items-center py-2.5 sm:py-3 gap-2.5 sm:gap-2 shrink-0 z-30">
       <!-- Ícone Brecha (icone4.png - Abrir/Fechar Caderno) -->
       <button
         type="button"
         onclick="toggleLeftSidebar()"
         title="Abrir ou fechar Caderno"
         aria-label="Abrir ou fechar Caderno"
-        class="relative w-9 h-9 rounded-full flex items-center justify-center bg-transparent border-0 hover:bg-neutral-100 dark:hover:bg-zinc-800 transition cursor-pointer"
+        class="relative w-11 h-11 sm:w-9 sm:h-9 rounded-full flex items-center justify-center bg-transparent border-0 hover:bg-neutral-100 dark:hover:bg-zinc-800 transition cursor-pointer"
       >
         <span id="brecha-btn-notif-dot" class="hidden absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-red-500 ring-2 ring-paper-subtle dark:ring-paper-darkSubtle"></span>
-        <span class="w-6 h-6 inline-flex items-center justify-center shrink-0 bg-transparent">
+        <span class="w-7 h-7 sm:w-6 sm:h-6 inline-flex items-center justify-center shrink-0 bg-transparent">
           <img
             id="left-rail-icon-img"
             src="./icon2.png"
@@ -495,9 +495,9 @@
         onclick="createNewPoem()"
         title="Novo poema"
         aria-label="Novo poema"
-        class="w-9 h-9 rounded-full flex items-center justify-center bg-transparent border-0 text-ink-muted dark:text-ink-darkMuted hover:bg-neutral-100 dark:hover:bg-zinc-800 hover:text-ink-light dark:hover:text-ink-dark transition cursor-pointer"
+        class="w-11 h-11 sm:w-9 sm:h-9 rounded-full flex items-center justify-center bg-transparent border-0 text-ink-muted dark:text-ink-darkMuted hover:bg-neutral-100 dark:hover:bg-zinc-800 hover:text-ink-light dark:hover:text-ink-dark transition cursor-pointer"
       >
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <svg class="w-5 h-5 sm:w-4 sm:h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
         </svg>
       </button>
@@ -509,9 +509,9 @@
         onclick="handleRailHourglassClick()"
         title="Limite de uso por palavras"
         aria-label="Limite de uso por palavras"
-        class="relative w-9 h-9 rounded-full flex items-center justify-center text-ink-muted dark:text-ink-darkMuted hover:bg-neutral-100 dark:hover:bg-zinc-800 hover:text-ink-light dark:hover:text-ink-dark transition cursor-pointer"
+        class="relative w-11 h-11 sm:w-9 sm:h-9 rounded-full flex items-center justify-center text-ink-muted dark:text-ink-darkMuted hover:bg-neutral-100 dark:hover:bg-zinc-800 hover:text-ink-light dark:hover:text-ink-dark transition cursor-pointer"
       >
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
+        <svg class="w-5 h-5 sm:w-4 sm:h-4" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M6.5 3h11M6.5 21h11M8 3v4.5a4 4 0 001.4 3.04L12 12.5l2.6-1.96A4 4 0 0016 7.5V3M8 21v-4.5a4 4 0 011.4-3.04L12 11.5l2.6 1.96A4 4 0 0116 16.5V21" />
         </svg>
         <span id="rail-hourglass-notif-dot" class="hidden absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-red-500 ring-2 ring-paper-subtle dark:ring-paper-darkSubtle"></span>
@@ -523,12 +523,12 @@
         onclick="toggleTheme()"
         title="Alternar tema claro/escuro"
         aria-label="Alternar tema claro/escuro"
-        class="w-9 h-9 rounded-full flex items-center justify-center text-ink-muted dark:text-ink-darkMuted hover:bg-neutral-100 dark:hover:bg-zinc-800 hover:text-ink-light dark:hover:text-ink-dark transition cursor-pointer"
+        class="w-11 h-11 sm:w-9 sm:h-9 rounded-full flex items-center justify-center text-ink-muted dark:text-ink-darkMuted hover:bg-neutral-100 dark:hover:bg-zinc-800 hover:text-ink-light dark:hover:text-ink-dark transition cursor-pointer"
       >
-        <svg class="theme-icon-moon w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
+        <svg class="theme-icon-moon w-5 h-5 sm:w-4 sm:h-4" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" />
         </svg>
-        <svg class="theme-icon-sun w-4 h-4 hidden" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
+        <svg class="theme-icon-sun w-5 h-5 sm:w-4 sm:h-4 hidden" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
           <circle cx="12" cy="12" r="5" />
           <path stroke-linecap="round" d="M12 1v2m0 18v2M4.22 4.22l1.42 1.42m12.72 12.72l1.42 1.42M1 12h2m18 0h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" />
         </svg>
@@ -540,9 +540,9 @@
         onclick="downloadCurrentPoem()"
         title="Baixar poema (.txt)"
         aria-label="Baixar poema (.txt)"
-        class="w-9 h-9 rounded-full flex items-center justify-center text-ink-muted dark:text-ink-darkMuted hover:bg-neutral-100 dark:hover:bg-zinc-800 hover:text-ink-light dark:hover:text-ink-dark transition cursor-pointer"
+        class="w-11 h-11 sm:w-9 sm:h-9 rounded-full flex items-center justify-center text-ink-muted dark:text-ink-darkMuted hover:bg-neutral-100 dark:hover:bg-zinc-800 hover:text-ink-light dark:hover:text-ink-dark transition cursor-pointer"
       >
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
+        <svg class="w-5 h-5 sm:w-4 sm:h-4" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3" />
         </svg>
       </button>
@@ -553,9 +553,9 @@
         onclick="copyCurrentPoem()"
         title="Copiar poema"
         aria-label="Copiar poema"
-        class="w-9 h-9 rounded-full flex items-center justify-center text-ink-muted dark:text-ink-darkMuted hover:bg-neutral-100 dark:hover:bg-zinc-800 hover:text-ink-light dark:hover:text-ink-dark transition cursor-pointer"
+        class="w-11 h-11 sm:w-9 sm:h-9 rounded-full flex items-center justify-center text-ink-muted dark:text-ink-darkMuted hover:bg-neutral-100 dark:hover:bg-zinc-800 hover:text-ink-light dark:hover:text-ink-dark transition cursor-pointer"
       >
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
+        <svg class="w-5 h-5 sm:w-4 sm:h-4" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
         </svg>
       </button>
@@ -566,9 +566,9 @@
         onclick="deleteCurrentActivePoem()"
         title="Excluir folha atual"
         aria-label="Excluir folha atual"
-        class="w-9 h-9 rounded-full flex items-center justify-center text-ink-muted dark:text-ink-darkMuted hover:bg-red-500/10 hover:text-red-500 transition cursor-pointer"
+        class="w-11 h-11 sm:w-9 sm:h-9 rounded-full flex items-center justify-center text-ink-muted dark:text-ink-darkMuted hover:bg-red-500/10 hover:text-red-500 transition cursor-pointer"
       >
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
+        <svg class="w-5 h-5 sm:w-4 sm:h-4" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
         </svg>
       </button>
@@ -580,12 +580,12 @@
         onclick="updateBrechaLatestVersion()"
         title="Baixar versão mais recente do Brecha"
         aria-label="Baixar versão mais recente do Brecha"
-        class="w-9 h-9 rounded-full flex items-center justify-center text-ink-muted dark:text-ink-darkMuted hover:bg-neutral-100 dark:hover:bg-zinc-800 hover:text-accent dark:hover:text-accent-light transition cursor-pointer"
+        class="w-11 h-11 sm:w-9 sm:h-9 rounded-full flex items-center justify-center text-ink-muted dark:text-ink-darkMuted hover:bg-neutral-100 dark:hover:bg-zinc-800 hover:text-accent dark:hover:text-accent-light transition cursor-pointer"
       >
-        <svg id="rail-update-download-icon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+        <svg id="rail-update-download-icon" class="w-5 h-5 sm:w-4 sm:h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v11m0 0l-4-4m4 4l4-4M5 19h14" />
         </svg>
-        <svg id="rail-update-spinner-icon" class="hidden w-4 h-4 half-circle-spinner text-accent dark:text-accent-light" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+        <svg id="rail-update-spinner-icon" class="hidden w-5 h-5 sm:w-4 sm:h-4 half-circle-spinner text-accent dark:text-accent-light" viewBox="0 0 40 40" fill="none" aria-hidden="true">
           <path d="M20 5A15 15 0 0 1 20 35" stroke="currentColor" stroke-width="4" stroke-linecap="round" />
         </svg>
       </button>
@@ -668,9 +668,9 @@
             onclick="revealSidebarFromIcon4()"
             title="Abrir barra lateral"
             aria-label="Abrir barra lateral"
-            class="fixed top-3 left-1.5 sm:left-2 z-30 w-9 h-9 rounded-full flex items-center justify-center bg-transparent border-0 text-ink-muted dark:text-ink-darkMuted hover:opacity-85 transition cursor-pointer"
+            class="fixed top-2.5 sm:top-3 left-1.5 sm:left-2 z-30 w-11 h-11 sm:w-9 sm:h-9 rounded-full flex items-center justify-center bg-transparent border-0 text-ink-muted dark:text-ink-darkMuted hover:opacity-85 transition cursor-pointer"
           >
-            <span class="w-6 h-6 inline-flex items-center justify-center shrink-0 bg-transparent">
+            <span class="w-7 h-7 sm:w-6 sm:h-6 inline-flex items-center justify-center shrink-0 bg-transparent">
               <img
                 id="open-sidebar-icon4-img"
                 src="./icon6.png"
@@ -681,13 +681,13 @@
           </button>
         </div>
 
-        <div class="flex items-center gap-3 pr-44 sm:pr-56 text-xs text-ink-muted dark:text-ink-darkMuted">
+        <div class="flex items-center gap-3 pr-48 sm:pr-56 text-xs text-ink-muted dark:text-ink-darkMuted">
           <span id="save-status" class="hidden sm:inline opacity-75">Salvo automaticamente</span>
         </div>
       </header>
 
       <!-- BOTÃO DE TEMA + BOTÃO ATUALIZAR NO CANTO SUPERIOR DIREITO -->
-      <div class="fixed top-2 right-3 z-20 flex items-start gap-2">
+      <div class="fixed top-2.5 sm:top-2 right-3 z-20 flex items-center gap-2.5 sm:gap-2">
         <!-- Botão de Presente (Check-in diário de 1h do Brecha Pro) -->
         <div class="flex flex-col items-center">
           <div class="relative flex items-center justify-center">
@@ -697,9 +697,9 @@
               onclick="toggleDailyGiftModal()"
               title="00:30"
               aria-label="00:30"
-              class="relative p-2 rounded-full bg-white/95 dark:bg-paper-dark/90 border border-neutral-200/80 dark:border-zinc-800 text-ink-muted dark:text-ink-darkMuted hover:text-accent dark:hover:text-accent-light hover:border-accent/50 shadow-xs transition cursor-pointer"
+              class="relative p-2.5 sm:p-2 rounded-full bg-white/95 dark:bg-paper-dark/90 border border-neutral-200/80 dark:border-zinc-800 text-ink-muted dark:text-ink-darkMuted hover:text-accent dark:hover:text-accent-light hover:border-accent/50 shadow-xs transition cursor-pointer"
             >
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
+              <svg class="w-5 h-5 sm:w-4 sm:h-4" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V6a2 2 0 10-2 2h2m-6 4h12v7a2 2 0 01-2 2H8a2 2 0 01-2-2v-7zm-1-4h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V9a1 1 0 011-1z" />
               </svg>
               <span
@@ -716,17 +716,17 @@
           </span>
         </div>
 
-        <button onclick="toggleTheme()" class="p-2 rounded-full bg-white/95 dark:bg-paper-dark/90 border border-neutral-200/80 dark:border-zinc-800 text-ink-muted dark:text-ink-darkMuted hover:text-ink-light dark:hover:text-ink-dark shadow-xs transition cursor-pointer" title="Alternar tema claro/escuro">
-          <svg class="theme-icon-moon w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
+        <button onclick="toggleTheme()" class="p-2.5 sm:p-2 rounded-full bg-white/95 dark:bg-paper-dark/90 border border-neutral-200/80 dark:border-zinc-800 text-ink-muted dark:text-ink-darkMuted hover:text-ink-light dark:hover:text-ink-dark shadow-xs transition cursor-pointer" title="Alternar tema claro/escuro">
+          <svg class="theme-icon-moon w-5 h-5 sm:w-4 sm:h-4" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" />
           </svg>
-          <svg class="theme-icon-sun w-4 h-4 hidden" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
+          <svg class="theme-icon-sun w-5 h-5 sm:w-4 sm:h-4 hidden" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
             <circle cx="12" cy="12" r="5" />
             <path stroke-linecap="round" d="M12 1v2m0 18v2M4.22 4.22l1.42 1.42m12.72 12.72l1.42 1.42M1 12h2m18 0h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" />
           </svg>
         </button>
 
-        <button onclick="openPlansView()" class="h-8 px-4 rounded-full bg-accent text-white text-xs font-medium inline-flex items-center justify-center hover:opacity-90 shadow-xs transition cursor-pointer" title="Ver planos e atualizar">
+        <button onclick="openPlansView()" class="h-10 sm:h-8 px-4 rounded-full bg-accent text-white text-xs font-medium inline-flex items-center justify-center hover:opacity-90 shadow-xs transition cursor-pointer" title="Ver planos e atualizar">
           Atualizar
         </button>
       </div>
