@@ -646,9 +646,9 @@
 
         <div id="poems-list" class="mt-4 flex-1 overflow-y-auto space-y-1.5 pr-1"></div>
 
-        <!-- Overlay de carregamento inicial (2,1s apenas uma vez ao abrir o app) -->
-        <div id="sidebar-initial-loading-overlay" class="hidden fixed sm:static inset-0 z-30 flex-col items-center justify-center bg-paper-subtle/90 dark:bg-paper-darkSubtle/90 backdrop-blur-xs rounded-xl select-none pointer-events-auto">
-          <svg class="w-8 h-8 half-circle-spinner text-accent dark:text-accent-light" viewBox="0 0 40 40" fill="none" aria-label="Carregando poemas">
+        <!-- OVERLAY DE CARREGAMENTO (3s) APENAS SOBRE A LISTA DE FOLHAS NA BARRA LATERAL ESQUERDA -->
+        <div id="left-sidebar-loading-overlay" class="hidden absolute inset-0 z-20 bg-paper-subtle/90 dark:bg-paper-darkSubtle/90 backdrop-blur-[2px] flex-col items-center justify-center p-4 select-none">
+          <svg class="w-8 h-8 half-circle-spinner text-accent dark:text-accent-light" viewBox="0 0 40 40" fill="none" aria-label="Carregando folhas">
             <path d="M20 5A15 15 0 0 1 20 35" stroke="currentColor" stroke-width="4" stroke-linecap="round" />
           </svg>
         </div>
@@ -1157,29 +1157,33 @@
     let isClaimingDailyGift = false;
     let dailyGiftArrivalTargetMs = null;
     let dailyGiftNotifiedOnInit = false;
-    let sidebarInitialLoadCompleted = false;
-    let sidebarInitialLoadTimerId = null;
+    let hasRunLeftSidebarStartupLoading = false;
+    let leftSidebarStartupLoadingTimerId = null;
 
     const DAILY_TRIAL_DURATION_MS = 60 * 60 * 1000;
     const DAILY_GIFT_ARRIVAL_DELAY_MS = 30 * 1000;
 
-    function getTodayLocalKey() {
+    function getTodayDayKey() {
       const now = new Date();
-      const y = now.getFullYear();
-      const m = String(now.getMonth() + 1).padStart(2, '0');
-      const d = String(now.getDate()).padStart(2, '0');
-      return `${y}-${m}-${d}`;
+      const yyyy = now.getFullYear();
+      const mm = String(now.getMonth() + 1).padStart(2, '0');
+      const dd = String(now.getDate()).padStart(2, '0');
+      return `${yyyy}-${mm}-${dd}`;
     }
 
     function formatClockTime(timestampMs) {
-      const date = new Date(timestampMs);
-      const hh = String(date.getHours()).padStart(2, '0');
-      const mm = String(date.getMinutes()).padStart(2, '0');
-      return `${hh}:${mm}`;
+      try {
+        return new Date(timestampMs).toLocaleTimeString('pt-BR', {
+          hour: '2-digit',
+          minute: '2-digit'
+        });
+      } catch (e) {
+        return '--:--';
+      }
     }
 
-    function formatDurationMMSS(ms) {
-      const totalSeconds = Math.max(0, Math.ceil(ms / 1000));
+    function formatDurationMMSS(remainingMs) {
+      const totalSeconds = Math.max(0, Math.floor(remainingMs / 1000));
       const minutes = Math.floor(totalSeconds / 60);
       const seconds = totalSeconds % 60;
       return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
@@ -1192,11 +1196,11 @@
 
     function hasClaimedDailyTrialToday() {
       const trial = appState.dailyProTrial;
-      return Boolean(trial && trial.lastClaimDayKey === getTodayLocalKey());
+      return Boolean(trial && trial.lastClaimDayKey === getTodayDayKey());
     }
 
-    function syncDailyTrialState(silent) {
-      if (!appState.dailyProTrial) {
+    function syncDailyTrialState(shouldPersist) {
+      if (!appState.dailyProTrial || typeof appState.dailyProTrial !== 'object') {
         appState.dailyProTrial = {
           lastClaimDayKey: null,
           lastAutoShownDayKey: null,
@@ -1206,120 +1210,144 @@
           giftBoxUnlocked: false
         };
       }
+
       const trial = appState.dailyProTrial;
-      if (typeof trial.expiresAt === 'number' && trial.expiresAt <= Date.now()) {
+      let changed = false;
+
+      if (trial.expiresAt && trial.expiresAt <= Date.now()) {
         trial.expiresAt = null;
-        if (appState.plan === 'pro') {
-          appState.plan = 'free';
-          appState.wordUsage.count = 0;
-          appState.wordUsage.windowStart = null;
-        }
+        changed = true;
+      }
+
+      const todayKey = getTodayDayKey();
+      if (trial.lastClaimDayKey && trial.lastClaimDayKey !== todayKey && !isDailyTrialActive()) {
+        trial.giftBoxUnlocked = false;
+        trial.giftBoxHasNews = false;
+        changed = true;
+      }
+
+      if (changed && shouldPersist) {
         saveState();
-        updatePlanUI();
-        renderPoemsList();
-        updateEditorMetricsAndRhymes();
-        if (!silent) {
-          showToast('Sua 1 hora gratuita do Brecha Pro terminou.');
-        }
       }
     }
 
     function startDailyTrialTimer() {
       if (dailyTrialTimerId) {
-        clearInterval(dailyTrialTimerId);
+        clearTimeout(dailyTrialTimerId);
+        dailyTrialTimerId = null;
       }
-      dailyTrialTimerId = setInterval(() => {
-        const wasActive = isDailyTrialActive();
-        syncDailyTrialState(false);
+      if (dailyGiftCountdownIntervalId) {
+        clearInterval(dailyGiftCountdownIntervalId);
+        dailyGiftCountdownIntervalId = null;
+      }
+
+      const trial = appState.dailyProTrial;
+      if (!trial || !trial.expiresAt) return;
+
+      const remainingMs = trial.expiresAt - Date.now();
+      if (remainingMs <= 0) {
+        syncDailyTrialState(true);
+        updatePlanUI();
+        updateWordUsageUI();
         updateDailyGiftUI();
-        if (!wasActive && !isDailyTrialActive()) {
-          clearInterval(dailyTrialTimerId);
-          dailyTrialTimerId = null;
+        return;
+      }
+
+      dailyGiftCountdownIntervalId = setInterval(() => {
+        updateDailyGiftUI();
+        if (!isDailyTrialActive()) {
+          clearInterval(dailyGiftCountdownIntervalId);
+          dailyGiftCountdownIntervalId = null;
         }
       }, 1000);
+
+      dailyTrialTimerId = setTimeout(() => {
+        dailyTrialTimerId = null;
+        syncDailyTrialState(true);
+        updatePlanUI();
+        updateWordUsageUI();
+        updateDailyGiftUI();
+        showToast('Seu acesso de 1 hora ao Brecha Pro encerrou.');
+      }, remainingMs);
     }
 
     function scheduleDailyGiftArrival() {
       syncDailyTrialState(true);
-      const todayKey = getTodayLocalKey();
       const trial = appState.dailyProTrial;
 
-      if (trial.lastAutoShownDayKey === todayKey || hasClaimedDailyTrialToday() || isDailyTrialActive()) {
+      if (isDailyTrialActive() || hasClaimedDailyTrialToday() || trial.giftBoxUnlocked) {
         dailyGiftArrivalTargetMs = null;
         updateDailyGiftUI();
         return;
       }
 
-      trial.giftBoxHasNews = false;
-      trial.giftBoxUnlocked = false;
-      dailyGiftArrivalTargetMs = Date.now() + DAILY_GIFT_ARRIVAL_DELAY_MS;
-      updateDailyGiftUI();
-
-      if (dailyGiftCountdownIntervalId) {
-        clearInterval(dailyGiftCountdownIntervalId);
+      if (!dailyGiftArrivalTargetMs || dailyGiftArrivalTargetMs <= Date.now()) {
+        dailyGiftArrivalTargetMs = Date.now() + DAILY_GIFT_ARRIVAL_DELAY_MS;
       }
-      dailyGiftCountdownIntervalId = setInterval(() => {
-        if (!dailyGiftArrivalTargetMs) {
-          clearInterval(dailyGiftCountdownIntervalId);
-          dailyGiftCountdownIntervalId = null;
-          return;
-        }
-        const remaining = dailyGiftArrivalTargetMs - Date.now();
-        if (remaining <= 0) {
-          clearInterval(dailyGiftCountdownIntervalId);
-          dailyGiftCountdownIntervalId = null;
-          dailyGiftArrivalTargetMs = null;
-          unlockDailyGiftBox();
-        } else {
-          updateDailyGiftUI();
-        }
-      }, 250);
 
       if (dailyGiftAutoOpenTimerId) {
         clearTimeout(dailyGiftAutoOpenTimerId);
+        dailyGiftAutoOpenTimerId = null;
       }
+      if (dailyGiftCountdownIntervalId) {
+        clearInterval(dailyGiftCountdownIntervalId);
+        dailyGiftCountdownIntervalId = null;
+      }
+
+      const delayMs = Math.max(0, dailyGiftArrivalTargetMs - Date.now());
+      updateDailyGiftUI();
+
+      dailyGiftCountdownIntervalId = setInterval(() => {
+        updateDailyGiftUI();
+        if (!dailyGiftArrivalTargetMs || dailyGiftArrivalTargetMs <= Date.now()) {
+          clearInterval(dailyGiftCountdownIntervalId);
+          dailyGiftCountdownIntervalId = null;
+        }
+      }, 500);
+
       dailyGiftAutoOpenTimerId = setTimeout(() => {
         dailyGiftAutoOpenTimerId = null;
-        unlockDailyGiftBox();
-      }, DAILY_GIFT_ARRIVAL_DELAY_MS);
-    }
+        dailyGiftArrivalTargetMs = null;
+        syncDailyTrialState(false);
 
-    function unlockDailyGiftBox() {
-      const todayKey = getTodayLocalKey();
-      if (!appState.dailyProTrial) return;
-      if (appState.dailyProTrial.giftBoxUnlocked && appState.dailyProTrial.lastAutoShownDayKey === todayKey) {
-        return;
-      }
-      appState.dailyProTrial.lastAutoShownDayKey = todayKey;
-      appState.dailyProTrial.giftBoxUnlocked = true;
-      appState.dailyProTrial.giftBoxHasNews = true;
-      dailyGiftArrivalTargetMs = null;
-      saveState();
-      updateDailyGiftUI();
+        if (isDailyTrialActive() || hasClaimedDailyTrialToday()) {
+          updateDailyGiftUI();
+          return;
+        }
+
+        const todayKey = getTodayDayKey();
+        appState.dailyProTrial.giftBoxUnlocked = true;
+        appState.dailyProTrial.giftBoxHasNews = true;
+        appState.dailyProTrial.lastAutoShownDayKey = todayKey;
+        saveState();
+        updateDailyGiftUI();
+
+        if (!dailyGiftNotifiedOnInit) {
+          dailyGiftNotifiedOnInit = true;
+          const modal = document.getElementById('daily-gift-modal');
+          if (modal) {
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+          }
+        }
+      }, delayMs);
     }
 
     function toggleDailyGiftModal() {
       const modal = document.getElementById('daily-gift-modal');
       if (!modal) return;
-      if (modal.classList.contains('hidden')) {
-        openDailyGiftModal();
-      } else {
+      const isOpen = !modal.classList.contains('hidden');
+      if (isOpen) {
         closeDailyGiftModal();
+        return;
       }
-    }
-
-    function openDailyGiftModal() {
-      syncDailyTrialState(true);
       if (appState.dailyProTrial && appState.dailyProTrial.giftBoxHasNews) {
         appState.dailyProTrial.giftBoxHasNews = false;
         saveState();
       }
       updateDailyGiftUI();
-      const modal = document.getElementById('daily-gift-modal');
-      if (modal) {
-        modal.classList.remove('hidden');
-        modal.classList.add('flex');
-      }
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
     }
 
     function closeDailyGiftModal() {
@@ -1331,32 +1359,18 @@
     }
 
     function claimDailyProTrial() {
-      syncDailyTrialState(true);
-      if (isClaimingDailyGift) {
-        return;
-      }
-      if (isDailyTrialActive()) {
-        showToast('O Brecha Pro está ativo.');
-        updateDailyGiftUI();
-        return;
-      }
-      if (hasClaimedDailyTrialToday()) {
-        showToast('Limite de 1 resgate por dia atingido. Volte amanhã para ganhar novamente!');
-        updateDailyGiftUI();
-        return;
-      }
+      if (isClaimingDailyGift || isDailyTrialActive() || hasClaimedDailyTrialToday()) return;
 
       isClaimingDailyGift = true;
-      const claimBtnEl = document.getElementById('daily-gift-claim-btn');
-      const loadingOverlayEl = document.getElementById('daily-gift-loading-overlay');
-
-      if (claimBtnEl) {
-        claimBtnEl.disabled = true;
+      const loadingOverlay = document.getElementById('daily-gift-loading-overlay');
+      const claimBtn = document.getElementById('daily-gift-claim-btn');
+      if (claimBtn) {
+        claimBtn.disabled = true;
+        claimBtn.classList.add('opacity-45', 'cursor-not-allowed');
       }
-      closeDailyGiftModal();
-      if (loadingOverlayEl) {
-        loadingOverlayEl.classList.remove('hidden');
-        loadingOverlayEl.classList.add('flex');
+      if (loadingOverlay) {
+        loadingOverlay.classList.remove('hidden');
+        loadingOverlay.classList.add('flex');
       }
 
       if (dailyGiftClaimLoadingTimerId) {
@@ -1367,30 +1381,90 @@
         dailyGiftClaimLoadingTimerId = null;
         isClaimingDailyGift = false;
 
-        if (loadingOverlayEl) {
-          loadingOverlayEl.classList.add('hidden');
-          loadingOverlayEl.classList.remove('flex');
+        if (loadingOverlay) {
+          loadingOverlay.classList.add('hidden');
+          loadingOverlay.classList.remove('flex');
         }
 
         const now = Date.now();
         const expiresAt = now + DAILY_TRIAL_DURATION_MS;
         appState.dailyProTrial = {
-          ...(appState.dailyProTrial || {}),
-          lastClaimDayKey: getTodayLocalKey(),
+          ...appState.dailyProTrial,
+          lastClaimDayKey: getTodayDayKey(),
           expiresAt,
-          durationMs: DAILY_TRIAL_DURATION_MS
+          durationMs: DAILY_TRIAL_DURATION_MS,
+          giftBoxHasNews: false,
+          giftBoxUnlocked: true
         };
-        appState.plan = 'pro';
         appState.wordUsage.count = 0;
         appState.wordUsage.windowStart = null;
-        saveState();
+        dailyGiftArrivalTargetMs = null;
 
+        saveState();
         startDailyTrialTimer();
         updatePlanUI();
-        renderPoemsList();
-        updateEditorMetricsAndRhymes();
+        updateWordUsageUI();
         updateDailyGiftUI();
-        showToast('O Brecha Pro está ativo.');
+        closeDailyGiftModal();
+        showToast('Brecha Pro ativado por 1 hora!');
+      }, 3000);
+    }
+
+    function isDesktopViewport() {
+      return window.innerWidth >= 768;
+    }
+
+    function setLeftSidebarOpenState(shouldOpen) {
+      const sidebar = document.getElementById('left-sidebar');
+      const rail = document.getElementById('left-icon-rail');
+      const openBtn = document.getElementById('open-sidebar-icon4-btn');
+      if (!sidebar) return;
+
+      if (shouldOpen) {
+        sidebar.classList.remove('hidden', 'w-0', 'opacity-0');
+        sidebar.classList.add('flex', 'w-64', 'opacity-100');
+        if (rail) {
+          rail.classList.remove('hidden');
+          rail.classList.add('flex');
+        }
+        if (openBtn) {
+          openBtn.classList.add('hidden');
+        }
+      } else {
+        sidebar.classList.remove('flex', 'w-64', 'opacity-100');
+        sidebar.classList.add('hidden', 'w-0', 'opacity-0');
+        if (rail) {
+          rail.classList.add('hidden');
+          rail.classList.remove('flex');
+        }
+        if (openBtn) {
+          openBtn.classList.remove('hidden');
+        }
+      }
+    }
+
+    function runLeftSidebarStartupLoadingOnce() {
+      const overlay = document.getElementById('left-sidebar-loading-overlay');
+      if (!overlay) return;
+
+      if (hasRunLeftSidebarStartupLoading) {
+        overlay.classList.add('hidden');
+        overlay.classList.remove('flex');
+        return;
+      }
+
+      hasRunLeftSidebarStartupLoading = true;
+      overlay.classList.remove('hidden');
+      overlay.classList.add('flex');
+
+      if (leftSidebarStartupLoadingTimerId) {
+        clearTimeout(leftSidebarStartupLoadingTimerId);
+      }
+
+      leftSidebarStartupLoadingTimerId = setTimeout(() => {
+        leftSidebarStartupLoadingTimerId = null;
+        overlay.classList.add('hidden');
+        overlay.classList.remove('flex');
       }, 3000);
     }
 
@@ -2480,21 +2554,19 @@
     }
 
     function revealSidebarFromIcon4() {
+      setLeftSidebarOpenState(true);
+      runLeftSidebarStartupLoadingOnce();
+    }
+
+    function toggleLeftSidebar() {
       const sidebar = document.getElementById('left-sidebar');
-      const rail = document.getElementById('left-icon-rail');
-      const openBtn = document.getElementById('open-sidebar-icon4-btn');
-      if (sidebar) {
-        sidebar.classList.remove('hidden', 'w-0', 'opacity-0');
-        sidebar.classList.add('flex', 'w-64', 'opacity-100');
+      if (!sidebar) return;
+
+      const isClosed = sidebar.classList.contains('hidden') || sidebar.classList.contains('w-0');
+      setLeftSidebarOpenState(isClosed);
+      if (isClosed) {
+        runLeftSidebarStartupLoadingOnce();
       }
-      if (rail) {
-        rail.classList.remove('hidden');
-        rail.classList.add('flex');
-      }
-      if (openBtn) {
-        openBtn.classList.add('hidden');
-      }
-      runSidebarInitialLoadOnce();
     }
 
     function toggleLeftSidebar() {
@@ -2514,7 +2586,6 @@
         if (openBtn) {
           openBtn.classList.add('hidden');
         }
-        runSidebarInitialLoadOnce();
       } else {
         sidebar.classList.remove('flex', 'w-64', 'opacity-100');
         sidebar.classList.add('hidden', 'w-0', 'opacity-0');
@@ -2526,41 +2597,6 @@
           openBtn.classList.remove('hidden');
         }
       }
-    }
-
-    function setSidebarPoemsLocked(locked) {
-      const poemsList = document.getElementById('poems-list');
-      const overlay = document.getElementById('sidebar-initial-loading-overlay');
-
-      if (poemsList) {
-        poemsList.classList.toggle('opacity-25', locked);
-        poemsList.classList.toggle('blur-[2px]', locked);
-        poemsList.classList.toggle('pointer-events-none', locked);
-      }
-
-      if (overlay) {
-        overlay.classList.toggle('hidden', !locked);
-        overlay.classList.toggle('flex', locked);
-      }
-    }
-
-    function runSidebarInitialLoadOnce() {
-      if (sidebarInitialLoadCompleted) {
-        setSidebarPoemsLocked(false);
-        return;
-      }
-
-      if (sidebarInitialLoadTimerId) {
-        return;
-      }
-
-      setSidebarPoemsLocked(true);
-
-      sidebarInitialLoadTimerId = setTimeout(() => {
-        sidebarInitialLoadTimerId = null;
-        sidebarInitialLoadCompleted = true;
-        setSidebarPoemsLocked(false);
-      }, 2100);
     }
 
     function showToast(message) {
@@ -3658,21 +3694,11 @@
       updateDailyGiftUI();
       initPanelResizer();
 
-      const sidebar = document.getElementById('left-sidebar');
-      const rail = document.getElementById('left-icon-rail');
-      const openBtn = document.getElementById('open-sidebar-icon4-btn');
-      if (sidebar) {
-        sidebar.classList.remove('hidden', 'w-0', 'opacity-0');
-        sidebar.classList.add('flex', 'w-64', 'opacity-100');
+      const openOnStartup = isDesktopViewport();
+      setLeftSidebarOpenState(openOnStartup);
+      if (openOnStartup) {
+        runLeftSidebarStartupLoadingOnce();
       }
-      if (rail) {
-        rail.classList.remove('hidden');
-        rail.classList.add('flex');
-      }
-      if (openBtn) {
-        openBtn.classList.add('hidden');
-      }
-      runSidebarInitialLoadOnce();
 
       setTimeout(() => {
         registerCurrentAppMomentIfNeeded(false);
