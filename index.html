@@ -646,6 +646,13 @@
 
         <div id="poems-list" class="mt-4 flex-1 overflow-y-auto space-y-1.5 pr-1"></div>
 
+        <!-- Overlay de carregamento inicial (2,1s apenas uma vez ao abrir o app) -->
+        <div id="sidebar-initial-loading-overlay" class="hidden fixed sm:static inset-0 z-30 flex-col items-center justify-center bg-paper-subtle/90 dark:bg-paper-darkSubtle/90 backdrop-blur-xs rounded-xl select-none pointer-events-auto">
+          <svg class="w-8 h-8 half-circle-spinner text-accent dark:text-accent-light" viewBox="0 0 40 40" fill="none" aria-label="Carregando poemas">
+            <path d="M20 5A15 15 0 0 1 20 35" stroke="currentColor" stroke-width="4" stroke-linecap="round" />
+          </svg>
+        </div>
+
         <div class="pt-3 border-t border-neutral-100 dark:border-zinc-800 flex flex-wrap items-center justify-between gap-2 text-[11px] text-ink-muted dark:text-ink-darkMuted">
           <span id="sidebar-plan-label">Plano Gratuito</span>
           <div class="flex items-center gap-2.5 shrink-0">
@@ -1150,6 +1157,8 @@
     let isClaimingDailyGift = false;
     let dailyGiftArrivalTargetMs = null;
     let dailyGiftNotifiedOnInit = false;
+    let sidebarInitialLoadCompleted = false;
+    let sidebarInitialLoadTimerId = null;
 
     const DAILY_TRIAL_DURATION_MS = 60 * 60 * 1000;
     const DAILY_GIFT_ARRIVAL_DELAY_MS = 30 * 1000;
@@ -2485,6 +2494,7 @@
       if (openBtn) {
         openBtn.classList.add('hidden');
       }
+      runSidebarInitialLoadOnce();
     }
 
     function toggleLeftSidebar() {
@@ -2504,6 +2514,7 @@
         if (openBtn) {
           openBtn.classList.add('hidden');
         }
+        runSidebarInitialLoadOnce();
       } else {
         sidebar.classList.remove('flex', 'w-64', 'opacity-100');
         sidebar.classList.add('hidden', 'w-0', 'opacity-0');
@@ -2515,6 +2526,41 @@
           openBtn.classList.remove('hidden');
         }
       }
+    }
+
+    function setSidebarPoemsLocked(locked) {
+      const poemsList = document.getElementById('poems-list');
+      const overlay = document.getElementById('sidebar-initial-loading-overlay');
+
+      if (poemsList) {
+        poemsList.classList.toggle('opacity-25', locked);
+        poemsList.classList.toggle('blur-[2px]', locked);
+        poemsList.classList.toggle('pointer-events-none', locked);
+      }
+
+      if (overlay) {
+        overlay.classList.toggle('hidden', !locked);
+        overlay.classList.toggle('flex', locked);
+      }
+    }
+
+    function runSidebarInitialLoadOnce() {
+      if (sidebarInitialLoadCompleted) {
+        setSidebarPoemsLocked(false);
+        return;
+      }
+
+      if (sidebarInitialLoadTimerId) {
+        return;
+      }
+
+      setSidebarPoemsLocked(true);
+
+      sidebarInitialLoadTimerId = setTimeout(() => {
+        sidebarInitialLoadTimerId = null;
+        sidebarInitialLoadCompleted = true;
+        setSidebarPoemsLocked(false);
+      }, 2100);
     }
 
     function showToast(message) {
@@ -3611,6 +3657,22 @@
       updateEditorMetricsAndRhymes();
       updateDailyGiftUI();
       initPanelResizer();
+
+      const sidebar = document.getElementById('left-sidebar');
+      const rail = document.getElementById('left-icon-rail');
+      const openBtn = document.getElementById('open-sidebar-icon4-btn');
+      if (sidebar) {
+        sidebar.classList.remove('hidden', 'w-0', 'opacity-0');
+        sidebar.classList.add('flex', 'w-64', 'opacity-100');
+      }
+      if (rail) {
+        rail.classList.remove('hidden');
+        rail.classList.add('flex');
+      }
+      if (openBtn) {
+        openBtn.classList.add('hidden');
+      }
+      runSidebarInitialLoadOnce();
 
       setTimeout(() => {
         registerCurrentAppMomentIfNeeded(false);
