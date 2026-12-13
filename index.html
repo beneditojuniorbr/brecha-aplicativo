@@ -233,6 +233,18 @@
       overflow-wrap: break-word;
     }
 
+    /* No celular, quando a barra lateral esquerda está aberta, mantém cada verso contínuo sem quebrar linha */
+    @media (max-width: 767px) {
+      #app-shell.mobile-sidebar-open .brecha-editor-layer {
+        white-space: pre;
+        word-wrap: normal;
+        overflow-wrap: normal;
+      }
+      #app-shell.mobile-sidebar-open #poem-editor {
+        overflow-x: auto;
+      }
+    }
+
     .brecha-spell-error {
       color: transparent;
       text-decoration-line: underline;
@@ -1418,6 +1430,7 @@
       const sidebar = document.getElementById('left-sidebar');
       const rail = document.getElementById('left-icon-rail');
       const openBtn = document.getElementById('open-sidebar-icon4-btn');
+      const appShell = document.getElementById('app-shell');
       if (!sidebar) return;
 
       if (shouldOpen) {
@@ -1430,6 +1443,9 @@
         if (openBtn) {
           openBtn.classList.add('hidden');
         }
+        if (appShell) {
+          appShell.classList.add('mobile-sidebar-open');
+        }
       } else {
         sidebar.classList.remove('flex', 'w-64', 'opacity-100');
         sidebar.classList.add('hidden', 'w-0', 'opacity-0');
@@ -1439,6 +1455,9 @@
         }
         if (openBtn) {
           openBtn.classList.remove('hidden');
+        }
+        if (appShell) {
+          appShell.classList.remove('mobile-sidebar-open');
         }
       }
     }
