@@ -243,34 +243,16 @@
       #app-shell.mobile-sidebar-open #poem-editor {
         overflow-x: auto;
       }
-    }
-
-    .brecha-spell-error {
-      color: transparent;
-      text-decoration-line: underline;
-      text-decoration-style: solid;
-      text-decoration-color: #ef4444;
-      text-decoration-thickness: 2px;
-      text-underline-offset: 3px;
-      text-decoration-skip-ink: none;
-    }
-
-    .sidebar-panel {
-      transition: width 0.25s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease, transform 0.25s ease;
-    }
-
-    /* Otimização de GPU e rolagem fluida em dispositivos móveis */
-    @media (max-width: 768px) {
-      .backdrop-blur-sm,
-      .backdrop-blur-md,
-      .backdrop-blur-xs {
-        backdrop-filter: none !important;
-        -webkit-backdrop-filter: none !important;
+      #app-shell.mobile-sidebar-open #poem-title-input {
+        white-space: nowrap;
+        overflow-x: auto;
       }
-      #poem-editor,
-      #rhymes-container,
-      #poems-list {
-        -webkit-overflow-scrolling: touch;
+      #app-shell.mobile-sidebar-open #rhymes-panel-section,
+      #app-shell.mobile-sidebar-open #rhymes-panel-section * {
+        white-space: nowrap;
+      }
+      #app-shell.mobile-sidebar-open #rhymes-container {
+        overflow-x: auto;
       }
     }
   </style>
