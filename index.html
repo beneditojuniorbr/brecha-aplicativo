@@ -580,7 +580,7 @@
         onclick="updateBrechaLatestVersion()"
         title="Baixar versão mais recente do Brecha"
         aria-label="Baixar versão mais recente do Brecha"
-        class="w-11 h-11 sm:w-9 sm:h-9 rounded-full flex items-center justify-center text-ink-muted dark:text-ink-darkMuted hover:bg-neutral-100 dark:hover:bg-zinc-800 hover:text-accent dark:hover:text-accent-light transition cursor-pointer"
+        class="relative w-11 h-11 sm:w-9 sm:h-9 rounded-full flex items-center justify-center text-ink-muted dark:text-ink-darkMuted hover:bg-neutral-100 dark:hover:bg-zinc-800 hover:text-accent dark:hover:text-accent-light transition cursor-pointer"
       >
         <svg id="rail-update-download-icon" class="w-5 h-5 sm:w-4 sm:h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v11m0 0l-4-4m4 4l4-4M5 19h14" />
@@ -588,6 +588,10 @@
         <svg id="rail-update-spinner-icon" class="hidden w-5 h-5 sm:w-4 sm:h-4 half-circle-spinner text-accent dark:text-accent-light" viewBox="0 0 40 40" fill="none" aria-hidden="true">
           <path d="M20 5A15 15 0 0 1 20 35" stroke="currentColor" stroke-width="4" stroke-linecap="round" />
         </svg>
+        <span
+          id="rail-update-notif-dot"
+          class="hidden absolute top-1.5 right-1.5 w-2.5 h-2.5 rounded-full bg-accent dark:bg-accent-light ring-2 ring-paper-subtle dark:ring-paper-darkSubtle"
+        ></span>
       </button>
     </nav>
 
@@ -3181,7 +3185,112 @@
       showToast('Use "Adicionar à tela inicial" no menu do navegador.');
     }
 
+    const BRECHA_APP_VERSION_KEY = 'brecha_registered_app_snapshot_v1';
+    const BRECHA_UPDATE_AVAILABLE_KEY = 'brecha_update_available_flag_v1';
     let isUpdatingBrechaVersion = false;
+
+    function computeAppContentFingerprint(rawText) {
+      const str = String(rawText || '');
+      let hash = 2166136261;
+      for (let i = 0; i < str.length; i++) {
+        hash ^= str.charCodeAt(i);
+        hash = Math.imul(hash, 16777619);
+      }
+      return `${str.length}:${(hash >>> 0).toString(16)}`;
+    }
+
+    function setUpdateAvailableBadge(hasUpdate) {
+      const dotEl = document.getElementById('rail-update-notif-dot');
+      const btnEl = document.getElementById('rail-update-app-btn');
+      const brechaDotEl = document.getElementById('brecha-btn-notif-dot');
+
+      try {
+        if (hasUpdate) {
+          localStorage.setItem(BRECHA_UPDATE_AVAILABLE_KEY, '1');
+        } else {
+          localStorage.removeItem(BRECHA_UPDATE_AVAILABLE_KEY);
+        }
+      } catch (e) {}
+
+      if (dotEl) {
+        dotEl.classList.toggle('hidden', !hasUpdate);
+      }
+      if (brechaDotEl) {
+        brechaDotEl.classList.toggle('hidden', !hasUpdate);
+      }
+      if (btnEl) {
+        const label = hasUpdate
+          ? 'Nova versão do Brecha disponível! Clique para baixar'
+          : 'Baixar versão mais recente do Brecha';
+        btnEl.title = label;
+        btnEl.setAttribute('aria-label', label);
+      }
+    }
+
+    async function fetchLatestAppSnapshot() {
+      const cleanUrl = new URL(window.location.href);
+      cleanUrl.searchParams.delete('brecha_v');
+      cleanUrl.searchParams.set('_check_v', String(Date.now()));
+      const res = await fetch(cleanUrl.toString(), {
+        cache: 'no-store',
+        headers: { 'Cache-Control': 'no-cache, no-store, must-revalidate' }
+      });
+      if (!res.ok) return null;
+      const htmlText = await res.text();
+      const lastModified = res.headers.get('last-modified') || '';
+      const etag = res.headers.get('etag') || '';
+      const fingerprint = computeAppContentFingerprint(htmlText);
+      return {
+        fingerprint,
+        lastModified,
+        etag,
+        registeredAt: Date.now()
+      };
+    }
+
+    async function registerCurrentAppMomentIfNeeded(forceRegister) {
+      try {
+        const savedFlag = localStorage.getItem(BRECHA_UPDATE_AVAILABLE_KEY) === '1';
+        setUpdateAvailableBadge(savedFlag);
+
+        const rawSaved = localStorage.getItem(BRECHA_APP_VERSION_KEY);
+        const savedSnapshot = rawSaved ? JSON.parse(rawSaved) : null;
+
+        if (!savedSnapshot || forceRegister) {
+          const currentSnapshot = await fetchLatestAppSnapshot().catch(() => null);
+          const fallbackSnapshot = currentSnapshot || {
+            fingerprint: computeAppContentFingerprint(document.documentElement.outerHTML),
+            lastModified: document.lastModified || '',
+            etag: '',
+            registeredAt: Date.now()
+          };
+          localStorage.setItem(BRECHA_APP_VERSION_KEY, JSON.stringify(fallbackSnapshot));
+          setUpdateAvailableBadge(false);
+          return;
+        }
+
+        await checkForNewBrechaVersion();
+      } catch (e) {}
+    }
+
+    async function checkForNewBrechaVersion() {
+      try {
+        const rawSaved = localStorage.getItem(BRECHA_APP_VERSION_KEY);
+        if (!rawSaved) return;
+        const savedSnapshot = JSON.parse(rawSaved);
+        const remoteSnapshot = await fetchLatestAppSnapshot();
+        if (!remoteSnapshot) return;
+
+        const hasNewContent =
+          (remoteSnapshot.fingerprint && savedSnapshot.fingerprint && remoteSnapshot.fingerprint !== savedSnapshot.fingerprint) ||
+          (remoteSnapshot.etag && savedSnapshot.etag && remoteSnapshot.etag !== savedSnapshot.etag) ||
+          (remoteSnapshot.lastModified && savedSnapshot.lastModified && remoteSnapshot.lastModified !== savedSnapshot.lastModified);
+
+        if (hasNewContent) {
+          setUpdateAvailableBadge(true);
+        }
+      } catch (e) {}
+    }
 
     async function updateBrechaLatestVersion() {
       if (isUpdatingBrechaVersion) return;
@@ -3211,6 +3320,16 @@
           const cacheNames = await caches.keys();
           await Promise.all(cacheNames.map(name => caches.delete(name).catch(() => {})));
         }
+
+        const latestSnapshot = await fetchLatestAppSnapshot().catch(() => null);
+        const registeredMoment = latestSnapshot || {
+          fingerprint: computeAppContentFingerprint(document.documentElement.outerHTML),
+          lastModified: document.lastModified || '',
+          etag: '',
+          registeredAt: Date.now()
+        };
+        localStorage.setItem(BRECHA_APP_VERSION_KEY, JSON.stringify(registeredMoment));
+        setUpdateAvailableBadge(false);
       } catch (e) {}
 
       setTimeout(() => {
@@ -3492,6 +3611,16 @@
       updateEditorMetricsAndRhymes();
       updateDailyGiftUI();
       initPanelResizer();
+
+      setTimeout(() => {
+        registerCurrentAppMomentIfNeeded(false);
+      }, 1500);
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') {
+          checkForNewBrechaVersion();
+        }
+      });
 
       if (window.visualViewport) {
         window.visualViewport.addEventListener('resize', syncViewportHeightForKeyboard);
