@@ -455,7 +455,7 @@
   <div id="app-shell" class="flex-1 flex h-full w-full overflow-hidden relative">
 
     <!-- 0. BARRA LATERAL COMPACTA SEMPRE VISÍVEL (ÍCONES VERTICAIS) -->
-    <nav id="left-icon-rail" aria-label="Ações rápidas da folha" class="hidden w-12 sm:w-13 h-full bg-paper-subtle dark:bg-paper-darkSubtle border-r border-neutral-100 dark:border-zinc-800 flex-col items-center py-3 gap-2 shrink-0 z-30">
+    <nav id="left-icon-rail" aria-label="Ações rápidas da folha" class="hidden w-12 sm:w-13 h-full bg-paper-subtle dark:bg-paper-darkSubtle flex-col items-center py-3 gap-2 shrink-0 z-30">
       <!-- Ícone Brecha (icone4.png - Abrir/Fechar Caderno) -->
       <button
         type="button"
@@ -2488,9 +2488,9 @@
       appState.poems.forEach((poem) => {
         const isActive = poem.id === appState.currentPoemId;
         const item = document.createElement('div');
-        item.className = `group flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs cursor-pointer transition ${
+        item.className = `group flex items-center justify-between gap-2 px-3.5 py-2 rounded-full text-xs cursor-pointer transition ${
           isActive
-            ? 'bg-accent-soft text-accent dark:text-accent-light font-medium'
+            ? 'bg-neutral-300 text-neutral-950 dark:bg-zinc-700 dark:text-zinc-100 border border-neutral-400/70 dark:border-zinc-600 font-medium'
             : 'text-ink-light dark:text-ink-dark hover:bg-neutral-100 dark:hover:bg-zinc-800'
         }`;
 
