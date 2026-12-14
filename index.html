@@ -9,11 +9,11 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Brecha" />
   <link id="brecha-manifest-link" rel="manifest" href="manifest.json" />
-  <!-- Ícone do aplicativo / capa exibido entre os outros aplicativos (PWA / ícone da página / apple-touch-icon) em ./icon4.png -->
-  <link rel="icon" type="image/png" sizes="192x192" href="./icon4.png" />
-  <link rel="icon" type="image/png" sizes="512x512" href="./icon4.png" />
-  <link rel="apple-touch-icon" sizes="180x180" href="./icon4.png" />
-  <link rel="apple-touch-icon" href="./icon4.png" />
+  <!-- Ícone do aplicativo / capa exibido entre os outros aplicativos (PWA / ícone da página / apple-touch-icon) em ./icon6.png -->
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon6.png" />
+  <link rel="icon" type="image/png" sizes="512x512" href="./icon6.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icon6.png" />
+  <link rel="apple-touch-icon" href="./icon6.png" />
   <title>Brecha</title>
 
   <!-- Google Analytics 4 (GA4) conectado ao ID de medição do Brecha -->
@@ -87,10 +87,10 @@
   </script>
 
   <script>
-    // Injeta um manifesto embutido via Blob apontando para ./icon4.png para que o ícone apareça entre os outros aplicativos (PWA/APK/atalho)
-    (function injectEmbeddedManifestWithIcon4() {
+    // Injeta um manifesto embutido via Blob apontando para ./icon6.png para que o ícone apareça entre os outros aplicativos (PWA/APK/atalho)
+    (function injectEmbeddedManifestWithIcon6() {
       try {
-        const icon4Url = new URL('./icon4.png', window.location.href).href;
+        const icon6Url = new URL('./icon6.png', window.location.href).href;
         const manifestObj = {
           name: '',
           short_name: '',
@@ -102,13 +102,13 @@
           theme_color: '#171717',
           icons: [
             {
-              src: icon4Url,
+              src: icon6Url,
               sizes: '192x192',
               type: 'image/png',
               purpose: 'any maskable'
             },
             {
-              src: icon4Url,
+              src: icon6Url,
               sizes: '512x512',
               type: 'image/png',
               purpose: 'any maskable'
@@ -271,13 +271,13 @@
 </head>
 <body class="bg-paper-light text-ink-light dark:bg-paper-dark dark:text-ink-dark h-screen w-screen overflow-hidden flex flex-col select-none">
 
-  <!-- TELA DE ABERTURA (SPLASH SCREEN) COM ./icon4.png -->
+  <!-- TELA DE ABERTURA (SPLASH SCREEN) COM ./icon6.png -->
   <div id="splash-screen" class="fixed inset-0 z-50 bg-paper-dark flex flex-col items-center justify-center px-6">
     <div class="flex flex-col items-center justify-center text-center">
       <div class="w-36 h-36 sm:w-44 sm:h-44 flex items-center justify-center select-none pointer-events-none">
         <img
           id="splash-logo-img"
-          src="./icon4.png"
+          src="./icon6.png"
           alt="Brecha"
           class="brecha-logo-img object-contain select-none pointer-events-none"
         />
