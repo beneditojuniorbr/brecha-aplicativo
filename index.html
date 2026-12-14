@@ -907,6 +907,20 @@
         Resgate essa promoção e aproveite os benefícios do Brecha Pro até: <strong id="daily-gift-end-time" class="text-ink-light dark:text-ink-dark">--:--</strong>
       </p>
 
+      <!-- Lista quando o presente ainda está bloqueado -->
+      <div id="daily-gift-locked-list" class="hidden space-y-2 pt-1">
+        <ul class="space-y-1.5 text-xs text-ink-light dark:text-ink-dark bg-paper-subtle dark:bg-paper-dark border border-gray-200 dark:border-zinc-800 rounded-xl p-3">
+          <li class="flex items-center justify-between gap-2">
+            <span class="font-medium">Brecha Pro Grátis por 7 dias</span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-neutral-200/80 dark:bg-zinc-800 text-ink-muted dark:text-ink-darkMuted shrink-0">Bloqueado</span>
+          </li>
+          <li class="flex items-center justify-between gap-2">
+            <span class="text-ink-muted dark:text-ink-darkMuted">Libera em</span>
+            <span id="daily-gift-locked-countdown" class="font-semibold text-accent dark:text-accent-light tabular-nums shrink-0">00:30</span>
+          </li>
+        </ul>
+      </div>
+
       <!-- Barra de tempo disponível da degustação de 1 hora -->
       <div id="daily-gift-progress-section" class="space-y-1.5 pt-1">
         <div class="flex items-center justify-between text-[11px]">
@@ -1522,6 +1536,8 @@
       const btnEl = document.getElementById('daily-gift-checkin-btn');
       const titleEl = document.querySelector('#daily-gift-modal h3');
       const messageEl = document.getElementById('daily-gift-message');
+      const lockedListEl = document.getElementById('daily-gift-locked-list');
+      const lockedCountdownEl = document.getElementById('daily-gift-locked-countdown');
       const progressSectionEl = document.getElementById('daily-gift-progress-section');
       const remainingLabelEl = document.getElementById('daily-gift-remaining-label');
       const progressBarEl = document.getElementById('daily-gift-progress-bar');
@@ -1562,9 +1578,15 @@
       }
 
       if (!unlocked) {
-        if (titleEl) titleEl.textContent = 'Caixa de presentes vazia';
+        if (titleEl) titleEl.textContent = 'Nenhum presente no momento.';
         if (messageEl) {
-          messageEl.textContent = `Você receberá um presente em ${formattedCountdown}`;
+          messageEl.classList.add('hidden');
+        }
+        if (lockedListEl) {
+          lockedListEl.classList.remove('hidden');
+        }
+        if (lockedCountdownEl) {
+          lockedCountdownEl.textContent = formattedCountdown;
         }
         if (progressSectionEl) {
           progressSectionEl.classList.add('hidden');
@@ -1573,6 +1595,13 @@
           claimBtnEl.classList.add('hidden');
         }
         return;
+      }
+
+      if (lockedListEl) {
+        lockedListEl.classList.add('hidden');
+      }
+      if (messageEl) {
+        messageEl.classList.remove('hidden');
       }
 
       if (progressSectionEl) {
@@ -1597,7 +1626,7 @@
         if (progressBarEl) progressBarEl.style.width = `${pct}%`;
         if (progressTrackEl) progressTrackEl.setAttribute('aria-valuenow', String(pct));
         if (statusNoteEl) {
-          statusNoteEl.textContent = 'Seu acesso temporário ao Brecha Pro está ativo nesta sessão.';
+          statusNoteEl.textContent = '';
         }
         if (claimBtnEl) {
           claimBtnEl.textContent = 'Brecha Pro ativo';
@@ -1688,8 +1717,7 @@
       'último', 'universo',
       'vaga', 'vazio', 'vela', 'velho', 'vencer', 'vento', 'verão', 'verdade', 'verde', 'verso', 'véu', 'viagem', 'vida', 'vigor', 'vinho', 'visão', 'viver', 'voar', 'volta', 'voltar', 'vontade', 'voz',
       'acalanto', 'encanto', 'pranto', 'espanto', 'canto', 'manto', 'santo', 'tanto', 'quanto', 'recanto', 'desencanto',
-      'mente', 'sente', 'frente', 'gente', 'quente', 'presente', 'ausente', 'contente', 'valente', 'ardente', 'nascente', 'poente', 'corrente', 'semente', 'repente', 'transparente', 'diferente', 'inocente', 'sorridente',
-      'mente', 'mente', 'luzente', 'crescente', 'cadente', 'silente', 'dolente', 'clemente',
+      'mente', 'sente', 'frente', 'gente', 'quente', 'presente', 'ausente', 'contente', 'valente', 'ardente', 'nascente', 'poente', 'corrente', 'semente', 'repente', 'transparente', 'diferente', 'inocente', 'sorridente', 'silente',
       'fado', 'lado', 'passado', 'calado', 'cansado', 'amado', 'guardado', 'sonhado', 'molhado', 'estrelado', 'encantado', 'abandonado', 'enamorado', 'desesperado', 'iluminado',
       'vida', 'ferida', 'partida', 'despedida', 'querida', 'guarida', 'medida', 'batida', 'saída', 'perdida', 'esquecida', 'prometida', 'vivida', 'sentida', 'sofrida', 'acolhida', 'florida',
       'ura', 'ternura', 'doçura', 'amargura', 'loucura', 'altura', 'procura', 'ventura', 'criatura', 'figura', 'pintura', 'escritura', 'leitura', 'frescura', 'bravura', 'escuridão', 'clarão', 'imensidão',
@@ -1855,18 +1883,6 @@
       }
     }
 
-    // Palavras claramente incorretas no português (falta de acento obrigatório, cedilha ou grafia errada)
-    const EXPLICIT_WRONG_WORDS = new Set([
-      'voce', 'voces', 'nao', 'tambem', 'ja', 'ate', 'so', 'ai', 'la', 'ca',
-      'coracao', 'coracoes', 'cancao', 'cancoes', 'paixao', 'paixoes', 'ilusao', 'emocao', 'solidao', 'razao', 'mao', 'maos', 'irmao', 'irmaos', 'irma', 'irmas',
-      'silencio', 'memoria', 'historia', 'gloria', 'vitoria', 'essencia', 'ausencia', 'presenca', 'paciencia', 'inocencia', 'consciencia', 'existencia',
-      'lagrima', 'lagrimas', 'magoa', 'magoas', 'agua', 'aguas', 'ceu', 'ceus', 'veu', 'veus', 'chao',
-      'poesia', 'gramatica', 'linguagm', 'palvra', 'palvras', 'escrevr', 'corrigir', 'errdo', 'errda',
-      'menas', 'seje', 'sejem', 'esteje', 'estejem', 'fazi', 'faziu', 'fazeu', 'trazi', 'trazeu', 'traziu',
-      'poblema', 'poblemas', 'adevogado', 'mortandela', 'asteristico', 'beneficiente', 'probrema', 'mendingo', 'pranta',
-      'derrepente', 'concerteza', 'porisso', 'encima'
-    ]);
-
     // Dicionário detalhado de correções ortográficas (acentos, cedilha, hífen, grafia)
     const ORTHOGRAPHY_SUGGESTIONS_MAP = {
       voce: { suggestions: ['você'], category: 'Acentuação', reason: 'Falta acento circunflexo (^).' },
@@ -1974,18 +1990,15 @@
         }
       };
 
-      // 1. Mapeamento direto (acentos, cedilha, hífen, conjugação)
       if (ORTHOGRAPHY_SUGGESTIONS_MAP[lower]) {
         ORTHOGRAPHY_SUGGESTIONS_MAP[lower].suggestions.forEach(addCandidate);
       }
 
-      // 2. Formas válidas com mesma base sem acento/cedilha
       const validForms = NORMALIZED_TO_VALID_FORMS.get(norm);
       if (validForms) {
         validForms.forEach(addCandidate);
       }
 
-      // 3. Busca palavras próximas por distância de edição (até 2 letras) em todo o dicionário carregado
       if (suggestions.length < 6 && lower.length >= 2) {
         const candidatesPool = Array.from(PORTUGUESE_BASE_WORDS);
         const scored = [];
@@ -2031,17 +2044,14 @@
         const cNorm = normalizeWord(cLower);
         let score = 0;
 
-        // 1. Mantém prioridade natural da lista original
         score -= index * 4;
 
-        // 2. Proximidade ortográfica direta com a palavra digitada
         if (cNorm === origNorm) score += 35;
         if (cLower[0] === origLower[0]) score += 8;
         if (cLower.length === origLower.length) score += 6;
         const dist = computeLevenshteinDistance(origLower, cLower);
         if (dist <= 2) score += (3 - dist) * 10;
 
-        // 3. Concordância com palavra anterior e seguinte no contexto
         if (pluralDeterminers.has(prevLower)) {
           if (cLower.endsWith('s') || cLower.endsWith('ões') || cLower.endsWith('ães') || cLower.endsWith('ns')) {
             score += 28;
@@ -2062,14 +2072,12 @@
           }
         }
 
-        // Se a palavra seguinte parece verbo no singular/plural, ajusta coerência
         if (nextLower) {
           if (/(a|e|i|o|u)$/.test(nextLower) && !cLower.endsWith('s')) {
             score += 6;
           }
         }
 
-        // 4. Harmonia poética/sonora com outras palavras já escritas no texto
         if (ctxSet.has(cLower)) {
           score += 14;
         }
@@ -2090,7 +2098,6 @@
       if (!word || !isFinishedWord) return null;
       const lower = word.toLowerCase();
       if (lower.length < 2) return null;
-      // Ignora números ou siglas em caixa alta
       if (/^\d+$/.test(lower) || (word.length >= 2 && word === word.toUpperCase() && /[A-ZÁÀÂÃÉÊÍÓÔÕÚÜÇ]/.test(word))) {
         return null;
       }
@@ -2098,7 +2105,6 @@
       const prevLower = (prevWord || '').toLowerCase();
       const nextLower = (nextWord || '').toLowerCase();
 
-      // 1. Repetição imediata da mesma palavra
       if (prevLower && prevLower === lower && !['ha', 'há', 'muito', 'bem', 'mais', 'não', 'sim'].includes(lower)) {
         return {
           category: 'Repetição',
@@ -2108,7 +2114,6 @@
         };
       }
 
-      // 2. Crase obrigatória em locuções femininas e antes de substantivos femininos após verbos de movimento
       const feminineCraseNouns = ['noite', 'tarde', 'manhã', 'lua', 'estrela', 'cidade', 'praia', 'escola', 'casa', 'janela', 'porta', 'rua', 'beira', 'sombra', 'luz', 'frente', 'procura', 'espera', 'medida', 'proporção', 'vezes', 'pressas', 'escondidas'];
       if (lower === 'a' && ['medida', 'proporção', 'espera', 'procura', 'beira', 'sombra', 'luz', 'frente', 'noite', 'tarde'].includes(nextLower)) {
         return {
@@ -2133,7 +2138,6 @@
         };
       }
 
-      // 3. Regras gramaticais contextuais
       if (lower === 'agente' && ['vai', 'vamos', 'foi', 'fomos', 'está', 'estamos', 'tem', 'temos', 'pode', 'podemos', 'quer', 'queremos', 'faz', 'fazemos', 'sabe', 'sabemos'].includes(nextLower)) {
         return {
           category: 'Gramática',
@@ -2167,7 +2171,6 @@
         };
       }
 
-      // Concordância nominal básica artigo/pronome + substantivo
       if ((prevLower === 'os' || prevLower === 'uns' || prevLower === 'meus' || prevLower === 'teus' || prevLower === 'seus' || prevLower === 'nossos') &&
           ['poema', 'verso', 'dia', 'tempo', 'olho', 'sonho', 'caminho', 'livro', 'texto', 'homem', 'menino', 'amigo'].includes(lower)) {
         return {
@@ -2201,7 +2204,6 @@
         };
       }
 
-      // "mim" antes de infinitivo ("para mim fazer")
       if (lower === 'mim' && ['fazer', 'ir', 'ver', 'ler', 'escrever', 'dizer', 'falar', 'amar', 'viver', 'ser', 'estar', 'ter'].includes(nextLower)) {
         return {
           category: 'Pronome sujeito',
@@ -2210,7 +2212,6 @@
         };
       }
 
-      // "porque" em início de pergunta
       if (lower === 'porque' && !prevLower && nextLower) {
         return {
           category: 'Uso dos porquês',
@@ -2219,7 +2220,6 @@
         };
       }
 
-      // 4. Grafias explicitamente mapeadas (acento, cedilha, hífen, conjugação)
       if (ORTHOGRAPHY_SUGGESTIONS_MAP[lower]) {
         const entry = ORTHOGRAPHY_SUGGESTIONS_MAP[lower];
         return {
@@ -2229,12 +2229,10 @@
         };
       }
 
-      // 5. Palavra conhecida no dicionário
       if (PORTUGUESE_BASE_WORDS.has(lower)) {
         return null;
       }
 
-      // 6. Se a forma sem acento/cedilha existir APENAS com acento/cedilha no dicionário
       const norm = normalizeWord(lower);
       const validForms = NORMALIZED_TO_VALID_FORMS.get(norm);
       if (validForms && validForms.size > 0 && !validForms.has(lower)) {
@@ -2248,7 +2246,6 @@
         };
       }
 
-      // 7. Flexões comuns regulares do português
       if (
         (lower.endsWith('s') && PORTUGUESE_BASE_WORDS.has(lower.slice(0, -1))) ||
         (lower.endsWith('es') && PORTUGUESE_BASE_WORDS.has(lower.slice(0, -2))) ||
@@ -2260,7 +2257,6 @@
         return null;
       }
 
-      // 8. Palavra desconhecida no léxico em português -> sugere palavras próximas
       ensureExternalPortugueseDictionary();
       const nearby = findDictionarySuggestionsForWord(word, prevWord, nextWord, contextWords);
       return {
@@ -2268,10 +2264,6 @@
         reason: nearby.length > 0 ? 'Palavra não encontrada no dicionário. Veja sugestões:' : 'Palavra não reconhecida no dicionário em português.',
         suggestions: nearby
       };
-    }
-
-    function hasWordSpellingOrGrammarError(word, prevWord, nextWord, isFinishedWord) {
-      return Boolean(analyzeWordGrammarAndOrthography(word, prevWord, nextWord, isFinishedWord));
     }
 
     let currentSpellAnalysisTokens = [];
@@ -2307,7 +2299,6 @@
       const { start, end, word } = activeSuggestionTarget;
 
       if (removeDuplicate) {
-        // Remove a palavra repetida e eventual espaço duplicado antes dela
         const sliceStart = start > 0 && text[start - 1] === ' ' ? start - 1 : start;
         editor.value = text.slice(0, sliceStart) + text.slice(end);
         editor.focus();
@@ -2394,16 +2385,6 @@
 
       let charOffset = typeof editor.selectionStart === 'number' ? editor.selectionStart : -1;
 
-      // Em clique direito no desktop, tenta localizar exatamente o ponto sob o ponteiro
-      if (isContextMenu && e && typeof e.clientX === 'number' && typeof e.clientY === 'number') {
-        if (document.caretRangeFromPoint) {
-          const range = document.caretRangeFromPoint(e.clientX, e.clientY);
-          if (range && typeof range.startOffset === 'number') {
-            // Usa o cursor se já estiver na palavra ou mantém seleção atual
-          }
-        }
-      }
-
       const token = findAnalyzedTokenAtOffset(charOffset);
       if (token && token.analysis) {
         if (isContextMenu && e) {
@@ -2426,7 +2407,6 @@
       const cursorPos = typeof editor.selectionStart === 'number' ? editor.selectionStart : text.length;
       const isCursorAtEnd = cursorPos === text.length;
 
-      // Evita re-renderizar o HTML do overlay se o texto e estado de fim não mudaram
       if (text === lastOverlayTextSnapshot && isCursorAtEnd === lastOverlayCursorAtEnd) {
         overlay.scrollTop = editor.scrollTop;
         overlay.scrollLeft = editor.scrollLeft;
@@ -2437,7 +2417,6 @@
 
       const newAnalyzedTokens = [];
 
-      // Tokeniza preservando espaços, quebras de linha e pontuação com fidelidade absoluta
       const tokenRegex = /([a-zA-ZáàâãéêíóôõúüçÁÀÂÃÉÊÍÓÔÕÚÜÇ-]+)|([^a-zA-ZáàâãéêíóôõúüçÁÀÂÃÉÊÍÓÔÕÚÜÇ-]+)/g;
       const tokens = [];
       let match;
@@ -2466,7 +2445,6 @@
         const prevWord = wIdx > 0 ? wordTokens[wIdx - 1].value : '';
         const nextWord = wIdx < wordTokens.length - 1 ? wordTokens[wIdx + 1].value : '';
 
-        // Só marca depois que a pessoa termina de digitar a palavra no final do texto
         const isBeingTypedAtEnd = tok.end === text.length && isCursorAtEnd;
         const isFinishedWord = !isBeingTypedAtEnd;
 
@@ -2499,7 +2477,6 @@
 
       currentSpellAnalysisTokens = newAnalyzedTokens;
 
-      // Garante altura idêntica quando termina com quebra de linha
       if (text.endsWith('\n')) {
         html += ' ';
       }
@@ -2539,7 +2516,6 @@
         appState.poems = [];
       }
 
-      // Cria uma folha inicial apenas no primeiro acesso (quando ainda não existe array salvo)
       if (!hasSavedPoemsArray && appState.poems.length === 0) {
         const firstId = 'poem_' + Date.now();
         appState.poems = [{
@@ -2574,6 +2550,7 @@
       if (!Array.isArray(appState.poems) || appState.poems.length === 0) return null;
       return appState.poems.find(p => p.id === appState.currentPoemId) || appState.poems[0];
     }
+
     function clearActiveEditorWhenEmpty() {
       appState.currentPoemId = null;
       const titleInput = document.getElementById('poem-title-input');
@@ -2823,7 +2800,6 @@
       const norm = normalizeWord(rawClean);
       if (!norm || norm.length < 2) return { primary: [], secondary: [] };
 
-      // Terminações das 4 últimas, 3 últimas e 2 últimas letras (exata e normalizada)
       const rawEnd4 = rawClean.length >= 4 ? rawClean.slice(-4) : '';
       const rawEnd3 = rawClean.length >= 3 ? rawClean.slice(-3) : '';
       const rawEnd2 = rawClean.length >= 2 ? rawClean.slice(-2) : '';
@@ -2845,14 +2821,6 @@
         .map(w => w.toLowerCase())
         .filter(w => w.length >= 2);
 
-      // Amplia radicais e terminações frequentes do português para garantir boas opções de 4 últimas letras
-      const extraFourLetterEnds = [
-        'ando', 'endo', 'indo', 'ado', 'ido', 'ada', 'ida', 'ante', 'ente', 'inte',
-        'avel', 'ivel', 'ável', 'ível', 'oso', 'osa', 'osos', 'osas', 'ismo', 'ista',
-        'mento', 'agem', 'eiro', 'eira', 'inho', 'inha', 'zinho', 'zinha', 'ança', 'ença',
-        'ação', 'ição', 'são', 'dade', 'tude', 'eza', 'ura', 'aria', 'oria', 'alha', 'elha', 'ilha', 'olha', 'ulha'
-      ];
-
       const allCandidates = new Set([
         ...direct,
         ...Object.keys(FALLBACK_RHYMES),
@@ -2861,7 +2829,6 @@
         ...currentPoemWords
       ]);
 
-      // Banco auxiliar de palavras comuns por terminação de 4 letras para complementar quando necessário
       const fourLetterLexicon = {
         dade: ['saudade', 'cidade', 'verdade', 'liberdade', 'eternidade', 'vontade', 'metade', 'tempestade', 'claridade', 'amizade', 'felicidade', 'soledade', 'serenidade', 'intimidade', 'cumplicidade', 'realidade'],
         mento: ['momento', 'pensamento', 'sentimento', 'lamento', 'alento', 'firmamento', 'tormento', 'esquecimento', 'movimento', 'juramento', 'encantamento', 'sofrimento', 'nascimento', 'fundamento', 'pressentimento'],
@@ -2898,27 +2865,21 @@
         const cNorm = normalizeWord(cClean);
         if (!cNorm || cNorm === norm || cClean === rawClean || cNorm.length < 2) return;
 
-        // 1º: 4 últimas letras iguais (prioridade máxima quando necessário)
         if (rawEnd4 && cClean.endsWith(rawEnd4)) {
           match4Exact.add(candidate);
         } else if (normEnd4 && cNorm.endsWith(normEnd4)) {
           match4Norm.add(candidate);
-        }
-        // 2º: 3 últimas letras iguais
-        else if (rawEnd3 && cClean.endsWith(rawEnd3)) {
+        } else if (rawEnd3 && cClean.endsWith(rawEnd3)) {
           match3Exact.add(candidate);
         } else if (normEnd3 && cNorm.endsWith(normEnd3)) {
           match3Norm.add(candidate);
-        }
-        // 3º: 2 últimas letras iguais
-        else if (rawEnd2 && cClean.endsWith(rawEnd2)) {
+        } else if (rawEnd2 && cClean.endsWith(rawEnd2)) {
           match2Exact.add(candidate);
         } else if (normEnd2 && cNorm.endsWith(normEnd2)) {
           match2Norm.add(candidate);
         }
       });
 
-      // Se houver poucas opções com as 4 últimas letras mas a terminação permitir rima rica, mantém elas sempre no topo
       const seenNorm = new Set([norm]);
       const ordered = [];
       [match4Exact, match4Norm, match3Exact, match3Norm, match2Exact, match2Norm].forEach(bucket => {
@@ -3139,7 +3100,6 @@
       const overlay = document.getElementById('poem-spell-overlay');
       if (!editor) return;
 
-      // Mantém a camada de sublinhação alinhada instantaneamente durante a digitação
       if (overlay) {
         overlay.scrollTop = editor.scrollTop;
         overlay.scrollLeft = editor.scrollLeft;
@@ -3148,7 +3108,6 @@
       let poem = getCurrentPoem();
       const newText = editor.value;
 
-      // Se o caderno estava vazio (apenas "+ Novo") e o usuário começou a digitar, cria uma nova folha
       if (!poem && newText.length > 0) {
         const created = {
           id: 'poem_' + Date.now(),
@@ -3179,7 +3138,6 @@
         poem.updatedAt = Date.now();
       }
 
-      // Adia gravação no localStorage, lista lateral, rimas e ortografia para não travar a digitação
       scheduleEditorPersistence();
       scheduleEditorAnalysis();
     }
