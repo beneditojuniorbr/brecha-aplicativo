@@ -698,6 +698,7 @@
             aria-label="Abrir barra lateral"
             class="fixed top-2.5 sm:top-3 left-1.5 sm:left-2 z-30 w-11 h-11 sm:w-9 sm:h-9 rounded-full flex items-center justify-center bg-white dark:bg-[#171717] border-0 text-ink-muted dark:text-ink-darkMuted hover:opacity-90 cursor-pointer"
           >
+            <span id="open-sidebar-brecha-notif-dot" class="hidden absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-red-500 ring-2 ring-white dark:ring-[#171717]"></span>
             <span class="w-7 h-7 sm:w-6 sm:h-6 inline-flex items-center justify-center shrink-0 bg-transparent">
               <img
                 id="open-sidebar-icon4-img"
@@ -3045,6 +3046,7 @@
       if (unlockBtn) unlockBtn.classList.toggle('hidden', !reached);
       if (inlineNotice) inlineNotice.classList.toggle('hidden', !reached);
       if (dot) dot.classList.toggle('hidden', !reached);
+      syncBrechaSidebarNotificationDot();
     }
 
     function updateEditorMetricsAndRhymes() {
@@ -3314,28 +3316,30 @@
       showToast('Poema baixado (.txt)');
     }
 
-    function installBrechaApp() {
-      showToast('Use "Adicionar à tela inicial" no menu do navegador.');
-    }
+    function syncBrechaSidebarNotificationDot() {
+      let hasAppUpdate = false;
+      try {
+        hasAppUpdate = localStorage.getItem(BRECHA_UPDATE_AVAILABLE_KEY) === '1';
+      } catch (e) {}
 
-    const BRECHA_APP_VERSION_KEY = 'brecha_registered_app_snapshot_v1';
-    const BRECHA_UPDATE_AVAILABLE_KEY = 'brecha_update_available_flag_v1';
-    let isUpdatingBrechaVersion = false;
+      const planCfg = PLAN_CONFIG[appState.plan] || PLAN_CONFIG.free;
+      const hasWordLimitAlert = (appState.wordUsage && appState.wordUsage.count >= planCfg.wordLimit);
+      const hasAnySidebarNotif = Boolean(hasAppUpdate || hasWordLimitAlert);
 
-    function computeAppContentFingerprint(rawText) {
-      const str = String(rawText || '');
-      let hash = 2166136261;
-      for (let i = 0; i < str.length; i++) {
-        hash ^= str.charCodeAt(i);
-        hash = Math.imul(hash, 16777619);
+      const railBrechaDot = document.getElementById('brecha-btn-notif-dot');
+      const closedBrechaDot = document.getElementById('open-sidebar-brecha-notif-dot');
+
+      if (railBrechaDot) {
+        railBrechaDot.classList.toggle('hidden', !hasAnySidebarNotif);
       }
-      return `${str.length}:${(hash >>> 0).toString(16)}`;
+      if (closedBrechaDot) {
+        closedBrechaDot.classList.toggle('hidden', !hasAnySidebarNotif);
+      }
     }
 
     function setUpdateAvailableBadge(hasUpdate) {
       const dotEl = document.getElementById('rail-update-notif-dot');
       const btnEl = document.getElementById('rail-update-app-btn');
-      const brechaDotEl = document.getElementById('brecha-btn-notif-dot');
 
       try {
         if (hasUpdate) {
@@ -3348,9 +3352,7 @@
       if (dotEl) {
         dotEl.classList.toggle('hidden', !hasUpdate);
       }
-      if (brechaDotEl) {
-        brechaDotEl.classList.toggle('hidden', !hasUpdate);
-      }
+      syncBrechaSidebarNotificationDot();
       if (btnEl) {
         const label = hasUpdate
           ? 'Nova versão do Brecha disponível! Clique para baixar'
