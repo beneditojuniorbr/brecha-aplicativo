@@ -276,6 +276,7 @@
     <div class="flex flex-col items-center justify-center text-center">
       <div class="w-36 h-36 sm:w-44 sm:h-44 flex items-center justify-center select-none pointer-events-none">
         <img
+          id="splash-logo-img"
           src="./icon4.png"
           alt="Brecha"
           class="brecha-logo-img object-contain select-none pointer-events-none"
@@ -690,7 +691,7 @@
             <span class="w-7 h-7 sm:w-6 sm:h-6 inline-flex items-center justify-center shrink-0 bg-transparent">
               <img
                 id="open-sidebar-icon4-img"
-                src="./icon6.png"
+                src="./icon4.png"
                 alt="Brecha"
                 class="brecha-logo-img object-contain bg-transparent"
               />
@@ -2541,14 +2542,14 @@
         moons.forEach(el => el.classList.add('hidden'));
         suns.forEach(el => el.classList.remove('hidden'));
         if (leftRailIcon) leftRailIcon.setAttribute('src', './icon2.png');
-        if (openSidebarIcon) openSidebarIcon.setAttribute('src', './icon6.png');
+        if (openSidebarIcon) openSidebarIcon.setAttribute('src', './icon4.png');
       } else {
         htmlEl.classList.remove('dark');
         if (metaTheme) metaTheme.setAttribute('content', '#FFFFFF');
         moons.forEach(el => el.classList.remove('hidden'));
         suns.forEach(el => el.classList.add('hidden'));
         if (leftRailIcon) leftRailIcon.setAttribute('src', './icon5.png');
-        if (openSidebarIcon) openSidebarIcon.setAttribute('src', './icon5.png');
+        if (openSidebarIcon) openSidebarIcon.setAttribute('src', './icon4.png');
       }
       saveState();
     }
