@@ -733,7 +733,7 @@
               </svg>
               <span
                 id="daily-gift-dot"
-                class="hidden absolute -top-0.5 -right-0.5 w-3 h-3 rounded-full bg-accent dark:bg-accent-light ring-2 ring-white dark:ring-paper-dark animate-pulse"
+                class="hidden absolute -top-0.5 -right-0.5 w-3 h-3 rounded-full bg-accent dark:bg-accent-light ring-2 ring-white dark:ring-paper-dark"
               ></span>
             </button>
           </div>
@@ -1525,10 +1525,6 @@
 
       if (dotEl) {
         dotEl.classList.toggle('hidden', !hasNews);
-      }
-      if (btnEl) {
-        btnEl.classList.toggle('border-accent', hasNews);
-        btnEl.classList.toggle('dark:border-accent-light', hasNews);
       }
 
       const hasCountdown = Boolean(dailyGiftArrivalTargetMs && dailyGiftArrivalTargetMs > Date.now() && !unlocked);
