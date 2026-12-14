@@ -2482,11 +2482,13 @@
     }
 
     function loadState() {
+      let hasSavedPoemsArray = false;
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
           if (parsed && typeof parsed === 'object') {
+            hasSavedPoemsArray = Array.isArray(parsed.poems);
             appState = {
               ...appState,
               ...parsed,
@@ -2505,7 +2507,12 @@
         console.warn('Falha ao carregar estado salvo:', e);
       }
 
-      if (!Array.isArray(appState.poems) || appState.poems.length === 0) {
+      if (!Array.isArray(appState.poems)) {
+        appState.poems = [];
+      }
+
+      // Cria uma folha inicial apenas no primeiro acesso (quando ainda não existe array salvo)
+      if (!hasSavedPoemsArray && appState.poems.length === 0) {
         const firstId = 'poem_' + Date.now();
         appState.poems = [{
           id: firstId,
@@ -2516,7 +2523,9 @@
         appState.currentPoemId = firstId;
       }
 
-      if (!appState.currentPoemId || !appState.poems.some(p => p.id === appState.currentPoemId)) {
+      if (appState.poems.length === 0) {
+        appState.currentPoemId = null;
+      } else if (!appState.currentPoemId || !appState.poems.some(p => p.id === appState.currentPoemId)) {
         appState.currentPoemId = appState.poems[0].id;
       }
     }
@@ -2534,42 +2543,123 @@
     }
 
     function getCurrentPoem() {
+      if (!Array.isArray(appState.poems) || appState.poems.length === 0) return null;
       return appState.poems.find(p => p.id === appState.currentPoemId) || appState.poems[0];
+    }
+    function clearActiveEditorWhenEmpty() {
+      appState.currentPoemId = null;
+      const titleInput = document.getElementById('poem-title-input');
+      const editor = document.getElementById('poem-editor');
+      if (titleInput) titleInput.value = '';
+      if (editor) editor.value = '';
+      appState.wordUsage.lastWordTotal = 0;
+      saveState();
+      renderPoemsList();
+      updateEditorMetricsAndRhymes();
+    }
+
+    function selectPoem(id) {
+      const found = appState.poems.find(p => p.id === id);
+      if (!found) {
+        clearActiveEditorWhenEmpty();
+        return;
+      }
+      appState.currentPoemId = found.id;
+      const titleInput = document.getElementById('poem-title-input');
+      const editor = document.getElementById('poem-editor');
+      if (titleInput) titleInput.value = found.title || '';
+      if (editor) editor.value = found.content || '';
+      appState.wordUsage.lastWordTotal = countWords(found.content || '');
+      saveState();
+      renderPoemsList();
+      updateEditorMetricsAndRhymes();
+    }
+
+    function createNewPoem(silent) {
+      const planCfg = PLAN_CONFIG[appState.plan] || PLAN_CONFIG.free;
+      if (appState.poems.length >= planCfg.maxPoems) {
+        const limitModal = document.getElementById('limit-modal');
+        if (limitModal) {
+          limitModal.classList.remove('hidden');
+          limitModal.classList.add('flex');
+        }
+        return null;
+      }
+
+      const newPoem = {
+        id: 'poem_' + Date.now(),
+        title: '',
+        content: '',
+        updatedAt: Date.now()
+      };
+      appState.poems.unshift(newPoem);
+      selectPoem(newPoem.id);
+      if (!silent) {
+        showToast('Nova folha criada');
+      }
+      return newPoem;
+    }
+
+    function deletePoemById(id) {
+      showConfirmModal('Excluir folha', 'Deseja apagar esta folha do seu caderno?', () => {
+        appState.poems = appState.poems.filter(p => p.id !== id);
+        if (appState.poems.length === 0) {
+          clearActiveEditorWhenEmpty();
+        } else {
+          if (appState.currentPoemId === id) {
+            appState.currentPoemId = appState.poems[0].id;
+          }
+          selectPoem(appState.currentPoemId);
+        }
+        showToast('Folha excluída');
+      });
+    }
+
+    function deleteCurrentActivePoem() {
+      if (appState.currentPoemId && appState.poems.some(p => p.id === appState.currentPoemId)) {
+        deletePoemById(appState.currentPoemId);
+      } else {
+        showToast('Nenhuma folha selecionada.');
+      }
     }
 
     function applyTheme(theme) {
-      appState.theme = theme === 'light' ? 'light' : 'dark';
+      const normalized = theme === 'light' ? 'light' : 'dark';
+      appState.theme = normalized;
       const htmlEl = document.documentElement;
       htmlEl.classList.add('theme-switching');
 
-      const metaTheme = document.querySelector('meta[name="theme-color"]');
-      const moons = document.querySelectorAll('.theme-icon-moon');
-      const suns = document.querySelectorAll('.theme-icon-sun');
-      const leftRailIcon = document.getElementById('left-rail-icon-img');
-      const openSidebarIcon = document.getElementById('open-sidebar-icon4-img');
-
-      if (appState.theme === 'dark') {
+      if (normalized === 'dark') {
         htmlEl.classList.add('dark');
-        if (metaTheme) metaTheme.setAttribute('content', '#171717');
-        moons.forEach(el => el.classList.add('hidden'));
-        suns.forEach(el => el.classList.remove('hidden'));
-        if (leftRailIcon) leftRailIcon.setAttribute('src', './icon2.png');
-        if (openSidebarIcon) openSidebarIcon.setAttribute('src', './icon6.png');
       } else {
         htmlEl.classList.remove('dark');
-        if (metaTheme) metaTheme.setAttribute('content', '#FFFFFF');
-        moons.forEach(el => el.classList.remove('hidden'));
-        suns.forEach(el => el.classList.add('hidden'));
-        if (leftRailIcon) leftRailIcon.setAttribute('src', './icon5.png');
-        if (openSidebarIcon) openSidebarIcon.setAttribute('src', './icon5.png');
       }
 
-      void htmlEl.offsetHeight;
+      const metaTheme = document.querySelector('meta[name="theme-color"]');
+      if (metaTheme) {
+        metaTheme.setAttribute('content', normalized === 'dark' ? '#171717' : '#FFFFFF');
+      }
+
+      document.querySelectorAll('.theme-icon-moon').forEach(el => {
+        el.classList.toggle('hidden', normalized === 'dark');
+      });
+      document.querySelectorAll('.theme-icon-sun').forEach(el => {
+        el.classList.toggle('hidden', normalized !== 'dark');
+      });
+
+      const railIcon = document.getElementById('left-rail-icon-img');
+      const openIcon = document.getElementById('open-sidebar-icon4-img');
+      if (railIcon) {
+        railIcon.src = normalized === 'dark' ? './icon2.png' : './icon5.png';
+      }
+      if (openIcon) {
+        openIcon.src = normalized === 'dark' ? './icon6.png' : './icon5.png';
+      }
+
+      saveState();
       requestAnimationFrame(() => {
         htmlEl.classList.remove('theme-switching');
       });
-
-      saveState();
     }
 
     function toggleTheme() {
@@ -2584,41 +2674,10 @@
     function toggleLeftSidebar() {
       const sidebar = document.getElementById('left-sidebar');
       if (!sidebar) return;
-
       const isClosed = sidebar.classList.contains('hidden') || sidebar.classList.contains('w-0');
       setLeftSidebarOpenState(isClosed);
       if (isClosed) {
         runLeftSidebarStartupLoadingOnce();
-      }
-    }
-
-    function toggleLeftSidebar() {
-      const sidebar = document.getElementById('left-sidebar');
-      const rail = document.getElementById('left-icon-rail');
-      const openBtn = document.getElementById('open-sidebar-icon4-btn');
-      if (!sidebar) return;
-
-      const isClosed = sidebar.classList.contains('hidden') || sidebar.classList.contains('w-0');
-      if (isClosed) {
-        sidebar.classList.remove('hidden', 'w-0', 'opacity-0');
-        sidebar.classList.add('flex', 'w-64', 'opacity-100');
-        if (rail) {
-          rail.classList.remove('hidden');
-          rail.classList.add('flex');
-        }
-        if (openBtn) {
-          openBtn.classList.add('hidden');
-        }
-      } else {
-        sidebar.classList.remove('flex', 'w-64', 'opacity-100');
-        sidebar.classList.add('hidden', 'w-0', 'opacity-0');
-        if (rail) {
-          rail.classList.add('hidden');
-          rail.classList.remove('flex');
-        }
-        if (openBtn) {
-          openBtn.classList.remove('hidden');
-        }
       }
     }
 
@@ -2694,63 +2753,6 @@
         item.appendChild(delBtn);
         listEl.appendChild(item);
       });
-    }
-
-    function selectPoem(id) {
-      const found = appState.poems.find(p => p.id === id);
-      if (!found) return;
-      appState.currentPoemId = found.id;
-      const titleInput = document.getElementById('poem-title-input');
-      const editor = document.getElementById('poem-editor');
-      if (titleInput) titleInput.value = found.title || '';
-      if (editor) editor.value = found.content || '';
-      appState.wordUsage.lastWordTotal = countWords(found.content || '');
-      saveState();
-      renderPoemsList();
-      updateEditorMetricsAndRhymes();
-    }
-
-    function createNewPoem() {
-      const planCfg = PLAN_CONFIG[appState.plan] || PLAN_CONFIG.free;
-      if (appState.poems.length >= planCfg.maxPoems) {
-        const limitModal = document.getElementById('limit-modal');
-        if (limitModal) {
-          limitModal.classList.remove('hidden');
-          limitModal.classList.add('flex');
-        }
-        return;
-      }
-
-      const newPoem = {
-        id: 'poem_' + Date.now(),
-        title: '',
-        content: '',
-        updatedAt: Date.now()
-      };
-      appState.poems.unshift(newPoem);
-      selectPoem(newPoem.id);
-      showToast('Nova folha criada');
-    }
-
-    function deletePoemById(id) {
-      showConfirmModal('Excluir folha', 'Deseja apagar esta folha do seu caderno?', () => {
-        appState.poems = appState.poems.filter(p => p.id !== id);
-        if (appState.poems.length === 0) {
-          const fresh = { id: 'poem_' + Date.now(), title: '', content: '', updatedAt: Date.now() };
-          appState.poems.push(fresh);
-        }
-        if (appState.currentPoemId === id) {
-          appState.currentPoemId = appState.poems[0].id;
-        }
-        selectPoem(appState.currentPoemId);
-        showToast('Folha excluída');
-      });
-    }
-
-    function deleteCurrentActivePoem() {
-      if (appState.currentPoemId) {
-        deletePoemById(appState.currentPoemId);
-      }
     }
 
     function closeLimitModal() {
@@ -3114,8 +3116,22 @@
         overlay.scrollLeft = editor.scrollLeft;
       }
 
-      const poem = getCurrentPoem();
+      let poem = getCurrentPoem();
       const newText = editor.value;
+
+      // Se o caderno estava vazio (apenas "+ Novo") e o usuário começou a digitar, cria uma nova folha
+      if (!poem && newText.length > 0) {
+        const created = {
+          id: 'poem_' + Date.now(),
+          title: (document.getElementById('poem-title-input')?.value) || '',
+          content: newText,
+          updatedAt: Date.now()
+        };
+        appState.poems.unshift(created);
+        appState.currentPoemId = created.id;
+        poem = created;
+      }
+
       const newTotal = countWords(newText);
       const prevTotal = appState.wordUsage.lastWordTotal || 0;
       const delta = Math.max(0, newTotal - prevTotal);
@@ -3141,8 +3157,20 @@
 
     function handleTitleInput() {
       const titleInput = document.getElementById('poem-title-input');
-      const poem = getCurrentPoem();
-      if (poem && titleInput) {
+      if (!titleInput) return;
+      let poem = getCurrentPoem();
+      if (!poem && titleInput.value.length > 0) {
+        const created = {
+          id: 'poem_' + Date.now(),
+          title: titleInput.value,
+          content: (document.getElementById('poem-editor')?.value) || '',
+          updatedAt: Date.now()
+        };
+        appState.poems.unshift(created);
+        appState.currentPoemId = created.id;
+        poem = created;
+      }
+      if (poem) {
         poem.title = titleInput.value;
         poem.updatedAt = Date.now();
         saveState();
@@ -3662,14 +3690,14 @@
       const titleInput = document.getElementById('poem-title-input');
       const editor = document.getElementById('poem-editor');
 
-      if (titleInput && currentPoem) {
-        titleInput.value = currentPoem.title || '';
+      if (titleInput) {
+        titleInput.value = currentPoem ? (currentPoem.title || '') : '';
         titleInput.addEventListener('input', handleTitleInput);
       }
 
-      if (editor && currentPoem) {
-        editor.value = currentPoem.content || '';
-        appState.wordUsage.lastWordTotal = countWords(currentPoem.content || '');
+      if (editor) {
+        editor.value = currentPoem ? (currentPoem.content || '') : '';
+        appState.wordUsage.lastWordTotal = countWords(editor.value);
         editor.addEventListener('input', () => {
           closeSpellSuggestionPopover();
           handleEditorInput();
