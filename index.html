@@ -1082,6 +1082,8 @@
     const STORAGE_KEY = 'brecha_app_state_v3';
     const TERMS_ACCEPTED_KEY = 'brecha_terms_accepted_v1';
     const PENDING_CHECKOUT_KEY = 'brecha_pending_checkout_v1';
+    const BRECHA_APP_VERSION_KEY = 'brecha_app_version_snapshot_v1';
+    const BRECHA_UPDATE_AVAILABLE_KEY = 'brecha_update_available_flag_v1';
 
     // Configuração oficial dos limites de palavras e intervalos de refrescamento por plano
     const PLAN_CONFIG = {
@@ -1177,6 +1179,16 @@
     let dailyGiftNotifiedOnInit = false;
     let hasRunLeftSidebarStartupLoading = false;
     let leftSidebarStartupLoadingTimerId = null;
+    let isUpdatingBrechaVersion = false;
+
+    function computeAppContentFingerprint(content) {
+      const str = String(content || '');
+      let hash = 5381;
+      for (let i = 0; i < str.length; i++) {
+        hash = ((hash << 5) + hash) ^ str.charCodeAt(i);
+      }
+      return `${str.length}_${(hash >>> 0).toString(16)}`;
+    }
 
     const DAILY_TRIAL_DURATION_MS = 60 * 60 * 1000;
     const DAILY_GIFT_ARRIVAL_DELAY_MS = 30 * 1000;
@@ -3486,11 +3498,11 @@
         try {
           const url = new URL(window.location.href);
           url.searchParams.set('brecha_v', String(Date.now()));
-          window.location.replace(url.toString());
+          window.location.href = url.toString();
         } catch (err) {
           window.location.reload();
         }
-      }, 1800);
+      }, 1500);
     }
 
     function openPlansView() {
