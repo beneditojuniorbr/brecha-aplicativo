@@ -208,6 +208,16 @@
       margin: 0 auto !important;
       filter: none !important;
       mix-blend-mode: normal !important;
+      transition: none !important;
+    }
+
+    html.theme-switching *,
+    html.theme-switching *::before,
+    html.theme-switching *::after {
+      transition: none !important;
+      animation: none !important;
+    }
+
     #left-rail-icon-img,
     #open-sidebar-icon4-img {
       mix-blend-mode: lighten !important;
@@ -483,7 +493,7 @@
         onclick="toggleLeftSidebar()"
         title="Abrir ou fechar Caderno"
         aria-label="Abrir ou fechar Caderno"
-        class="relative w-11 h-11 sm:w-9 sm:h-9 rounded-full flex items-center justify-center bg-white dark:bg-black border-0 hover:opacity-90 transition cursor-pointer"
+        class="relative w-11 h-11 sm:w-9 sm:h-9 rounded-full flex items-center justify-center bg-white dark:bg-black border-0 hover:opacity-90 cursor-pointer"
       >
         <span id="brecha-btn-notif-dot" class="hidden absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-red-500 ring-2 ring-paper-subtle dark:ring-paper-darkSubtle"></span>
         <span class="w-7 h-7 sm:w-6 sm:h-6 inline-flex items-center justify-center shrink-0 bg-transparent">
@@ -686,7 +696,7 @@
             onclick="revealSidebarFromIcon4()"
             title="Abrir barra lateral"
             aria-label="Abrir barra lateral"
-            class="fixed top-2.5 sm:top-3 left-1.5 sm:left-2 z-30 w-11 h-11 sm:w-9 sm:h-9 rounded-full flex items-center justify-center bg-white dark:bg-[#171717] border-0 text-ink-muted dark:text-ink-darkMuted hover:opacity-90 transition cursor-pointer"
+            class="fixed top-2.5 sm:top-3 left-1.5 sm:left-2 z-30 w-11 h-11 sm:w-9 sm:h-9 rounded-full flex items-center justify-center bg-white dark:bg-[#171717] border-0 text-ink-muted dark:text-ink-darkMuted hover:opacity-90 cursor-pointer"
           >
             <span class="w-7 h-7 sm:w-6 sm:h-6 inline-flex items-center justify-center shrink-0 bg-transparent">
               <img
@@ -2530,6 +2540,8 @@
     function applyTheme(theme) {
       appState.theme = theme === 'light' ? 'light' : 'dark';
       const htmlEl = document.documentElement;
+      htmlEl.classList.add('theme-switching');
+
       const metaTheme = document.querySelector('meta[name="theme-color"]');
       const moons = document.querySelectorAll('.theme-icon-moon');
       const suns = document.querySelectorAll('.theme-icon-sun');
@@ -2551,6 +2563,12 @@
         if (leftRailIcon) leftRailIcon.setAttribute('src', './icon5.png');
         if (openSidebarIcon) openSidebarIcon.setAttribute('src', './icon5.png');
       }
+
+      void htmlEl.offsetHeight;
+      requestAnimationFrame(() => {
+        htmlEl.classList.remove('theme-switching');
+      });
+
       saveState();
     }
 
