@@ -925,7 +925,7 @@
       <div id="daily-gift-progress-section" class="space-y-1.5 pt-1">
         <div class="flex items-center justify-between text-[11px]">
           <span class="font-medium text-ink-light dark:text-ink-dark">Tempo disponível</span>
-          <span id="daily-gift-remaining-label" class="font-semibold text-accent dark:text-accent-light tabular-nums">60:00 / 60m</span>
+          <span id="daily-gift-remaining-label" class="font-semibold text-accent dark:text-accent-light tabular-nums">60m</span>
         </div>
         <div class="w-full h-2.5 rounded-full bg-gray-200 dark:bg-zinc-800 overflow-hidden" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" id="daily-gift-progress-track">
           <div id="daily-gift-progress-bar" class="h-full rounded-full bg-accent dark:bg-accent-light transition-all duration-500" style="width: 100%;"></div>
@@ -1619,10 +1619,11 @@
         const remainingMs = Math.max(0, trial.expiresAt - Date.now());
         const durationMs = trial.durationMs || DAILY_TRIAL_DURATION_MS;
         const pct = Math.min(100, Math.max(0, Math.round((remainingMs / durationMs) * 100)));
+        const remainingMinutes = Math.max(1, Math.ceil(remainingMs / 60000));
         if (messageEl) {
           messageEl.innerHTML = `Aproveite os benefícios do Brecha Pro até: <strong id="daily-gift-end-time" class="text-ink-light dark:text-ink-dark">${formatClockTime(trial.expiresAt)}</strong>`;
         }
-        if (remainingLabelEl) remainingLabelEl.textContent = `${formatDurationMMSS(remainingMs)} / 60m`;
+        if (remainingLabelEl) remainingLabelEl.textContent = `${remainingMinutes}m`;
         if (progressBarEl) progressBarEl.style.width = `${pct}%`;
         if (progressTrackEl) progressTrackEl.setAttribute('aria-valuenow', String(pct));
         if (statusNoteEl) {
@@ -1637,7 +1638,7 @@
         if (messageEl) {
           messageEl.textContent = 'Você já resgatou o presente de hoje. Um novo presente estará disponível amanhã após 00:00.';
         }
-        if (remainingLabelEl) remainingLabelEl.textContent = '00:00 / 60m';
+        if (remainingLabelEl) remainingLabelEl.textContent = '0m';
         if (progressBarEl) progressBarEl.style.width = '0%';
         if (progressTrackEl) progressTrackEl.setAttribute('aria-valuenow', '0');
         if (statusNoteEl) {
@@ -1653,7 +1654,7 @@
         if (messageEl) {
           messageEl.innerHTML = `Resgate essa promoção e aproveite os benefícios do Brecha Pro até: <strong id="daily-gift-end-time" class="text-ink-light dark:text-ink-dark">${estimatedEnd}</strong>`;
         }
-        if (remainingLabelEl) remainingLabelEl.textContent = '60:00 / 60m';
+        if (remainingLabelEl) remainingLabelEl.textContent = '60m';
         if (progressBarEl) progressBarEl.style.width = '100%';
         if (progressTrackEl) progressTrackEl.setAttribute('aria-valuenow', '100');
         if (statusNoteEl) {
