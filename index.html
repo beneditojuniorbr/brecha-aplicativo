@@ -1327,15 +1327,6 @@
         appState.dailyProTrial.lastAutoShownDayKey = todayKey;
         saveState();
         updateDailyGiftUI();
-
-        if (!dailyGiftNotifiedOnInit) {
-          dailyGiftNotifiedOnInit = true;
-          const modal = document.getElementById('daily-gift-modal');
-          if (modal) {
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-          }
-        }
       }, delayMs);
     }
 
