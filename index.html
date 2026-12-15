@@ -766,15 +766,15 @@
 
       <!-- BOTÃO DE TEMA + BOTÃO ATUALIZAR NO CANTO SUPERIOR DIREITO -->
       <div class="fixed top-2.5 sm:top-2 right-3 z-20 flex items-center gap-2.5 sm:gap-2">
-        <!-- Botão de Presente (Check-in diário de 1h do Brecha Pro) -->
+        <!-- Botão de Presente (Caixa vazia no momento) -->
         <div class="flex flex-col items-center">
           <div class="relative flex items-center justify-center">
             <button
               id="daily-gift-checkin-btn"
               type="button"
               onclick="toggleDailyGiftModal()"
-              title="00:30"
-              aria-label="00:30"
+              title="Presente Brecha"
+              aria-label="Presente Brecha"
               class="relative p-2.5 sm:p-2 rounded-full bg-white/95 dark:bg-paper-dark/90 border border-neutral-200/80 dark:border-zinc-800 text-ink-muted dark:text-ink-darkMuted hover:text-accent dark:hover:text-accent-light hover:border-accent/50 shadow-xs transition cursor-pointer"
             >
               <svg class="w-5 h-5 sm:w-4 sm:h-4" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
@@ -965,18 +965,18 @@
     </main>
   </div>
 
-  <!-- POP-UP / MODAL DE CHECK-IN DIÁRIO (1 HORA DE DEGUSTAÇÃO DO BRECHA PRO) -->
+  <!-- POP-UP / MODAL DE CHECK-IN DIÁRIO (CAIXA DE PRESENTE VAZIA) -->
   <div id="daily-gift-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/45 backdrop-blur-xs p-4">
     <div class="bg-paper-light dark:bg-paper-darkSubtle border border-gray-200 dark:border-zinc-800 rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4">
       <div class="flex items-start justify-between gap-3">
         <div class="flex items-center gap-2.5">
           <div class="w-9 h-9 rounded-full bg-accent-soft text-accent dark:text-accent-light flex items-center justify-center shrink-0">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V6a2 2 0 10-2 2h2m-6 4h12v7a2 2 0 01-2 2H8a2 2 0 01-2-2v-7zm-1-4h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V9a1 1 0 011-1z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
             </svg>
           </div>
           <div>
-            <h3 class="font-serif text-lg font-medium text-ink-light dark:text-ink-dark leading-tight">Você recebeu um presente do Brecha</h3>
+            <h3 class="font-serif text-lg font-medium text-ink-light dark:text-ink-dark leading-tight">Está vazio</h3>
           </div>
         </div>
         <button
@@ -989,38 +989,6 @@
         </button>
       </div>
 
-      <p id="daily-gift-message" class="text-xs sm:text-sm text-ink-muted dark:text-ink-darkMuted leading-relaxed">
-        Resgate essa promoção e aproveite os benefícios do Brecha Pro até: <strong id="daily-gift-end-time" class="text-ink-light dark:text-ink-dark">--:--</strong>
-      </p>
-
-      <!-- Lista quando o presente ainda está bloqueado -->
-      <div id="daily-gift-locked-list" class="hidden space-y-2 pt-1">
-        <ul class="space-y-1.5 text-xs text-ink-light dark:text-ink-dark">
-          <li class="flex items-center justify-between gap-2">
-            <span class="font-medium">Brecha Pro por 1 hora</span>
-            <span class="text-[10px] font-medium text-ink-muted dark:text-ink-darkMuted shrink-0">Bloqueado</span>
-          </li>
-          <li class="flex items-center justify-between gap-2">
-            <span class="text-ink-muted dark:text-ink-darkMuted">Libera em</span>
-            <span id="daily-gift-locked-countdown" class="font-semibold text-accent dark:text-accent-light tabular-nums shrink-0">00:30</span>
-          </li>
-        </ul>
-      </div>
-
-      <!-- Barra de tempo disponível da degustação de 1 hora -->
-      <div id="daily-gift-progress-section" class="space-y-1.5 pt-1">
-        <div class="flex items-center justify-between text-[11px]">
-          <span class="font-medium text-ink-light dark:text-ink-dark">Tempo disponível</span>
-          <span id="daily-gift-remaining-label" class="font-semibold text-accent dark:text-accent-light tabular-nums">60m</span>
-        </div>
-        <div class="w-full h-2.5 rounded-full bg-gray-200 dark:bg-zinc-800 overflow-hidden" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" id="daily-gift-progress-track">
-          <div id="daily-gift-progress-bar" class="h-full rounded-full bg-accent dark:bg-accent-light transition-all duration-500" style="width: 100%;"></div>
-        </div>
-        <p id="daily-gift-status-note" class="text-[11px] text-ink-muted dark:text-ink-darkMuted">
-          Benefícios do Brecha Pro: 720 palavras (refresca a cada 10 min), 10x mais rimas sugeridas e folhas ilimitadas no caderno.
-        </p>
-      </div>
-
       <div class="flex items-center justify-end gap-2 pt-2 border-t border-gray-200 dark:border-zinc-800">
         <button
           type="button"
@@ -1028,14 +996,6 @@
           class="px-4 py-2 rounded-full text-xs font-medium text-ink-muted dark:text-ink-darkMuted hover:bg-gray-100 dark:hover:bg-zinc-800 transition cursor-pointer"
         >
           Fechar
-        </button>
-        <button
-          id="daily-gift-claim-btn"
-          type="button"
-          onclick="claimDailyProTrial()"
-          class="px-5 py-2 rounded-full text-xs font-medium bg-accent text-white hover:opacity-95 transition cursor-pointer inline-flex items-center justify-center gap-2"
-        >
-          Resgatar 1 hora Pro
         </button>
       </div>
     </div>
@@ -1275,13 +1235,6 @@
     let termsAgreedChecked = false;
     let adIntervalId = null;
     let wordResetTimerId = null;
-    let dailyTrialTimerId = null;
-    let dailyGiftAutoOpenTimerId = null;
-    let dailyGiftCountdownIntervalId = null;
-    let dailyGiftClaimLoadingTimerId = null;
-    let isClaimingDailyGift = false;
-    let dailyGiftArrivalTargetMs = null;
-    let dailyGiftNotifiedOnInit = false;
     let hasRunLeftSidebarStartupLoading = false;
     let leftSidebarStartupLoadingTimerId = null;
     let isUpdatingBrechaVersion = false;
@@ -1298,183 +1251,12 @@
       return `${str.length}_${(hash >>> 0).toString(16)}`;
     }
 
-    const DAILY_TRIAL_DURATION_MS = 60 * 60 * 1000;
-    const DAILY_GIFT_ARRIVAL_DELAY_MS = 30 * 1000;
-
-    function getTodayDayKey() {
-      const now = new Date();
-      const yyyy = now.getFullYear();
-      const mm = String(now.getMonth() + 1).padStart(2, '0');
-      const dd = String(now.getDate()).padStart(2, '0');
-      return `${yyyy}-${mm}-${dd}`;
-    }
-
-    function formatClockTime(timestampMs) {
-      try {
-        return new Date(timestampMs).toLocaleTimeString('pt-BR', {
-          hour: '2-digit',
-          minute: '2-digit'
-        });
-      } catch (e) {
-        return '--:--';
-      }
-    }
-
-    function formatDurationMMSS(remainingMs) {
-      const totalSeconds = Math.max(0, Math.floor(remainingMs / 1000));
-      const minutes = Math.floor(totalSeconds / 60);
-      const seconds = totalSeconds % 60;
-      return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
-    }
-
     function isDailyTrialActive() {
-      const trial = appState.dailyProTrial;
-      return Boolean(trial && typeof trial.expiresAt === 'number' && trial.expiresAt > Date.now());
-    }
-
-    function hasClaimedDailyTrialToday() {
-      const trial = appState.dailyProTrial;
-      return Boolean(trial && trial.lastClaimDayKey === getTodayDayKey());
-    }
-
-    function syncDailyTrialState(shouldPersist) {
-      if (!appState.dailyProTrial || typeof appState.dailyProTrial !== 'object') {
-        appState.dailyProTrial = {
-          lastClaimDayKey: null,
-          lastAutoShownDayKey: null,
-          expiresAt: null,
-          durationMs: DAILY_TRIAL_DURATION_MS,
-          giftBoxHasNews: false,
-          giftBoxUnlocked: false
-        };
-      }
-
-      const trial = appState.dailyProTrial;
-      let changed = false;
-
-      if (trial.expiresAt && trial.expiresAt <= Date.now()) {
-        trial.expiresAt = null;
-        changed = true;
-      }
-
-      const todayKey = getTodayDayKey();
-      if (trial.lastClaimDayKey && trial.lastClaimDayKey !== todayKey && !isDailyTrialActive()) {
-        trial.giftBoxUnlocked = false;
-        trial.giftBoxHasNews = false;
-        changed = true;
-      }
-
-      if (changed && shouldPersist) {
-        saveState();
-      }
-    }
-
-    function startDailyTrialTimer() {
-      if (dailyTrialTimerId) {
-        clearTimeout(dailyTrialTimerId);
-        dailyTrialTimerId = null;
-      }
-      if (dailyGiftCountdownIntervalId) {
-        clearInterval(dailyGiftCountdownIntervalId);
-        dailyGiftCountdownIntervalId = null;
-      }
-
-      const trial = appState.dailyProTrial;
-      if (!trial || !trial.expiresAt) return;
-
-      const remainingMs = trial.expiresAt - Date.now();
-      if (remainingMs <= 0) {
-        syncDailyTrialState(true);
-        updatePlanUI();
-        updateWordUsageUI();
-        updateDailyGiftUI();
-        return;
-      }
-
-      dailyGiftCountdownIntervalId = setInterval(() => {
-        updateDailyGiftUI();
-        if (!isDailyTrialActive()) {
-          clearInterval(dailyGiftCountdownIntervalId);
-          dailyGiftCountdownIntervalId = null;
-        }
-      }, 1000);
-
-      dailyTrialTimerId = setTimeout(() => {
-        dailyTrialTimerId = null;
-        syncDailyTrialState(true);
-        updatePlanUI();
-        updateWordUsageUI();
-        updateDailyGiftUI();
-        showToast('Seu acesso de 1 hora ao Brecha Pro encerrou.');
-      }, remainingMs);
+      return false;
     }
 
     function scheduleDailyGiftArrival() {
-      syncDailyTrialState(true);
-      const trial = appState.dailyProTrial;
-
-      if (isDailyTrialActive() || hasClaimedDailyTrialToday() || trial.giftBoxUnlocked) {
-        dailyGiftArrivalTargetMs = null;
-        updateDailyGiftUI();
-        return;
-      }
-
-      if (!dailyGiftArrivalTargetMs || dailyGiftArrivalTargetMs <= Date.now()) {
-        dailyGiftArrivalTargetMs = Date.now() + DAILY_GIFT_ARRIVAL_DELAY_MS;
-      }
-
-      if (dailyGiftAutoOpenTimerId) {
-        clearTimeout(dailyGiftAutoOpenTimerId);
-        dailyGiftAutoOpenTimerId = null;
-      }
-      if (dailyGiftCountdownIntervalId) {
-        clearInterval(dailyGiftCountdownIntervalId);
-        dailyGiftCountdownIntervalId = null;
-      }
-
-      const delayMs = Math.max(0, dailyGiftArrivalTargetMs - Date.now());
       updateDailyGiftUI();
-
-      dailyGiftCountdownIntervalId = setInterval(() => {
-        if (dailyGiftArrivalTargetMs && dailyGiftArrivalTargetMs <= Date.now()) {
-          clearInterval(dailyGiftCountdownIntervalId);
-          dailyGiftCountdownIntervalId = null;
-          dailyGiftArrivalTargetMs = null;
-          if (dailyGiftAutoOpenTimerId) {
-            clearTimeout(dailyGiftAutoOpenTimerId);
-            dailyGiftAutoOpenTimerId = null;
-          }
-          if (!isDailyTrialActive() && !hasClaimedDailyTrialToday()) {
-            appState.dailyProTrial.giftBoxUnlocked = true;
-            appState.dailyProTrial.giftBoxHasNews = true;
-            appState.dailyProTrial.lastAutoShownDayKey = getTodayDayKey();
-            saveState();
-          }
-        }
-        updateDailyGiftUI();
-      }, 250);
-
-      dailyGiftAutoOpenTimerId = setTimeout(() => {
-        dailyGiftAutoOpenTimerId = null;
-        dailyGiftArrivalTargetMs = null;
-        if (dailyGiftCountdownIntervalId) {
-          clearInterval(dailyGiftCountdownIntervalId);
-          dailyGiftCountdownIntervalId = null;
-        }
-        syncDailyTrialState(false);
-
-        if (isDailyTrialActive() || hasClaimedDailyTrialToday()) {
-          updateDailyGiftUI();
-          return;
-        }
-
-        const todayKey = getTodayDayKey();
-        appState.dailyProTrial.giftBoxUnlocked = true;
-        appState.dailyProTrial.giftBoxHasNews = true;
-        appState.dailyProTrial.lastAutoShownDayKey = todayKey;
-        saveState();
-        updateDailyGiftUI();
-      }, delayMs);
     }
 
     function toggleDailyGiftModal() {
@@ -1484,10 +1266,6 @@
       if (isOpen) {
         closeDailyGiftModal();
         return;
-      }
-      if (appState.dailyProTrial && appState.dailyProTrial.giftBoxHasNews) {
-        appState.dailyProTrial.giftBoxHasNews = false;
-        saveState();
       }
       updateDailyGiftUI();
       modal.classList.remove('hidden');
@@ -1500,58 +1278,6 @@
         modal.classList.add('hidden');
         modal.classList.remove('flex');
       }
-    }
-
-    function claimDailyProTrial() {
-      if (isClaimingDailyGift || isDailyTrialActive() || hasClaimedDailyTrialToday()) return;
-
-      isClaimingDailyGift = true;
-      const loadingOverlay = document.getElementById('daily-gift-loading-overlay');
-      const claimBtn = document.getElementById('daily-gift-claim-btn');
-      if (claimBtn) {
-        claimBtn.disabled = true;
-        claimBtn.classList.add('opacity-45', 'cursor-not-allowed');
-      }
-      if (loadingOverlay) {
-        loadingOverlay.classList.remove('hidden');
-        loadingOverlay.classList.add('flex');
-      }
-
-      if (dailyGiftClaimLoadingTimerId) {
-        clearTimeout(dailyGiftClaimLoadingTimerId);
-      }
-
-      dailyGiftClaimLoadingTimerId = setTimeout(() => {
-        dailyGiftClaimLoadingTimerId = null;
-        isClaimingDailyGift = false;
-
-        if (loadingOverlay) {
-          loadingOverlay.classList.add('hidden');
-          loadingOverlay.classList.remove('flex');
-        }
-
-        const now = Date.now();
-        const expiresAt = now + DAILY_TRIAL_DURATION_MS;
-        appState.dailyProTrial = {
-          ...appState.dailyProTrial,
-          lastClaimDayKey: getTodayDayKey(),
-          expiresAt,
-          durationMs: DAILY_TRIAL_DURATION_MS,
-          giftBoxHasNews: false,
-          giftBoxUnlocked: true
-        };
-        appState.wordUsage.count = 0;
-        appState.wordUsage.windowStart = null;
-        dailyGiftArrivalTargetMs = null;
-
-        saveState();
-        startDailyTrialTimer();
-        updatePlanUI();
-        updateWordUsageUI();
-        updateDailyGiftUI();
-        closeDailyGiftModal();
-        showToast('Brecha Pro ativado por 1 hora!');
-      }, 3000);
     }
 
     function isDesktopViewport() {
@@ -1622,146 +1348,18 @@
     }
 
     function updateDailyGiftUI() {
-      syncDailyTrialState(true);
-      if (isClaimingDailyGift) {
-        return;
-      }
-
       const dotEl = document.getElementById('daily-gift-dot');
       const badgeEl = document.getElementById('daily-gift-icon-badge');
       const btnEl = document.getElementById('daily-gift-checkin-btn');
       const titleEl = document.querySelector('#daily-gift-modal h3');
-      const messageEl = document.getElementById('daily-gift-message');
-      const lockedListEl = document.getElementById('daily-gift-locked-list');
-      const lockedCountdownEl = document.getElementById('daily-gift-locked-countdown');
-      const progressSectionEl = document.getElementById('daily-gift-progress-section');
-      const remainingLabelEl = document.getElementById('daily-gift-remaining-label');
-      const progressBarEl = document.getElementById('daily-gift-progress-bar');
-      const progressTrackEl = document.getElementById('daily-gift-progress-track');
-      const statusNoteEl = document.getElementById('daily-gift-status-note');
-      const claimBtnEl = document.getElementById('daily-gift-claim-btn');
 
-      const trial = appState.dailyProTrial || {};
-      const active = isDailyTrialActive();
-      const claimedToday = hasClaimedDailyTrialToday();
-      const unlocked = Boolean(trial.giftBoxUnlocked) || active || claimedToday;
-      const hasNews = Boolean(trial.giftBoxHasNews) && !active && !claimedToday;
-
-      if (dotEl) {
-        dotEl.classList.toggle('hidden', !hasNews);
+      if (dotEl) dotEl.classList.add('hidden');
+      if (badgeEl) badgeEl.classList.add('hidden');
+      if (btnEl) {
+        btnEl.title = 'Presente Brecha';
+        btnEl.setAttribute('aria-label', 'Presente Brecha');
       }
-
-      const hasCountdown = Boolean(dailyGiftArrivalTargetMs && dailyGiftArrivalTargetMs > Date.now() && !unlocked);
-      const formattedCountdown = hasCountdown ? formatDurationMMSS(dailyGiftArrivalTargetMs - Date.now()) : '00:00';
-
-      if (hasCountdown) {
-        if (badgeEl) {
-          badgeEl.textContent = formattedCountdown;
-          badgeEl.classList.remove('hidden');
-        }
-        if (btnEl) {
-          btnEl.title = formattedCountdown;
-          btnEl.setAttribute('aria-label', formattedCountdown);
-        }
-      } else {
-        if (badgeEl) {
-          badgeEl.classList.add('hidden');
-        }
-        if (btnEl) {
-          btnEl.title = hasNews ? 'Novo presente disponível!' : 'Presente Brecha';
-          btnEl.setAttribute('aria-label', hasNews ? 'Novo presente disponível!' : 'Presente Brecha');
-        }
-      }
-
-      if (!unlocked) {
-        if (titleEl) titleEl.textContent = 'Nenhum presente no momento.';
-        if (messageEl) {
-          messageEl.classList.add('hidden');
-        }
-        if (lockedListEl) {
-          lockedListEl.classList.remove('hidden');
-        }
-        if (lockedCountdownEl) {
-          lockedCountdownEl.textContent = formattedCountdown;
-        }
-        if (progressSectionEl) {
-          progressSectionEl.classList.add('hidden');
-        }
-        if (claimBtnEl) {
-          claimBtnEl.classList.add('hidden');
-        }
-        return;
-      }
-
-      if (lockedListEl) {
-        lockedListEl.classList.add('hidden');
-      }
-      if (messageEl) {
-        messageEl.classList.remove('hidden');
-      }
-
-      if (progressSectionEl) {
-        progressSectionEl.classList.remove('hidden');
-      }
-      if (claimBtnEl) {
-        claimBtnEl.classList.remove('hidden');
-      }
-
-      if (titleEl) {
-        titleEl.textContent = 'Você recebeu acesso ao Brecha Pro por 1 hora.';
-      }
-
-      if (active) {
-        const remainingMs = Math.max(0, trial.expiresAt - Date.now());
-        const durationMs = trial.durationMs || DAILY_TRIAL_DURATION_MS;
-        const pct = Math.min(100, Math.max(0, Math.round((remainingMs / durationMs) * 100)));
-        const remainingMinutes = Math.max(1, Math.ceil(remainingMs / 60000));
-        if (messageEl) {
-          messageEl.innerHTML = `Aproveite os benefícios do Brecha Pro até: <strong id="daily-gift-end-time" class="text-ink-light dark:text-ink-dark">${formatClockTime(trial.expiresAt)}</strong>`;
-        }
-        if (remainingLabelEl) remainingLabelEl.textContent = `${remainingMinutes}m`;
-        if (progressBarEl) progressBarEl.style.width = `${pct}%`;
-        if (progressTrackEl) progressTrackEl.setAttribute('aria-valuenow', String(pct));
-        if (statusNoteEl) {
-          statusNoteEl.textContent = '';
-        }
-        if (claimBtnEl) {
-          claimBtnEl.textContent = 'Brecha Pro ativo';
-          claimBtnEl.disabled = true;
-          claimBtnEl.classList.add('opacity-45', 'cursor-not-allowed');
-        }
-      } else if (claimedToday) {
-        if (messageEl) {
-          messageEl.textContent = 'Você já resgatou o presente de hoje. Um novo presente estará disponível amanhã após 00:00.';
-        }
-        if (remainingLabelEl) remainingLabelEl.textContent = '0m';
-        if (progressBarEl) progressBarEl.style.width = '0%';
-        if (progressTrackEl) progressTrackEl.setAttribute('aria-valuenow', '0');
-        if (statusNoteEl) {
-          statusNoteEl.textContent = 'Obrigado por escrever no Brecha!';
-        }
-        if (claimBtnEl) {
-          claimBtnEl.textContent = 'Resgatado hoje';
-          claimBtnEl.disabled = true;
-          claimBtnEl.classList.add('opacity-45', 'cursor-not-allowed');
-        }
-      } else {
-        const estimatedEnd = formatClockTime(Date.now() + DAILY_TRIAL_DURATION_MS);
-        if (messageEl) {
-          messageEl.innerHTML = `Resgate essa promoção e aproveite os benefícios do Brecha Pro até: <strong id="daily-gift-end-time" class="text-ink-light dark:text-ink-dark">${estimatedEnd}</strong>`;
-        }
-        if (remainingLabelEl) remainingLabelEl.textContent = '60m';
-        if (progressBarEl) progressBarEl.style.width = '100%';
-        if (progressTrackEl) progressTrackEl.setAttribute('aria-valuenow', '100');
-        if (statusNoteEl) {
-          statusNoteEl.textContent = 'Benefícios do Brecha Pro: 720 palavras (refresca a cada 10 min), 10x mais rimas sugeridas e folhas ilimitadas no caderno.';
-        }
-        if (claimBtnEl) {
-          claimBtnEl.textContent = 'Resgatar 1 hora Pro';
-          claimBtnEl.disabled = false;
-          claimBtnEl.classList.remove('opacity-45', 'cursor-not-allowed');
-        }
-      }
+      if (titleEl) titleEl.textContent = 'Está vazio';
     }
 
     const FALLBACK_RHYMES = {
@@ -4341,10 +3939,6 @@
       syncViewportHeightForKeyboard();
       loadState();
       applyTheme(appState.theme);
-      syncDailyTrialState(true);
-      if (isDailyTrialActive()) {
-        startDailyTrialTimer();
-      }
 
       const currentPoem = getCurrentPoem();
       const titleInput = document.getElementById('poem-title-input');
