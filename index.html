@@ -358,6 +358,55 @@
     <div id="spell-popover-suggestions" class="flex flex-col divide-y divide-neutral-100 dark:divide-zinc-800/80 max-h-60 overflow-y-auto"></div>
   </div>
 
+  <!-- POPOVER DE OPÇÕES DA FOLHA DO CADERNO (3 PONTINHOS VERTICAIS) -->
+  <div
+    id="poem-item-menu-popover"
+    role="menu"
+    aria-label="Opções da folha"
+    class="hidden fixed z-[66] min-w-[12.5rem] rounded-xl bg-paper-light dark:bg-paper-darkSubtle border border-gray-200 dark:border-zinc-700 shadow-xl py-1 animate-rhyme overflow-hidden"
+  >
+    <button
+      id="poem-menu-favorite-btn"
+      type="button"
+      role="menuitem"
+      style="border-radius: 0;"
+      class="w-full text-left px-3.5 py-2 text-xs font-medium text-ink-light dark:text-ink-dark hover:bg-neutral-100 dark:hover:bg-zinc-800 transition cursor-pointer flex items-center gap-2.5"
+    >
+      <svg id="poem-menu-favorite-icon" class="w-4 h-4 text-ink-muted dark:text-ink-darkMuted shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M11.48 3.499a.562.562 0 011.04 0l2.125 5.111a.563.563 0 00.475.345l5.518.442c.499.04.701.663.321.988l-4.204 3.602a.563.563 0 00-.182.557l1.285 5.385a.562.562 0 01-.84.61l-4.725-2.885a.563.563 0 00-.586 0L6.982 20.54a.562.562 0 01-.84-.61l1.285-5.386a.562.562 0 00-.182-.557l-4.204-3.602a.563.563 0 01.321-.988l5.518-.442a.563.563 0 00.475-.345L11.48 3.5z" />
+      </svg>
+      <span id="poem-menu-favorite-label">Favoritar</span>
+    </button>
+    <button
+      id="poem-menu-unread-btn"
+      type="button"
+      role="menuitem"
+      style="border-radius: 0;"
+      class="w-full text-left px-3.5 py-2 text-xs font-medium text-ink-light dark:text-ink-dark hover:bg-neutral-100 dark:hover:bg-zinc-800 transition cursor-pointer flex items-center gap-2.5"
+    >
+      <span class="relative inline-flex items-center justify-center w-4 h-4 shrink-0" aria-hidden="true">
+        <svg class="w-4 h-4 text-ink-muted dark:text-ink-darkMuted" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z" />
+        </svg>
+        <span class="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-accent dark:bg-accent-light ring-1 ring-paper-light dark:ring-paper-darkSubtle"></span>
+      </span>
+      <span id="poem-menu-unread-label">Marcar como não lida</span>
+    </button>
+    <div class="my-0.5 border-t border-neutral-100 dark:border-zinc-800"></div>
+    <button
+      id="poem-menu-delete-btn"
+      type="button"
+      role="menuitem"
+      style="border-radius: 0;"
+      class="w-full text-left px-3.5 py-2 text-xs font-medium text-red-600 dark:text-red-400 hover:bg-red-500/10 transition cursor-pointer flex items-center gap-2.5"
+    >
+      <svg class="w-4 h-4 text-red-600 dark:text-red-400 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+      </svg>
+      <span>Excluir</span>
+    </button>
+  </div>
+
   <!-- OVERLAY DE CARREGAMENTO EM TELA CHEIA (3s AO RESGATAR BRECHA PRO) -->
   <div id="daily-gift-loading-overlay" class="fixed inset-0 z-[70] hidden items-center justify-center bg-black/65 backdrop-blur-md p-4">
     <svg class="w-11 h-11 half-circle-spinner text-accent dark:text-accent-light" viewBox="0 0 40 40" fill="none" aria-label="Ativando Brecha Pro">
@@ -1198,6 +1247,7 @@
     let hasRunLeftSidebarStartupLoading = false;
     let leftSidebarStartupLoadingTimerId = null;
     let isUpdatingBrechaVersion = false;
+    let activePoemMenuId = null;
 
     function computeAppContentFingerprint(content) {
       const str = String(content || '');
@@ -2874,6 +2924,9 @@
         clearActiveEditorWhenEmpty();
         return;
       }
+      if (found.unread) {
+        found.unread = false;
+      }
       appState.currentPoemId = found.id;
       const titleInput = document.getElementById('poem-title-input');
       const editor = document.getElementById('poem-editor');
@@ -2900,6 +2953,8 @@
         id: 'poem_' + Date.now(),
         title: '',
         content: '',
+        favorite: false,
+        unread: false,
         updatedAt: Date.now()
       };
       appState.poems.unshift(newPoem);
@@ -2908,6 +2963,101 @@
         showToast('Nova folha criada');
       }
       return newPoem;
+    }
+
+    function closePoemItemMenu() {
+      const popover = document.getElementById('poem-item-menu-popover');
+      if (popover) {
+        popover.classList.add('hidden');
+      }
+      activePoemMenuId = null;
+    }
+
+    function togglePoemFavorite(id) {
+      const poem = appState.poems.find(p => p.id === id);
+      if (!poem) return;
+      poem.favorite = !poem.favorite;
+      saveState();
+      renderPoemsList();
+      showToast(poem.favorite ? 'Folha adicionada aos favoritos' : 'Folha removida dos favoritos');
+    }
+
+    function togglePoemUnread(id) {
+      const poem = appState.poems.find(p => p.id === id);
+      if (!poem) return;
+      poem.unread = !poem.unread;
+      saveState();
+      renderPoemsList();
+      showToast(poem.unread ? 'Folha marcada como não lida' : 'Folha marcada como lida');
+    }
+
+    function openPoemItemMenu(poem, triggerBtn) {
+      const popover = document.getElementById('poem-item-menu-popover');
+      const favBtn = document.getElementById('poem-menu-favorite-btn');
+      const favIcon = document.getElementById('poem-menu-favorite-icon');
+      const favLabel = document.getElementById('poem-menu-favorite-label');
+      const unreadBtn = document.getElementById('poem-menu-unread-btn');
+      const unreadLabel = document.getElementById('poem-menu-unread-label');
+      const delBtn = document.getElementById('poem-menu-delete-btn');
+      if (!popover || !triggerBtn || !poem) return;
+
+      if (activePoemMenuId === poem.id && !popover.classList.contains('hidden')) {
+        closePoemItemMenu();
+        return;
+      }
+
+      activePoemMenuId = poem.id;
+      if (favLabel) {
+        favLabel.textContent = poem.favorite ? 'Remover dos favoritos' : 'Favoritar';
+      }
+      if (favIcon) {
+        favIcon.setAttribute('fill', poem.favorite ? 'currentColor' : 'none');
+        favIcon.classList.toggle('text-amber-500', Boolean(poem.favorite));
+        favIcon.classList.toggle('dark:text-amber-400', Boolean(poem.favorite));
+        favIcon.classList.toggle('text-ink-muted', !poem.favorite);
+        favIcon.classList.toggle('dark:text-ink-darkMuted', !poem.favorite);
+      }
+      if (unreadLabel) {
+        unreadLabel.textContent = poem.unread ? 'Marcar como lida' : 'Marcar como não lida';
+      }
+
+      if (favBtn) {
+        favBtn.onclick = (ev) => {
+          ev.stopPropagation();
+          const targetId = poem.id;
+          closePoemItemMenu();
+          togglePoemFavorite(targetId);
+        };
+      }
+      if (unreadBtn) {
+        unreadBtn.onclick = (ev) => {
+          ev.stopPropagation();
+          const targetId = poem.id;
+          closePoemItemMenu();
+          togglePoemUnread(targetId);
+        };
+      }
+      if (delBtn) {
+        delBtn.onclick = (ev) => {
+          ev.stopPropagation();
+          const targetId = poem.id;
+          closePoemItemMenu();
+          deletePoemById(targetId);
+        };
+      }
+
+      popover.classList.remove('hidden');
+      const btnRect = triggerBtn.getBoundingClientRect();
+      const popRect = popover.getBoundingClientRect();
+      const maxLeft = Math.max(8, window.innerWidth - popRect.width - 8);
+      const maxTop = Math.max(8, window.innerHeight - popRect.height - 8);
+      const left = Math.min(maxLeft, Math.max(8, btnRect.right - popRect.width + 6));
+      const top = btnRect.bottom + 4 > maxTop
+        ? Math.max(8, btnRect.top - popRect.height - 4)
+        : Math.max(8, btnRect.bottom + 4);
+
+      popover.style.left = `${left}px`;
+      popover.style.top = `${top}px`;
     }
 
     function deletePoemById(id) {
@@ -3035,32 +3185,58 @@
       if (!listEl) return;
       listEl.innerHTML = '';
 
-      appState.poems.forEach((poem) => {
+      const orderedPoems = [...appState.poems].sort((a, b) => {
+        const favA = a.favorite ? 1 : 0;
+        const favB = b.favorite ? 1 : 0;
+        return favB - favA;
+      });
+
+      orderedPoems.forEach((poem) => {
         const isActive = poem.id === appState.currentPoemId;
         const item = document.createElement('div');
-        item.className = `group flex items-center justify-between gap-2 px-3.5 py-2 rounded-full text-xs cursor-pointer transition ${
+        item.className = `group flex items-center justify-between gap-1.5 px-3.5 py-2 rounded-full text-xs cursor-pointer transition ${
           isActive
             ? 'bg-neutral-500/50 text-neutral-950 dark:bg-black/50 dark:text-zinc-100 border-0 font-medium'
             : 'text-ink-light dark:text-ink-dark hover:bg-neutral-100 dark:hover:bg-zinc-800'
         }`;
 
-        const titleSpan = document.createElement('span');
-        titleSpan.className = 'truncate flex-1';
-        titleSpan.textContent = (poem.title && poem.title.trim()) || (poem.content && poem.content.trim().split('\n')[0].slice(0, 28)) || 'Folha sem título';
-        titleSpan.onclick = () => selectPoem(poem.id);
+        const leftWrap = document.createElement('div');
+        leftWrap.className = 'flex items-center gap-1.5 min-w-0 flex-1';
+        leftWrap.onclick = () => selectPoem(poem.id);
 
-        const delBtn = document.createElement('button');
-        delBtn.type = 'button';
-        delBtn.className = 'opacity-60 hover:opacity-100 text-ink-muted hover:text-red-500 px-1 transition cursor-pointer';
-        delBtn.title = 'Excluir folha';
-        delBtn.textContent = '×';
-        delBtn.onclick = (e) => {
+        if (poem.unread) {
+          const unreadDot = document.createElement('span');
+          unreadDot.className = 'w-2 h-2 rounded-full bg-accent dark:bg-accent-light shrink-0';
+          unreadDot.title = 'Não lida';
+          leftWrap.appendChild(unreadDot);
+        }
+
+        if (poem.favorite) {
+          const starBadge = document.createElement('span');
+          starBadge.className = 'text-amber-500 dark:text-amber-400 text-[11px] leading-none shrink-0';
+          starBadge.title = 'Favorita';
+          starBadge.textContent = '★';
+          leftWrap.appendChild(starBadge);
+        }
+
+        const titleSpan = document.createElement('span');
+        titleSpan.className = `truncate flex-1 ${poem.unread ? 'font-semibold' : ''}`;
+        titleSpan.textContent = (poem.title && poem.title.trim()) || (poem.content && poem.content.trim().split('\n')[0].slice(0, 28)) || 'Folha sem título';
+        leftWrap.appendChild(titleSpan);
+
+        const menuBtn = document.createElement('button');
+        menuBtn.type = 'button';
+        menuBtn.className = 'w-6 h-6 rounded-full flex items-center justify-center opacity-70 hover:opacity-100 text-ink-muted hover:text-ink-light dark:hover:text-ink-dark hover:bg-black/5 dark:hover:bg-white/10 transition cursor-pointer shrink-0';
+        menuBtn.title = 'Opções da folha';
+        menuBtn.setAttribute('aria-label', 'Opções da folha');
+        menuBtn.innerHTML = `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>`;
+        menuBtn.onclick = (e) => {
           e.stopPropagation();
-          deletePoemById(poem.id);
+          openPoemItemMenu(poem, menuBtn);
         };
 
-        item.appendChild(titleSpan);
-        item.appendChild(delBtn);
+        item.appendChild(leftWrap);
+        item.appendChild(menuBtn);
         listEl.appendChild(item);
       });
     }
@@ -4047,11 +4223,24 @@
       document.addEventListener('mousedown', (e) => {
         const popover = document.getElementById('spell-suggestion-popover');
         const editorEl = document.getElementById('poem-editor');
-        if (!popover || popover.classList.contains('hidden')) return;
-        if (!popover.contains(e.target) && e.target !== editorEl) {
-          closeSpellSuggestionPopover();
+        if (popover && !popover.classList.contains('hidden')) {
+          if (!popover.contains(e.target) && e.target !== editorEl) {
+            closeSpellSuggestionPopover();
+          }
+        }
+
+        const poemMenu = document.getElementById('poem-item-menu-popover');
+        if (poemMenu && !poemMenu.classList.contains('hidden')) {
+          if (!poemMenu.contains(e.target) && !e.target.closest('#poems-list button')) {
+            closePoemItemMenu();
+          }
         }
       });
+
+      const poemsListContainer = document.getElementById('poems-list');
+      if (poemsListContainer) {
+        poemsListContainer.addEventListener('scroll', closePoemItemMenu);
+      }
 
       renderPoemsList();
       updatePlanUI();
