@@ -857,9 +857,9 @@
               <div id="rhymes-grid" class="hidden flex-row flex-wrap items-center gap-1.5 sm:gap-2 w-full"></div>
 
               <div id="secondary-suggestions-section" class="hidden pt-2 border-t border-neutral-100 dark:border-zinc-800/80 space-y-2">
-                <div class="flex items-center justify-between">
+                <div class="flex items-center justify-between gap-2">
                   <span class="text-[11px] font-medium text-ink-muted dark:text-ink-darkMuted">
-                    Outras sugestões (toantes, sinônimos e campos próximos)
+                    Sinônimos
                   </span>
                 </div>
                 <div id="secondary-suggestions-grid" class="flex flex-row flex-wrap items-center gap-1.5 sm:gap-2 w-full"></div>
@@ -870,8 +870,8 @@
               O Brecha pode errar ao sugerir rimas.
             </p>
             <div id="word-limit-inline-notice" class="hidden pt-1 flex items-center justify-center gap-2 text-[11px] text-red-600 dark:text-red-400 shrink-0">
-              <span id="word-limit-inline-text">Você atingiu o limite do Brecha Gratuito, assine o Brecha Pro e descubra a maior possibilidade</span>
-              <button type="button" onclick="openPlansView()" class="underline font-medium hover:opacity-80 cursor-pointer">Ver Pro</button>
+              <span id="word-limit-inline-text">Você atingiu o limite do Brecha Gratuito, assine o Brecha Pro</span>
+              <button type="button" onclick="openPlansView()" class="underline font-medium hover:opacity-80 cursor-pointer">Atualizar</button>
             </div>
           </div>
         </section>
@@ -1053,6 +1053,7 @@
           <ul class="space-y-2.5 text-xs text-ink-muted dark:text-ink-darkMuted pt-3 border-t border-gray-200 dark:border-zinc-800">
             <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> Tudo do Plano Gratuito</li>
             <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> 10x mais rimas sugeridas</li>
+            <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> Sinônimos ilimitados</li>
             <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> Refrescamento mais rápido</li>
             <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> Folhas ilimitadas no Caderno</li>
             <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> 720 palavras (refresca a cada 10 minutos)</li>
@@ -1733,13 +1734,313 @@
     ];
 
     const SYNONYMS_MAP = {
-      saudade: ['lembrança', 'ausência', 'nostalgia', 'memória', 'falta', 'recordação'],
-      mar: ['oceano', 'onda', 'maré', 'horizonte', 'imenso', 'profundeza'],
-      noite: ['madrugada', 'sombra', 'penumbra', 'escuro', 'calada', 'silêncio'],
-      silencio: ['calma', 'quietude', 'mudez', 'pausa', 'serenidade', 'sossego'],
-      amor: ['carinho', 'ternura', 'paixão', 'afeto', 'cuidado', 'entrega'],
-      tempo: ['instante', 'hora', 'momento', 'passo', 'ciclo', 'duração']
+      saudade: ['lembrança', 'ausência', 'nostalgia', 'memória', 'falta', 'recordação', 'melancolia', 'anseio', 'querer'],
+      mar: ['oceano', 'maré', 'onda', 'imenso', 'horizonte', 'águas', 'piélago', 'profundeza', 'abismo'],
+      noite: ['madrugada', 'escuridão', 'penumbra', 'sombra', 'escuro', 'calada', 'breu', 'trevas', 'sereno'],
+      silencio: ['quietude', 'calma', 'mudez', 'pausa', 'serenidade', 'sossego', 'tranquilidade', 'recolhimento', 'mutismo'],
+      amor: ['afeto', 'ternura', 'paixão', 'carinho', 'devoção', 'entrega', 'querer', 'encanto', 'adoração'],
+      tempo: ['instante', 'momento', 'hora', 'duração', 'ciclo', 'época', 'era', 'passo', 'transcurso'],
+      dor: ['sofrimento', 'mágoa', 'ferida', 'angústia', 'aflição', 'tormento', 'pesar', 'lamento', 'amargura'],
+      alegria: ['felicidade', 'contentamento', 'júbilo', 'euforia', 'prazer', 'encanto', 'regozijo', 'sorriso', 'leveza'],
+      tristeza: ['melancolia', 'pesar', 'mágoa', 'desalento', 'amargura', 'desgosto', 'lamento', 'pena', 'desânimo'],
+      vida: ['existência', 'viver', 'alma', 'sopro', 'jornada', 'caminhada', 'ser', 'essência', 'vitalidade'],
+      morte: ['fim', 'partida', 'adeus', 'passagem', 'despedida', 'ocaso', 'crepúsculo', 'silêncio', 'eternidade'],
+      coracao: ['peito', 'alma', 'sentimento', 'afeto', 'íntimo', 'centro', 'essência', 'emoção', 'espírito'],
+      alma: ['espírito', 'essência', 'íntimo', 'consciência', 'coração', 'ser', 'mente', 'interior', 'sopro'],
+      olhar: ['vista', 'visão', 'contemplar', 'observar', 'mirar', 'enxergar', 'fitar', 'espiar', 'avistar'],
+      voz: ['som', 'fala', 'canto', 'tom', 'eco', 'palavra', 'murmúrio', 'clamor', 'expressão'],
+      palavra: ['termo', 'vocábulo', 'expressão', 'verso', 'dizer', 'fala', 'voz', 'nome', 'verbo'],
+      poema: ['poesia', 'verso', 'canto', 'estrofe', 'oda', 'soneto', 'lírica', 'rima', 'composição'],
+      poesia: ['poema', 'lírica', 'verso', 'arte', 'encanto', 'beleza', 'canto', 'inspiração', 'sensibilidade'],
+      verso: ['linha', 'poema', 'rima', 'estrofe', 'canto', 'poesia', 'métrica', 'cadência', 'frase'],
+      caminho: ['estrada', 'trilha', 'rota', 'senda', 'rumo', 'percurso', 'passagem', 'trajeto', 'via'],
+      sonho: ['devaneio', 'ilusão', 'desejo', 'quimera', 'fantasia', 'utopia', 'visão', 'esperança', 'anseio'],
+      esperanca: ['fé', 'confiança', 'expectativa', 'promessa', 'alento', 'sonho', 'desejo', 'otimismo', 'aguardo'],
+      medo: ['receio', 'temor', 'pavor', 'sustos', 'angústia', 'apreensão', 'pânico', 'terror', 'insegurança'],
+      luz: ['claridade', 'brilho', 'clarão', 'resplendor', 'fulgor', 'raio', 'luminosidade', 'aurora', 'chama'],
+      sombra: ['penumbra', 'escuridão', 'vulto', 'obscuridade', 'abrigo', 'perfil', 'silhueta', 'breu', 'refúgio'],
+      vento: ['brisa', 'aragem', 'ventania', 'sopro', 'corrente', 'viração', 'vendaval', 'lufada', 'zéfiro'],
+      chuva: ['garoa', 'chuvisco', 'aguaceiro', 'temporal', 'tempestade', 'toró', 'sereno', 'orvalho', 'gota'],
+      flor: ['botão', 'rosa', 'pétala', 'perfume', 'jardim', 'broto', 'floração', 'ramalhete', 'delicadeza'],
+      ceu: ['firmamento', 'infinito', 'espaço', 'paraíso', 'altura', 'abóbada', 'éter', 'cosmos', 'horizonte'],
+      terra: ['chão', 'solo', 'mundo', 'planeta', 'pátria', 'terreno', 'gleba', 'barro', 'natureza'],
+      agua: ['líquido', 'fonte', 'nascente', 'corrente', 'rio', 'orvalho', 'gota', 'pureza', 'frescor'],
+      fogo: ['chama', 'labareda', 'brasa', 'ardor', 'calor', 'incêndio', 'faísca', 'centelha', 'paixão'],
+      sol: ['astro', 'claridade', 'dia', 'calor', 'luzeiro', 'aurora', 'arrebol', 'brilho', 'manhã'],
+      lua: ['luar', 'satélite', 'noite', 'astro', 'prata', 'crescente', 'minguante', 'madrugada', 'brilho'],
+      estrela: ['astro', 'constelação', 'luz', 'brilho', 'luzeiro', 'centelha', 'cintilação', 'firmamento', 'guia'],
+      casa: ['lar', 'morada', 'abrigo', 'residência', 'refúgio', 'habitação', 'teto', 'recanto', 'domicílio'],
+      cidade: ['urbe', 'metrópole', 'município', 'povoado', 'vila', 'centro', 'lugar', 'comunidade', 'capital'],
+      rua: ['avenida', 'via', 'calçada', 'caminho', 'estrada', 'alameda', 'travessa', 'passagem', 'beco'],
+      janela: ['abertura', 'vidraça', 'mirante', 'paisagem', 'horizonte', 'fresta', 'beiral', 'varanda', 'sacada'],
+      porta: ['entrada', 'portal', 'passagem', 'saída', 'soleira', 'limiar', 'acesso', 'abertura', 'umbral'],
+      amigo: ['companheiro', 'parceiro', 'irmão', 'camarada', 'aliado', 'confidente', 'querido', 'próximo', 'colega'],
+      pessoa: ['indivíduo', 'ser', 'alguém', 'criatura', 'figura', 'gente', 'humano', 'alma', 'sujeito'],
+      gente: ['pessoas', 'povo', 'multidão', 'humanidade', 'público', 'coletivo', 'nós', 'turma', 'comunidade'],
+      mundo: ['universo', 'terra', 'cosmos', 'planeta', 'humanidade', 'vida', 'existência', 'esfera', 'realidade'],
+      verdade: ['realidade', 'certeza', 'sinceridade', 'autenticidade', 'exatidão', 'franqueza', 'fato', 'essência', 'justiça'],
+      mentira: ['engano', 'ilusão', 'falsidade', 'farsa', 'invenção', 'embuste', 'ficção', 'artifício', 'fingimento'],
+      segredo: ['mistério', 'enigma', 'sigilo', 'intimidade', 'confidência', 'oculto', 'arcano', 'reserva', 'silêncio'],
+      lembranca: ['memória', 'recordação', 'saudade', 'reminiscência', 'vestígio', 'marca', 'eco', 'passado', 'pensamento'],
+      memoria: ['lembrança', 'recordação', 'reminiscência', 'saudade', 'passado', 'história', 'mente', 'arquivo', 'traço'],
+      pensamento: ['ideia', 'reflexão', 'mente', 'razão', 'devaneio', 'consciência', 'juízo', 'meditação', 'conceito'],
+      sentimento: ['emoção', 'afeto', 'sensação', 'paixão', 'ternura', 'alma', 'coração', 'percepção', 'sensibilidade'],
+      paz: ['calma', 'serenidade', 'tranquilidade', 'sossego', 'harmonia', 'quietude', 'descanso', 'concórdia', 'equilíbrio'],
+      guerra: ['conflito', 'batalha', 'luta', 'combate', 'disputa', 'embate', 'tormenta', 'discórdia', 'confronto'],
+      bela: ['bonita', 'formosa', 'linda', 'encantadora', 'graciosa', 'sublime', 'radiante', 'admirable', 'elegante'],
+      belo: ['bonito', 'formoso', 'lindo', 'encantador', 'gracioso', 'sublime', 'radiante', 'admirável', 'elegante'],
+      bonito: ['belo', 'lindo', 'formoso', 'encantador', 'gracioso', 'atraente', 'agradável', 'vistoso', 'sublime'],
+      bonita: ['bela', 'linda', 'formosa', 'encantadora', 'graciosa', 'atraente', 'agradável', 'vistosa', 'sublime'],
+      grande: ['imenso', 'enorme', 'vasto', 'amplo', 'grandioso', 'gigante', 'intenso', 'profundo', 'magno'],
+      pequeno: ['diminuto', 'miúdo', 'breve', 'curto', 'singelo', 'modesto', 'mínimo', 'delicado', 'sutil'],
+      novo: ['recente', 'inedito', 'inédito', 'jovem', 'moderno', 'renovado', 'fresco', 'atual', 'nascente'],
+      velho: ['antigo', 'idoso', 'ancião', 'arcaico', 'passado', 'gasto', 'veterano', 'remoto', 'maduro'],
+      doce: ['suave', 'meigo', 'terno', 'ameno', 'delicado', 'açucarado', 'gentil', 'afável', 'melodioso'],
+      frio: ['gélido', 'gelado', 'glaciar', 'invernal', 'distante', 'indiferente', 'seco', 'rígido', 'cortante'],
+      quente: ['cálido', 'ardente', 'fervente', 'caloroso', 'abrasador', 'morno', 'intenso', 'apaixonado', 'tórrido'],
+      claro: ['luminoso', 'límpido', 'nítido', 'evidente', 'transparente', 'brilhante', 'puro', 'cristalino', 'alvor'],
+      escuro: ['sombrio', 'tenebroso', 'opaco', 'negro', 'noturno', 'obscuro', 'turvo', 'fechado', 'cerrado'],
+      forte: ['intenso', 'firme', 'robusto', 'vigoroso', 'resistente', 'potente', 'valente', 'sólido', 'poderoso'],
+      fraco: ['frágil', 'débil', 'tênue', 'suave', 'delicado', 'cansado', 'abatido', 'sutil', 'vulnerável'],
+      amar: ['querer', 'adorar', 'estimar', 'idolatrar', 'venerar', 'apaixonar', 'cuidar', 'dedicar', 'sentir'],
+      sentir: ['perceber', 'experimentar', 'vivenciar', 'notar', 'pressentir', 'sofrer', 'emocionar', 'tocar', 'acolher'],
+      viver: ['existir', 'habitar', 'morar', 'respirar', 'sobreviver', 'experienciar', 'durar', 'florescer', 'seguir'],
+      chorar: ['lacrimejar', 'prantear', 'lamentar', 'soluçar', 'sofrer', 'gemer', 'lastimar', 'verter', 'desabafar'],
+      sorrir: ['rir', 'alegrar', 'iluminar', 'brilhar', 'encantar', 'expressar', 'celebrar', 'regozijar', 'animar'],
+      cantar: ['entoar', 'vocalizar', 'celebrar', 'poetar', 'declamar', 'modular', 'soar', 'ressoar', 'embalar'],
+      sonhar: ['devanear', 'imaginar', 'fantasiar', 'idealizar', 'desejar', 'aspirar', 'vislumbrar', 'projetar', 'criar'],
+      escrever: ['redigir', 'anotar', 'compor', 'poetar', 'registrar', 'gravar', 'traçar', 'versar', 'narrar'],
+      lembrar: ['recordar', 'rememorar', 'evocar', 'memorar', 'reviver', 'resgatar', 'sentir', 'citar', 'guardar'],
+      esquecer: ['olvidar', 'apagar', 'omitir', 'deixar', 'abandonar', 'deslembrar', 'superar', 'perder', 'silenciar'],
+      esperar: ['aguardar', 'confiar', 'desejar', 'ansear', 'ansiar', 'contar', 'permanecer', 'acreditar', 'sonhar'],
+      partir: ['sair', 'ir', 'zarpar', 'retirar', 'abandonar', 'seguir', 'despedir', 'afastar', 'deixar'],
+      voltar: ['retornar', 'regressar', 'tornar', 'reviver', 'reaparecer', 'recomeçar', 'restituir', 'devolver', 'chegar'],
+      chegar: ['alcançar', 'atingir', 'aportar', 'surgir', 'aparecer', 'aproximar', 'vir', 'entrar', 'despontar'],
+      andar: ['caminhar', 'passear', 'percorrer', 'seguir', 'marchar', 'transitar', 'vagar', 'errar', 'prosseguir'],
+      correr: ['disparar', 'apressar', 'fluir', 'deslizar', 'escapar', 'voar', 'galopar', 'avançar', 'precipitar'],
+      falar: ['dizer', 'conversar', 'expressar', 'pronunciar', 'discursar', 'comunicar', 'contar', 'proferir', 'murmurar'],
+      calar: ['silenciar', 'emudecer', 'aquietar', 'guardar', 'omitir', 'conter', 'reprimir', 'sossegar', 'pausar'],
+      buscar: ['procurar', 'pesquisar', 'investigar', 'perseguir', 'caçar', 'almejar', 'tentar', 'explorar', 'seguir'],
+      encontrar: ['achar', 'descobrir', 'deparar', 'localizar', 'reencontrar', 'atingir', 'conquistar', 'ver', 'alcançar'],
+      guardar: ['conservar', 'proteger', 'preservar', 'armazenar', 'manter', 'reter', 'acolher', 'abrigar', 'zelar'],
+      deixar: ['abandonar', 'partir', 'largar', 'soltar', 'permitir', 'ceder', 'entregar', 'desistir', 'afastar'],
+      calma: ['serenidade', 'tranquilidade', 'paz', 'quietude', 'sossego', 'paciência', 'branda', 'suavidade', 'mansidão'],
+      felicidade: ['alegria', 'contentamento', 'plenitude', 'ventura', 'júbilo', 'bem-estar', 'satisfação', 'realização', 'graça'],
+      liberdade: ['autonomia', 'independência', 'emancipação', 'alforria', 'soltura', 'vontade', 'amplitude', 'espaço', 'voo'],
+      eternidade: ['infinito', 'perpetuidade', 'sempre', 'imortalidade', 'intemporalidade', 'constância', 'permanência', 'absoluto', 'cosmos'],
+      misterio: ['enigma', 'segredo', 'incógnita', 'oculto', 'arcano', 'estranheza', 'profundeza', 'silêncio', 'magia'],
+      destino: ['sorte', 'fado', 'futuro', 'caminho', 'rumo', 'sina', 'porvir', 'providência', 'trajeto'],
+      infinito: ['eterno', 'ilimitado', 'imenso', 'sem-fim', 'universo', 'absoluto', 'perpétuo', 'vasto', 'infindável']
     };
+
+    // Índice reverso de sinônimos e cache de consultas em português para maior cobertura léxica
+    const REVERSE_SYNONYMS_INDEX = new Map();
+    const REMOTE_SYNONYMS_CACHE = new Map();
+    let activeSynonymFetchWord = '';
+
+    function registerSynonymBidirectional(baseWord, relatedList) {
+      const baseClean = (baseWord || '').toLowerCase().trim();
+      const baseNorm = normalizeWord(baseClean);
+      if (!baseNorm || !Array.isArray(relatedList)) return;
+
+      relatedList.forEach((syn, idx) => {
+        const synClean = (syn || '').toLowerCase().trim();
+        const synNorm = normalizeWord(synClean);
+        if (!synNorm || synNorm === baseNorm) return;
+
+        if (!REVERSE_SYNONYMS_INDEX.has(synNorm)) {
+          REVERSE_SYNONYMS_INDEX.set(synNorm, []);
+        }
+        const bucket = REVERSE_SYNONYMS_INDEX.get(synNorm);
+        if (!bucket.some(item => normalizeWord(item.word) === baseNorm)) {
+          bucket.push({ word: baseClean, rank: idx });
+        }
+      });
+    }
+
+    Object.entries(SYNONYMS_MAP).forEach(([key, list]) => {
+      registerSynonymBidirectional(key, list);
+    });
+
+    function getPoemContextWordsForSynonyms() {
+      const editor = document.getElementById('poem-editor');
+      const text = editor ? (editor.value || '') : '';
+      return text
+        .split(/[^a-zA-ZáàâãéêíóôõúüçÁÀÂÃÉÊÍÓÔÕÚÜÇ-]+/)
+        .map(w => w.toLowerCase().trim())
+        .filter(w => w.length >= 3);
+    }
+
+    function scoreAndOrderSynonymsByProximity(word, candidatesWithBaseScore) {
+      const rawClean = (word || '').toLowerCase().replace(/[^a-záàâãéêíóôõúüç-]/gi, '');
+      const norm = normalizeWord(rawClean);
+      if (!norm) return [];
+
+      const contextWords = getPoemContextWordsForSynonyms();
+      const contextNorms = new Set(contextWords.map(w => normalizeWord(w)));
+      const targetSyllables = countPoeticSyllables(rawClean);
+      const isPluralTarget = rawClean.endsWith('s') && rawClean.length > 3 && !['ais', 'eis', 'ois', 'uis', 'ês', 'is', 'us'].includes(rawClean.slice(-3));
+      const isFeminineTarget = rawClean.endsWith('a') || rawClean.endsWith('as') || rawClean.endsWith('ção') || rawClean.endsWith('dade') || rawClean.endsWith('eza');
+      const isInfinitiveVerb = /(ar|er|ir)$/.test(rawClean) && rawClean.length > 3;
+
+      const dedupMap = new Map();
+
+      candidatesWithBaseScore.forEach(({ word: candRaw, baseScore }) => {
+        const cClean = (candRaw || '').toLowerCase().trim();
+        const cNorm = normalizeWord(cClean);
+        if (!cNorm || cNorm === norm || cClean === rawClean || cClean.length < 2) return;
+
+        let score = baseScore;
+
+        // 1. Proximidade de extensão e métrica poética (mesmo número de sílabas favorece substituição no verso)
+        const sylDiff = Math.abs(countPoeticSyllables(cClean) - targetSyllables);
+        if (sylDiff === 0) score += 16;
+        else if (sylDiff === 1) score += 8;
+
+        // 2. Concordância morfológica (verbo com verbo, plural com plural, gênero semelhante)
+        if (isInfinitiveVerb && /(ar|er|ir)$/.test(cClean)) {
+          score += 22;
+        }
+        const isCandPlural = cClean.endsWith('s') && cClean.length > 3;
+        if (isPluralTarget === isCandPlural) {
+          score += 12;
+        } else {
+          score -= 10;
+        }
+        const isCandFeminine = cClean.endsWith('a') || cClean.endsWith('as') || cClean.endsWith('ção') || cClean.endsWith('dade') || cClean.endsWith('eza');
+        if (isFeminineTarget === isCandFeminine) {
+          score += 8;
+        }
+
+        // 3. Coesão semântica com o que já está escrito no poema
+        const synNeighbors = SYNONYMS_MAP[cClean] || SYNONYMS_MAP[cNorm] || [];
+        let sharedContextHits = 0;
+        synNeighbors.forEach(nb => {
+          if (contextNorms.has(normalizeWord(nb))) {
+            sharedContextHits += 1;
+          }
+        });
+        score += Math.min(24, sharedContextHits * 8);
+
+        // 4. Evita repetir palavra já usada no verso, mas valoriza vocabulário poético clássico
+        if (contextNorms.has(cNorm)) {
+          score -= 6;
+        }
+        if (PORTUGUESE_BASE_WORDS.has(cClean)) {
+          score += 6;
+        }
+
+        const existing = dedupMap.get(cNorm);
+        if (!existing || score > existing.score) {
+          dedupMap.set(cNorm, { word: cClean, score });
+        }
+      });
+
+      return Array.from(dedupMap.values())
+        .sort((a, b) => b.score - a.score || a.word.localeCompare(b.word, 'pt-BR'))
+        .map(item => item.word);
+    }
+
+    function getSynonymsForWord(word) {
+      const rawClean = (word || '').toLowerCase().replace(/[^a-záàâãéêíóôõúüç-]/gi, '');
+      const norm = normalizeWord(rawClean);
+      if (!norm || norm.length < 2) return [];
+
+      const candidates = [];
+
+      // 1. Entrada direta no dicionário semântico (ordem já começa pela mais próxima)
+      const directList = SYNONYMS_MAP[rawClean] || SYNONYMS_MAP[norm] || [];
+      directList.forEach((w, idx) => {
+        candidates.push({ word: w, baseScore: 120 - idx * 6 });
+      });
+
+      // 2. Relação inversa (quando a palavra digitada aparece como sinônimo próximo de outra entrada)
+      const reverseList = REVERSE_SYNONYMS_INDEX.get(norm) || [];
+      reverseList.forEach(({ word: w, rank }) => {
+        candidates.push({ word: w, baseScore: 95 - rank * 5 });
+        // Também traz os sinônimos irmãos de 1º grau (mesmo campo semântico direto)
+        const siblingList = SYNONYMS_MAP[w] || SYNONYMS_MAP[normalizeWord(w)] || [];
+        siblingList.slice(0, 5).forEach((sib, sIdx) => {
+          candidates.push({ word: sib, baseScore: 76 - rank * 3 - sIdx * 4 });
+        });
+      });
+
+      // 3. Resultados já obtidos do Dicionário Aberto de Língua Portuguesa (Dicionário-Aberto)
+      const cachedRemote = REMOTE_SYNONYMS_CACHE.get(norm) || [];
+      cachedRemote.forEach((w, idx) => {
+        candidates.push({ word: w, baseScore: 105 - idx * 5 });
+      });
+
+      return scoreAndOrderSynonymsByProximity(rawClean, candidates);
+    }
+
+    function fetchPortugueseDictionarySynonyms(word) {
+      const rawClean = (word || '').toLowerCase().replace(/[^a-záàâãéêíóôõúüç-]/gi, '');
+      const norm = normalizeWord(rawClean);
+      if (!norm || norm.length < 3) return;
+      if (REMOTE_SYNONYMS_CACHE.has(norm) || activeSynonymFetchWord === norm) return;
+
+      activeSynonymFetchWord = norm;
+      fetch(`https://api.dicionario-aberto.net/word/${encodeURIComponent(rawClean)}`)
+        .then(res => (res.ok ? res.json() : null))
+        .then(entries => {
+          if (!Array.isArray(entries) || entries.length === 0) {
+            REMOTE_SYNONYMS_CACHE.set(norm, []);
+            return;
+          }
+
+          const extracted = [];
+          const seen = new Set([norm]);
+          const stopWords = new Set(['que', 'com', 'para', 'por', 'uma', 'uns', 'umas', 'dos', 'das', 'nos', 'nas', 'pelo', 'pela', 'como', 'mais', 'menos', 'muito', 'sem', 'sob', 'sobre', 'entre', 'até', 'mesmo', 'outro', 'outra', 'esse', 'essa', 'este', 'esta', 'aquele', 'aquela', 'qual', 'onde', 'quando', 'ser', 'estar', 'ter', 'haver', 'fazer', 'diz', 'relativo', 'próprio', 'modo', 'ato', 'efeito', 'qualidade', 'estado', 'ação', 'parte', 'espécie', 'forma']);
+
+          entries.slice(0, 3).forEach(entry => {
+            const xml = String(entry && entry.xml ? entry.xml : '');
+            // Extrai definições limpas do XML do Dicionário Aberto da Língua Portuguesa
+            const defMatches = xml.match(/<def>([\s\S]*?)<\/def>/gi) || [];
+            defMatches.forEach(defBlock => {
+              const plain = defBlock
+                .replace(/<[^>]+>/g, ' ')
+                .replace(/\([^)]*\)/g, ' ')
+                .replace(/\s+/g, ' ')
+                .trim();
+
+              // Definições curtas separadas por vírgula/ponto-e-vírgula costumam ser sinônimos diretos
+              const clauses = plain.split(/[.;:]/).map(c => c.trim()).filter(Boolean);
+              clauses.slice(0, 2).forEach(clause => {
+                const parts = clause.split(',').map(p => p.trim()).filter(Boolean);
+                parts.forEach(part => {
+                  const singleWordMatch = part.match(/^([a-záàâãéêíóôõúüç-]{3,20})$/i);
+                  if (singleWordMatch) {
+                    const cand = singleWordMatch[1].toLowerCase();
+                    const cNorm = normalizeWord(cand);
+                    if (cNorm && !seen.has(cNorm) && !stopWords.has(cand)) {
+                      seen.add(cNorm);
+                      extracted.push(cand);
+                    }
+                  }
+                });
+              });
+            });
+          });
+
+          REMOTE_SYNONYMS_CACHE.set(norm, extracted.slice(0, 12));
+          if (extracted.length > 0) {
+            registerSynonymBidirectional(rawClean, extracted.slice(0, 8));
+            const currentActive = getActiveWordAtCursor();
+            if (normalizeWord(currentActive) === norm) {
+              renderRhymesForWord(currentActive);
+            }
+          }
+        })
+        .catch(() => {
+          REMOTE_SYNONYMS_CACHE.set(norm, []);
+        })
+        .finally(() => {
+          if (activeSynonymFetchWord === norm) {
+            activeSynonymFetchWord = '';
+          }
+        });
+    }
 
     // Base léxica e palavras comuns do português para validação ortográfica e gramatical
     const PORTUGUESE_BASE_WORDS = new Set([
@@ -2897,10 +3198,21 @@
       });
 
       const isProOrTrial = appState.plan === 'pro' || appState.plan === 'ultra' || isDailyTrialActive();
-      const primary = isProOrTrial ? ordered : ordered.slice(0, 10);
+      const freeCfg = PLAN_CONFIG.free;
+      const reachedFreeLimit = !isProOrTrial && ((appState.wordUsage && appState.wordUsage.count >= freeCfg.wordLimit));
 
-      const rawSecondary = SYNONYMS_MAP[rawClean] || SYNONYMS_MAP[norm] || [];
-      const secondary = isProOrTrial ? rawSecondary : rawSecondary.slice(0, 4);
+      const primary = isProOrTrial
+        ? ordered
+        : reachedFreeLimit
+          ? ordered.slice(0, 3)
+          : ordered.slice(0, 10);
+
+      const orderedSynonyms = getSynonymsForWord(rawClean);
+      const secondary = isProOrTrial
+        ? orderedSynonyms
+        : reachedFreeLimit
+          ? orderedSynonyms.slice(0, 3)
+          : orderedSynonyms.slice(0, 6);
       return { primary, secondary };
     }
 
@@ -2994,10 +3306,14 @@
         if (secondary.length > 0) {
           secSection.classList.remove('hidden');
           secGrid.innerHTML = '';
-          secondary.forEach(item => {
+          secondary.forEach((item, index) => {
             const btn = document.createElement('button');
             btn.type = 'button';
-            btn.className = 'px-3 py-1 rounded-full text-xs font-serif bg-white/80 dark:bg-paper-dark/80 border border-neutral-200/70 dark:border-zinc-800 text-ink-muted dark:text-ink-darkMuted hover:border-accent hover:text-ink-light dark:hover:text-ink-dark transition cursor-pointer';
+            const isTopMatch = index < 2;
+            btn.className = isTopMatch
+              ? 'px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-serif bg-white dark:bg-paper-dark border border-accent/45 dark:border-accent-light/45 text-ink-light dark:text-ink-dark hover:border-accent dark:hover:border-accent-light hover:text-accent dark:hover:text-accent-light transition animate-rhyme cursor-pointer'
+              : 'px-3 py-1 rounded-full text-xs font-serif bg-white/80 dark:bg-paper-dark/80 border border-neutral-200/70 dark:border-zinc-800 text-ink-muted dark:text-ink-darkMuted hover:border-accent hover:text-ink-light dark:hover:text-ink-dark transition cursor-pointer';
+            btn.title = index === 0 ? 'Sinônimo mais próximo de sentido' : 'Sinônimo próximo em português';
             btn.textContent = item;
             btn.onclick = () => insertRhymeIntoEditor(item);
             secGrid.appendChild(btn);
@@ -3005,6 +3321,11 @@
         } else {
           secSection.classList.add('hidden');
         }
+      }
+
+      // Consulta complementar no Dicionário Aberto da Língua Portuguesa caso haja poucos sinônimos locais
+      if (secondary.length < 4) {
+        fetchPortugueseDictionarySynonyms(word);
       }
     }
 
