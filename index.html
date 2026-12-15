@@ -599,9 +599,9 @@
             class="w-full max-w-[420px] aspect-[4/5] rounded-2xl p-6 sm:p-8 flex flex-col justify-between shadow-lg transition-colors duration-200 overflow-hidden"
           >
             <!-- 1. Cabeçalho do quadro -->
-            <div class="space-y-1.5 shrink-0">
-              <div id="png-preview-author" class="text-xs sm:text-sm font-medium tracking-wide"></div>
-              <div id="png-preview-tag" class="font-serif italic text-lg sm:text-xl font-medium"></div>
+            <div class="space-y-1 shrink-0">
+              <div id="png-preview-author" class="text-sm sm:text-base font-semibold tracking-wide"></div>
+              <div id="png-preview-tag" class="font-serif italic text-xs sm:text-sm font-normal opacity-60"></div>
             </div>
 
             <!-- 2. Corpo do texto poético -->
@@ -3889,11 +3889,11 @@
       }
       if (authorEl) {
         authorEl.textContent = authorRaw;
-        authorEl.className = `text-xs sm:text-sm font-medium tracking-wide ${isLight ? 'text-zinc-500' : 'text-zinc-400'}`;
+        authorEl.className = `text-sm sm:text-base font-semibold tracking-wide ${isLight ? 'text-zinc-900' : 'text-zinc-100'}`;
       }
       if (tagEl) {
         tagEl.textContent = quotedTag;
-        tagEl.className = `font-serif italic text-lg sm:text-xl font-medium ${isLight ? 'text-zinc-900' : 'text-zinc-100'}`;
+        tagEl.className = `font-serif italic text-xs sm:text-sm font-normal opacity-60 ${isLight ? 'text-zinc-600' : 'text-zinc-400'}`;
       }
       if (titleEl) {
         if (title) {
@@ -4025,19 +4025,19 @@
       ctx.lineWidth = 4;
       ctx.strokeRect(24, 24, width - 48, height - 48);
 
-      const mutedColor = isLight ? '#71717A' : '#A1A1AA';
+      const mutedColor = isLight ? 'rgba(113, 113, 122, 0.72)' : 'rgba(161, 161, 170, 0.68)';
       const primaryColor = isLight ? '#18181B' : '#F4F4F5';
       const bodyColor = isLight ? '#27272A' : '#E4E4E7';
       const footerColor = isLight ? 'rgba(24, 24, 27, 0.55)' : 'rgba(244, 244, 245, 0.55)';
 
-      // 1. Cabeçalho autoral
+      // 1. Cabeçalho autoral (nome em destaque, título poético menor e mais sutil)
       ctx.textBaseline = 'top';
-      ctx.fillStyle = mutedColor;
-      ctx.font = '500 32px Inter, sans-serif';
+      ctx.fillStyle = primaryColor;
+      ctx.font = '600 40px Inter, sans-serif';
       ctx.fillText(authorRaw, padX, padTop);
 
-      ctx.fillStyle = primaryColor;
-      ctx.font = 'italic 500 48px Lora, Georgia, serif';
+      ctx.fillStyle = mutedColor;
+      ctx.font = 'italic 400 32px Lora, Georgia, serif';
       ctx.fillText(quotedTag, padX, padTop + 52);
 
       // 2. Corpo do poema centralizado verticalmente na área útil
