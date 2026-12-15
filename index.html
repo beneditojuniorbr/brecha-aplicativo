@@ -480,6 +480,152 @@
     </div>
   </div>
 
+  <!-- MODAL DE EXPORTAÇÃO DE QUADRO POÉTICO EM PNG -->
+  <div id="png-frame-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 backdrop-blur-sm p-3 sm:p-6 overflow-y-auto">
+    <div class="bg-paper-light dark:bg-paper-darkSubtle border border-gray-200 dark:border-zinc-800 rounded-2xl max-w-4xl w-full p-4 sm:p-6 shadow-2xl space-y-5 my-auto max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between gap-3 pb-3 border-b border-gray-200 dark:border-zinc-800">
+        <div>
+          <h3 class="font-serif text-lg sm:text-xl font-medium text-ink-light dark:text-ink-dark">Exportar quadro em PNG</h3>
+          <p class="text-xs text-ink-muted dark:text-ink-darkMuted">Configure o cabeçalho autoral, confira a prévia e baixe em alta resolução.</p>
+        </div>
+        <button
+          type="button"
+          onclick="closePngFrameModal()"
+          aria-label="Fechar janela de exportação em PNG"
+          class="w-8 h-8 rounded-full flex items-center justify-center text-xs text-ink-muted dark:text-ink-darkMuted hover:bg-neutral-100 dark:hover:bg-zinc-800 hover:text-ink-light dark:hover:text-ink-dark transition cursor-pointer shrink-0"
+        >
+          ✕
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Controles do quadro -->
+        <div class="lg:col-span-5 space-y-4">
+          <div class="space-y-1.5">
+            <label for="png-author-input" class="block text-xs font-medium text-ink-light dark:text-ink-dark">
+              Nome do autor
+            </label>
+            <input
+              id="png-author-input"
+              type="text"
+              placeholder="Seu nome ou pseudônimo"
+              oninput="handlePngFrameConfigChange()"
+              class="w-full px-3.5 py-2 rounded-xl text-xs sm:text-sm bg-paper-subtle dark:bg-paper-dark border border-gray-200 dark:border-zinc-800 text-ink-light dark:text-ink-dark placeholder:text-ink-muted/50 focus:outline-none focus:border-accent"
+            />
+          </div>
+
+          <div class="space-y-1.5">
+            <label for="png-tag-input" class="block text-xs font-medium text-ink-light dark:text-ink-dark">
+              Título poético em aspas
+            </label>
+            <input
+              id="png-tag-input"
+              type="text"
+              placeholder="Ex.: Errante, Nostálgico, Alma antiga..."
+              oninput="handlePngFrameConfigChange()"
+              class="w-full px-3.5 py-2 rounded-xl text-xs sm:text-sm font-serif bg-paper-subtle dark:bg-paper-dark border border-gray-200 dark:border-zinc-800 text-ink-light dark:text-ink-dark placeholder:text-ink-muted/50 focus:outline-none focus:border-accent"
+            />
+            <div class="flex flex-wrap gap-1.5 pt-1.5">
+              <button type="button" onclick="selectPngSuggestedTag('Errante')" class="px-2.5 py-1 rounded-full text-[11px] bg-paper-subtle dark:bg-paper-dark border border-gray-200 dark:border-zinc-800 hover:border-accent text-ink-light dark:text-ink-dark transition cursor-pointer">Errante</button>
+              <button type="button" onclick="selectPngSuggestedTag('Nostálgico')" class="px-2.5 py-1 rounded-full text-[11px] bg-paper-subtle dark:bg-paper-dark border border-gray-200 dark:border-zinc-800 hover:border-accent text-ink-light dark:text-ink-dark transition cursor-pointer">Nostálgico</button>
+              <button type="button" onclick="selectPngSuggestedTag('Insone')" class="px-2.5 py-1 rounded-full text-[11px] bg-paper-subtle dark:bg-paper-dark border border-gray-200 dark:border-zinc-800 hover:border-accent text-ink-light dark:text-ink-dark transition cursor-pointer">Insone</button>
+              <button type="button" onclick="selectPngSuggestedTag('Silencioso')" class="px-2.5 py-1 rounded-full text-[11px] bg-paper-subtle dark:bg-paper-dark border border-gray-200 dark:border-zinc-800 hover:border-accent text-ink-light dark:text-ink-dark transition cursor-pointer">Silencioso</button>
+              <button type="button" onclick="selectPngSuggestedTag('Intenso')" class="px-2.5 py-1 rounded-full text-[11px] bg-paper-subtle dark:bg-paper-dark border border-gray-200 dark:border-zinc-800 hover:border-accent text-ink-light dark:text-ink-dark transition cursor-pointer">Intenso</button>
+              <button type="button" onclick="selectPngSuggestedTag('Mãos frias')" class="px-2.5 py-1 rounded-full text-[11px] bg-paper-subtle dark:bg-paper-dark border border-gray-200 dark:border-zinc-800 hover:border-accent text-ink-light dark:text-ink-dark transition cursor-pointer">Mãos frias</button>
+            </div>
+            <div class="pt-2 space-y-1.5">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-medium text-accent dark:text-accent-light">Brecha Pro</span>
+                <span id="png-pro-tags-status" class="text-[10px] text-ink-muted dark:text-ink-darkMuted">Exclusivo Pro</span>
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                <button type="button" data-pro-tag="Alma antiga" onclick="selectPngProSuggestedTag('Alma antiga')" class="png-pro-tag-btn px-2.5 py-1 rounded-full text-[11px] bg-paper-subtle dark:bg-paper-dark border border-accent/35 dark:border-accent-light/35 hover:border-accent text-ink-light dark:text-ink-dark transition cursor-pointer">Alma antiga</button>
+                <button type="button" data-pro-tag="Verso vivo" onclick="selectPngProSuggestedTag('Verso vivo')" class="png-pro-tag-btn px-2.5 py-1 rounded-full text-[11px] bg-paper-subtle dark:bg-paper-dark border border-accent/35 dark:border-accent-light/35 hover:border-accent text-ink-light dark:text-ink-dark transition cursor-pointer">Verso vivo</button>
+                <button type="button" data-pro-tag="Soberano" onclick="selectPngProSuggestedTag('Soberano')" class="png-pro-tag-btn px-2.5 py-1 rounded-full text-[11px] bg-paper-subtle dark:bg-paper-dark border border-accent/35 dark:border-accent-light/35 hover:border-accent text-ink-light dark:text-ink-dark transition cursor-pointer">Soberano</button>
+                <button type="button" data-pro-tag="Lúcido" onclick="selectPngProSuggestedTag('Lúcido')" class="png-pro-tag-btn px-2.5 py-1 rounded-full text-[11px] bg-paper-subtle dark:bg-paper-dark border border-accent/35 dark:border-accent-light/35 hover:border-accent text-ink-light dark:text-ink-dark transition cursor-pointer">Lúcido</button>
+                <button type="button" data-pro-tag="Eterno" onclick="selectPngProSuggestedTag('Eterno')" class="png-pro-tag-btn px-2.5 py-1 rounded-full text-[11px] bg-paper-subtle dark:bg-paper-dark border border-accent/35 dark:border-accent-light/35 hover:border-accent text-ink-light dark:text-ink-dark transition cursor-pointer">Eterno</button>
+                <button type="button" data-pro-tag="Pena de ouro" onclick="selectPngProSuggestedTag('Pena de ouro')" class="png-pro-tag-btn px-2.5 py-1 rounded-full text-[11px] bg-paper-subtle dark:bg-paper-dark border border-accent/35 dark:border-accent-light/35 hover:border-accent text-ink-light dark:text-ink-dark transition cursor-pointer">Pena de ouro</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="space-y-1.5">
+            <span class="block text-xs font-medium text-ink-light dark:text-ink-dark">Estilo do quadro</span>
+            <div class="grid grid-cols-2 gap-2">
+              <button
+                id="png-theme-dark-btn"
+                type="button"
+                onclick="setPngFrameTheme('dark')"
+                class="py-2 px-3 rounded-xl text-xs font-medium border border-gray-200 dark:border-zinc-700 bg-paper-subtle dark:bg-paper-dark text-ink-light dark:text-ink-dark hover:border-accent transition cursor-pointer"
+              >
+                Noite poética
+              </button>
+              <button
+                id="png-theme-light-btn"
+                type="button"
+                onclick="setPngFrameTheme('light')"
+                class="py-2 px-3 rounded-xl text-xs font-medium border border-gray-200 dark:border-zinc-700 bg-paper-subtle dark:bg-paper-dark text-ink-light dark:text-ink-dark hover:border-accent transition cursor-pointer"
+              >
+                Folha clara
+              </button>
+            </div>
+          </div>
+
+          <p id="png-frame-fit-note" class="text-[11px] text-ink-muted dark:text-ink-darkMuted leading-relaxed"></p>
+
+          <div class="pt-2 flex items-center justify-end gap-2 border-t border-gray-200 dark:border-zinc-800">
+            <button
+              type="button"
+              onclick="closePngFrameModal()"
+              class="px-4 py-2 rounded-xl text-xs font-medium text-ink-muted dark:text-ink-darkMuted hover:bg-gray-100 dark:hover:bg-zinc-800 transition cursor-pointer"
+            >
+              Fechar
+            </button>
+            <button
+              id="png-download-btn"
+              type="button"
+              onclick="downloadPoemPngFrame()"
+              class="px-5 py-2.5 rounded-xl text-xs font-medium bg-accent text-white hover:opacity-95 transition cursor-pointer"
+            >
+              Baixar PNG
+            </button>
+          </div>
+        </div>
+
+        <!-- Prévia fiel do quadro -->
+        <div class="lg:col-span-7 flex flex-col items-center justify-center bg-neutral-100 dark:bg-paper-dark/80 rounded-2xl p-3 sm:p-5 border border-gray-200/80 dark:border-zinc-800">
+          <div
+            id="png-preview-card"
+            class="w-full max-w-[420px] aspect-[4/5] rounded-2xl p-6 sm:p-8 flex flex-col justify-between shadow-lg transition-colors duration-200 overflow-hidden"
+          >
+            <!-- 1. Cabeçalho do quadro -->
+            <div class="space-y-1.5 shrink-0">
+              <div id="png-preview-author" class="text-xs sm:text-sm font-medium tracking-wide"></div>
+              <div id="png-preview-tag" class="font-serif italic text-lg sm:text-xl font-medium"></div>
+            </div>
+
+            <!-- 2. Corpo do texto poético -->
+            <div class="my-4 flex-1 flex flex-col justify-center overflow-hidden">
+              <div
+                id="png-preview-poem-title"
+                class="font-serif text-base sm:text-lg font-medium mb-2.5 leading-snug"
+              ></div>
+              <div
+                id="png-preview-poem-body"
+                class="font-serif whitespace-pre-wrap break-words leading-relaxed"
+              ></div>
+            </div>
+
+            <!-- 3. Assinatura discreta -->
+            <div class="pt-3 flex items-center justify-start text-[10px] opacity-65 shrink-0">
+              <span>Brecha</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL DE ANÚNCIO INTERNO DE 9 SEGUNDOS (LIBERAR MAIS PALAVRAS) -->
   <div id="brecha-ad-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 backdrop-blur-sm p-4">
     <div class="bg-paper-light dark:bg-paper-darkSubtle border border-gray-200 dark:border-zinc-800 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-5 relative overflow-hidden">
@@ -610,6 +756,19 @@
       >
         <svg class="w-5 h-5 sm:w-4 sm:h-4" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3" />
+        </svg>
+      </button>
+
+      <!-- Exportar quadro em PNG -->
+      <button
+        type="button"
+        onclick="openPngFrameModal()"
+        title="Exportar quadro em PNG"
+        aria-label="Exportar quadro em PNG"
+        class="w-11 h-11 sm:w-9 sm:h-9 rounded-full flex items-center justify-center text-ink-muted dark:text-ink-darkMuted hover:bg-neutral-100 dark:hover:bg-zinc-800 hover:text-ink-light dark:hover:text-ink-dark transition cursor-pointer"
+      >
+        <svg class="w-5 h-5 sm:w-4 sm:h-4" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h12a2 2 0 012 2v12a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm3 9l3.5-4.5 2.5 3 2-2.5L18 15H7z" />
         </svg>
       </button>
 
@@ -849,6 +1008,23 @@
               <!-- Régua lateral discreta de sílabas poéticas -->
               <div id="meter-gutter" class="w-10 shrink-0 pt-1 text-right font-sans text-[11px] text-ink-muted/70 dark:text-ink-darkMuted/60 overflow-hidden pointer-events-none select-none space-y-[15px]"></div>
             </div>
+
+            <!-- BOTÃO DISCRETO DE BAIXAR PNG NO CANTO INFERIOR DIREITO DA FOLHA -->
+            <div class="pt-1.5 flex items-center justify-end shrink-0">
+              <button
+                id="editor-bottom-png-btn"
+                type="button"
+                onclick="openPngFrameModal()"
+                title="Exportar quadro em PNG"
+                aria-label="Exportar quadro em PNG"
+                class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-medium bg-paper-subtle dark:bg-paper-darkSubtle border border-neutral-200/80 dark:border-zinc-800 text-ink-muted dark:text-ink-darkMuted hover:border-accent hover:text-accent dark:hover:text-accent-light transition cursor-pointer"
+              >
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3" />
+                </svg>
+                <span>Baixar PNG</span>
+              </button>
+            </div>
           </div>
         </section>
 
@@ -967,7 +1143,7 @@
 
   <!-- POP-UP / MODAL DE CHECK-IN DIÁRIO (CAIXA DE PRESENTE VAZIA) -->
   <div id="daily-gift-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/45 backdrop-blur-xs p-4">
-    <div class="bg-paper-light dark:bg-paper-darkSubtle border border-gray-200 dark:border-zinc-800 rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4">
+    <div class="bg-paper-light dark:bg-paper-darkSubtle border border-gray-200 dark:border-zinc-800 rounded-2xl max-w-sm w-full p-5 shadow-2xl">
       <div class="flex items-start justify-between gap-3">
         <div class="flex items-center gap-2.5">
           <div class="w-9 h-9 rounded-full bg-accent-soft text-accent dark:text-accent-light flex items-center justify-center shrink-0">
@@ -975,27 +1151,15 @@
               <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
             </svg>
           </div>
-          <div>
-            <h3 class="font-serif text-lg font-medium text-ink-light dark:text-ink-dark leading-tight">Está vazio</h3>
-          </div>
+          <h3 class="font-serif text-lg font-medium text-ink-light dark:text-ink-dark leading-tight">Está vazio</h3>
         </div>
         <button
           type="button"
           onclick="closeDailyGiftModal()"
           aria-label="Fechar janela de presente"
-          class="w-7 h-7 rounded-full flex items-center justify-center text-xs text-ink-muted dark:text-ink-darkMuted hover:bg-neutral-100 dark:hover:bg-zinc-800 hover:text-ink-light dark:hover:text-ink-dark transition cursor-pointer"
+          class="w-7 h-7 rounded-full flex items-center justify-center text-xs text-ink-muted dark:text-ink-darkMuted hover:bg-neutral-100 dark:hover:bg-zinc-800 hover:text-ink-light dark:hover:text-ink-dark transition cursor-pointer shrink-0"
         >
           ✕
-        </button>
-      </div>
-
-      <div class="flex items-center justify-end gap-2 pt-2 border-t border-gray-200 dark:border-zinc-800">
-        <button
-          type="button"
-          onclick="closeDailyGiftModal()"
-          class="px-4 py-2 rounded-full text-xs font-medium text-ink-muted dark:text-ink-darkMuted hover:bg-gray-100 dark:hover:bg-zinc-800 transition cursor-pointer"
-        >
-          Fechar
         </button>
       </div>
     </div>
@@ -1216,6 +1380,11 @@
       suggestionsOrder: 'rhymes',
       poems: [],
       currentPoemId: null,
+      pngFrameConfig: {
+        authorName: '',
+        poeticTag: 'Errante',
+        frameTheme: null
+      },
       wordUsage: {
         count: 0,
         windowStart: null,
@@ -2112,14 +2281,14 @@
       const feminineCraseNouns = ['noite', 'tarde', 'manhã', 'lua', 'estrela', 'cidade', 'praia', 'escola', 'casa', 'janela', 'porta', 'rua', 'beira', 'sombra', 'luz', 'frente', 'procura', 'espera', 'medida', 'proporção', 'vezes', 'pressas', 'escondidas'];
       if (lower === 'a' && ['medida', 'proporção', 'espera', 'procura', 'beira', 'sombra', 'luz', 'frente', 'noite', 'tarde'].includes(nextLower)) {
         return {
-          category: 'Crase (`)',
+          category: 'Crase (à)',
           reason: `Locução feminina exige crase: "à ${nextWord}".`,
           suggestions: ['à']
         };
       }
       if (lower === 'as' && ['vezes', 'pressas', 'escondidas', 'claras', 'escuras', 'tontas', 'cegas', 'margens'].includes(nextLower)) {
         return {
-          category: 'Crase (`)',
+          category: 'Crase (às)',
           reason: `Locução feminina plural exige crase: "às ${nextWord}".`,
           suggestions: ['às']
         };
@@ -2127,7 +2296,7 @@
       if (['vou', 'vai', 'vamos', 'vão', 'fui', 'foi', 'foram', 'cheguei', 'chegou', 'voltei', 'voltou', 'irei', 'irá'].includes(prevLower) &&
           lower === 'a' && feminineCraseNouns.includes(nextLower)) {
         return {
-          category: 'Crase (`)',
+          category: 'Crase (à)',
           reason: `Preposição "a" + artigo "a" antes de "${nextWord}" pede crase.`,
           suggestions: ['à']
         };
@@ -2492,6 +2661,10 @@
             appState = {
               ...appState,
               ...parsed,
+              pngFrameConfig: {
+                ...appState.pngFrameConfig,
+                ...(parsed.pngFrameConfig || {})
+              },
               wordUsage: {
                 ...appState.wordUsage,
                 ...(parsed.wordUsage || {})
@@ -2970,7 +3143,7 @@
         ilha: ['trilha', 'brilha', 'maravilha', 'partilha', 'ilha', 'centelha', 'família', 'vigília', 'baunilha', 'armadilha', 'quadrilha', 'cartilha', 'palmilha'],
         elha: ['velha', 'abelha', 'orelha', 'vermelha', 'espelha', 'aconselha', 'centelha', 'telha', 'ovelha', 'sobrancelha', 'grelha'],
         ado: ['fado', 'lado', 'passado', 'calado', 'cansado', 'amado', 'guardado', 'sonhado', 'molhado', 'estrelado', 'encantado', 'abandonado', 'enamorado', 'iluminado', 'silenciado', 'abraçado'],
-        ada: ['estrada', 'madrugada', 'amada', 'calada', 'jornada', 'morada', 'chegada', 'partir', 'alvorada', 'estrelada', 'encantada', 'iluminada', 'abraçada', 'olhada', 'espada', 'nada'],
+        ada: ['estrada', 'madrugada', 'amada', 'calada', 'jornada', 'morada', 'chegada', 'alvorada', 'estrelada', 'encantada', 'iluminada', 'abraçada', 'olhada', 'espada', 'nada'],
         ida: ['vida', 'ferida', 'partida', 'despedida', 'querida', 'guarida', 'medida', 'batida', 'saída', 'perdida', 'esquecida', 'prometida', 'vivida', 'sentida', 'sofrida', 'acolhida', 'florida'],
         ido: ['sentido', 'perdido', 'esquecido', 'querido', 'ferido', 'sofrido', 'vivido', 'prometido', 'acolhido', 'florido', 'gemido', 'latido', 'vestido', 'abrigo', 'ouvido', 'unido'],
         oso: ['saudoso', 'amoroso', 'silencioso', 'misterioso', 'luminoso', 'formoso', 'cheiroso', 'dengoso', 'teimoso', 'corajoso', 'piedoso', 'glorioso', 'generoso', 'harmonioso'],
@@ -3265,6 +3438,24 @@
       }
 
       syncBrechaSidebarNotificationDot();
+    }
+
+    function syncBrechaSidebarNotificationDot() {
+      const updateDot = document.getElementById('rail-update-notif-dot');
+      const hourglassDot = document.getElementById('rail-hourglass-notif-dot');
+      const brechaBtnDot = document.getElementById('brecha-btn-notif-dot');
+      const openSidebarDot = document.getElementById('open-sidebar-brecha-notif-dot');
+
+      const hasUpdateNotif = Boolean(updateDot && !updateDot.classList.contains('hidden'));
+      const hasLimitNotif = Boolean(hourglassDot && !hourglassDot.classList.contains('hidden'));
+      const shouldShow = hasUpdateNotif || hasLimitNotif;
+
+      if (brechaBtnDot) {
+        brechaBtnDot.classList.toggle('hidden', !shouldShow);
+      }
+      if (openSidebarDot) {
+        openSidebarDot.classList.toggle('hidden', !shouldShow);
+      }
     }
 
     function updateEditorMetricsAndRhymes() {
@@ -3570,181 +3761,351 @@
       showToast('Poema baixado (.txt)');
     }
 
-    function syncBrechaSidebarNotificationDot() {
-      let hasAppUpdate = false;
-      try {
-        hasAppUpdate = localStorage.getItem(BRECHA_UPDATE_AVAILABLE_KEY) === '1';
-      } catch (e) {}
-
-      const planCfg = PLAN_CONFIG[appState.plan] || PLAN_CONFIG.free;
-      const hasWordLimitAlert = (appState.wordUsage && appState.wordUsage.count >= planCfg.wordLimit);
-      const hasAnySidebarNotif = Boolean(hasAppUpdate || hasWordLimitAlert);
-
-      const railBrechaDot = document.getElementById('brecha-btn-notif-dot');
-      const closedBrechaDot = document.getElementById('open-sidebar-brecha-notif-dot');
-
-      if (railBrechaDot) {
-        railBrechaDot.classList.toggle('hidden', !hasAnySidebarNotif);
-      }
-      if (closedBrechaDot) {
-        closedBrechaDot.classList.toggle('hidden', !hasAnySidebarNotif);
-      }
+    function formatPoeticQuotedTag(rawTag) {
+      const clean = String(rawTag || '')
+        .replace(/^["“”«»']+|["“”«»']+$/g, '')
+        .trim();
+      return `"${clean || 'Errante'}"`;
     }
 
-    function setUpdateAvailableBadge(hasUpdate) {
-      const dotEl = document.getElementById('rail-update-notif-dot');
-      const btnEl = document.getElementById('rail-update-app-btn');
+    function getPngFrameSourceContent() {
+      const poem = getCurrentPoem();
+      const titleInput = document.getElementById('poem-title-input');
+      const editor = document.getElementById('poem-editor');
 
-      try {
-        if (hasUpdate) {
-          localStorage.setItem(BRECHA_UPDATE_AVAILABLE_KEY, '1');
-        } else {
-          localStorage.removeItem(BRECHA_UPDATE_AVAILABLE_KEY);
-        }
-      } catch (e) {}
+      const title = (editor && titleInput ? titleInput.value : (poem && poem.title) || '').trim();
+      const body = (editor ? editor.value : (poem && poem.content) || '').replace(/\r\n/g, '\n');
 
-      if (dotEl) {
-        dotEl.classList.toggle('hidden', !hasUpdate);
-      }
-      syncBrechaSidebarNotificationDot();
-      if (btnEl) {
-        const label = hasUpdate
-          ? 'Nova versão do Brecha disponível! Clique para baixar'
-          : 'Baixar versão mais recente do Brecha';
-        btnEl.title = label;
-        btnEl.setAttribute('aria-label', label);
-      }
+      return { title, body };
     }
 
-    async function fetchLatestAppSnapshot() {
-      const cleanUrl = new URL(window.location.href);
-      cleanUrl.searchParams.delete('brecha_v');
-      cleanUrl.searchParams.set('_check_v', String(Date.now()));
-      const res = await fetch(cleanUrl.toString(), {
-        cache: 'no-store',
-        headers: { 'Cache-Control': 'no-cache, no-store, must-revalidate' }
-      });
-      if (!res.ok) return null;
-      const htmlText = await res.text();
-      const lastModified = res.headers.get('last-modified') || '';
-      const etag = res.headers.get('etag') || '';
-      const fingerprint = computeAppContentFingerprint(htmlText);
+    function computePngTypographyMetrics(bodyText, titleText) {
+      const lines = (bodyText || '').split('\n');
+      const longestLineLen = lines.reduce((max, l) => Math.max(max, l.length), 0);
+      const totalChars = (bodyText || '').length + (titleText ? titleText.length * 2 : 0);
+      const lineCount = Math.max(1, lines.length);
+
+      let previewFontPx = 16;
+      let canvasFontPx = 42;
+      let truncatedNote = false;
+
+      if (totalChars > 520 || lineCount > 18 || longestLineLen > 52) {
+        previewFontPx = 11.5;
+        canvasFontPx = 28;
+        truncatedNote = true;
+      } else if (totalChars > 300 || lineCount > 12 || longestLineLen > 40) {
+        previewFontPx = 13;
+        canvasFontPx = 33;
+      } else if (totalChars > 150 || lineCount > 7) {
+        previewFontPx = 14.5;
+        canvasFontPx = 37;
+      }
+
       return {
-        fingerprint,
-        lastModified,
-        etag,
-        registeredAt: Date.now()
+        previewFontPx,
+        canvasFontPx,
+        truncatedNote
       };
     }
 
-    async function registerCurrentAppMomentIfNeeded(forceRegister) {
-      try {
-        const savedFlag = localStorage.getItem(BRECHA_UPDATE_AVAILABLE_KEY) === '1';
-        setUpdateAvailableBadge(savedFlag);
+    function wrapCanvasParagraph(ctx, text, maxWidth) {
+      const paragraphs = String(text || '').split('\n');
+      const wrappedLines = [];
 
-        const rawSaved = localStorage.getItem(BRECHA_APP_VERSION_KEY);
-        const savedSnapshot = rawSaved ? JSON.parse(rawSaved) : null;
-
-        if (!savedSnapshot || forceRegister) {
-          const currentSnapshot = await fetchLatestAppSnapshot().catch(() => null);
-          const fallbackSnapshot = currentSnapshot || {
-            fingerprint: computeAppContentFingerprint(document.documentElement.outerHTML),
-            lastModified: document.lastModified || '',
-            etag: '',
-            registeredAt: Date.now()
-          };
-          localStorage.setItem(BRECHA_APP_VERSION_KEY, JSON.stringify(fallbackSnapshot));
-          setUpdateAvailableBadge(false);
+      paragraphs.forEach((para) => {
+        if (!para.length) {
+          wrappedLines.push('');
           return;
         }
-
-        await checkForNewBrechaVersion();
-      } catch (e) {}
-    }
-
-    async function checkForNewBrechaVersion() {
-      try {
-        const rawSaved = localStorage.getItem(BRECHA_APP_VERSION_KEY);
-        if (!rawSaved) return;
-        const savedSnapshot = JSON.parse(rawSaved);
-        const remoteSnapshot = await fetchLatestAppSnapshot();
-        if (!remoteSnapshot) return;
-
-        const hasNewContent =
-          (remoteSnapshot.fingerprint && savedSnapshot.fingerprint && remoteSnapshot.fingerprint !== savedSnapshot.fingerprint) ||
-          (remoteSnapshot.etag && savedSnapshot.etag && remoteSnapshot.etag !== savedSnapshot.etag) ||
-          (remoteSnapshot.lastModified && savedSnapshot.lastModified && remoteSnapshot.lastModified !== savedSnapshot.lastModified);
-
-        if (hasNewContent) {
-          setUpdateAvailableBadge(true);
+        const words = para.split(/(\s+)/);
+        let current = '';
+        for (let i = 0; i < words.length; i++) {
+          const token = words[i];
+          if (!token) continue;
+          const candidate = current + token;
+          if (ctx.measureText(candidate).width <= maxWidth || current === '') {
+            current = candidate;
+          } else {
+            wrappedLines.push(current.trimEnd());
+            current = token.trimStart();
+          }
         }
-      } catch (e) {}
+        if (current) {
+          wrappedLines.push(current.trimEnd());
+        }
+      });
+
+      return wrappedLines;
     }
 
-    async function updateBrechaLatestVersion() {
-      if (isUpdatingBrechaVersion) return;
-      isUpdatingBrechaVersion = true;
+    function renderPngFramePreview() {
+      const modal = document.getElementById('png-frame-modal');
+      if (!modal) return;
 
-      const btnEl = document.getElementById('rail-update-app-btn');
-      const downloadIcon = document.getElementById('rail-update-download-icon');
-      const spinnerIcon = document.getElementById('rail-update-spinner-icon');
-      const loadingOverlayEl = document.getElementById('daily-gift-loading-overlay');
-
-      if (btnEl) btnEl.disabled = true;
-      if (downloadIcon) downloadIcon.classList.add('hidden');
-      if (spinnerIcon) spinnerIcon.classList.remove('hidden');
-      if (loadingOverlayEl) {
-        loadingOverlayEl.classList.remove('hidden');
-        loadingOverlayEl.classList.add('flex');
+      if (!appState.pngFrameConfig) {
+        appState.pngFrameConfig = { authorName: '', poeticTag: 'Errante', frameTheme: null };
       }
 
+      const hasProAccess = appState.plan === 'pro' || appState.plan === 'ultra' || isDailyTrialActive();
+      const proStatusEl = document.getElementById('png-pro-tags-status');
+      if (proStatusEl) {
+        proStatusEl.textContent = hasProAccess ? 'Liberado' : 'Exclusivo Pro';
+      }
+      document.querySelectorAll('.png-pro-tag-btn').forEach((btn) => {
+        btn.classList.toggle('opacity-65', !hasProAccess);
+      });
+
+      const activeTheme = appState.pngFrameConfig.frameTheme || appState.theme || 'dark';
+      const isLight = activeTheme === 'light';
+      const authorRaw = (appState.pngFrameConfig.authorName || '').trim() || 'Autor';
+      const quotedTag = formatPoeticQuotedTag(appState.pngFrameConfig.poeticTag);
+      const { title, body } = getPngFrameSourceContent();
+      const metrics = computePngTypographyMetrics(body, title);
+
+      const cardEl = document.getElementById('png-preview-card');
+      const authorEl = document.getElementById('png-preview-author');
+      const tagEl = document.getElementById('png-preview-tag');
+      const titleEl = document.getElementById('png-preview-poem-title');
+      const bodyEl = document.getElementById('png-preview-poem-body');
+      const fitNoteEl = document.getElementById('png-frame-fit-note');
+      const darkBtn = document.getElementById('png-theme-dark-btn');
+      const lightBtn = document.getElementById('png-theme-light-btn');
+
+      if (darkBtn) {
+        darkBtn.classList.toggle('border-accent', !isLight);
+        darkBtn.classList.toggle('dark:border-accent-light', !isLight);
+      }
+      if (lightBtn) {
+        lightBtn.classList.toggle('border-accent', isLight);
+        lightBtn.classList.toggle('dark:border-accent-light', isLight);
+      }
+
+      if (cardEl) {
+        cardEl.className = `w-full max-w-[420px] aspect-[4/5] rounded-2xl p-6 sm:p-8 flex flex-col justify-between shadow-lg transition-colors duration-200 overflow-hidden ${
+          isLight
+            ? 'bg-white text-zinc-900 border border-zinc-200'
+            : 'bg-[#171717] text-zinc-100 border border-zinc-800'
+        }`;
+      }
+      if (authorEl) {
+        authorEl.textContent = authorRaw;
+        authorEl.className = `text-xs sm:text-sm font-medium tracking-wide ${isLight ? 'text-zinc-500' : 'text-zinc-400'}`;
+      }
+      if (tagEl) {
+        tagEl.textContent = quotedTag;
+        tagEl.className = `font-serif italic text-lg sm:text-xl font-medium ${isLight ? 'text-zinc-900' : 'text-zinc-100'}`;
+      }
+      if (titleEl) {
+        if (title) {
+          titleEl.textContent = title;
+          titleEl.classList.remove('hidden');
+        } else {
+          titleEl.textContent = '';
+          titleEl.classList.add('hidden');
+        }
+      }
+      if (bodyEl) {
+        bodyEl.textContent = body || 'Seus versos aparecerão aqui...';
+        bodyEl.style.fontSize = `${metrics.previewFontPx}px`;
+        bodyEl.style.lineHeight = '1.65';
+        bodyEl.className = `font-serif whitespace-pre-wrap break-words ${body ? (isLight ? 'text-zinc-800' : 'text-zinc-100') : (isLight ? 'italic text-zinc-400' : 'italic text-zinc-500')}`;
+      }
+      if (fitNoteEl) {
+        fitNoteEl.textContent = metrics.truncatedNote
+          ? 'Texto extenso detectado: tipografia ajustada para caber com conforto sem sobreposições.'
+          : 'O quadro adapta o tamanho da letra automaticamente conforme a extensão dos versos.';
+      }
+    }
+
+    function openPngFrameModal() {
+      const modal = document.getElementById('png-frame-modal');
+      if (!modal) return;
+
+      if (!appState.pngFrameConfig) {
+        appState.pngFrameConfig = { authorName: '', poeticTag: 'Errante', frameTheme: null };
+      }
+
+      const authorInput = document.getElementById('png-author-input');
+      const tagInput = document.getElementById('png-tag-input');
+      if (authorInput) {
+        authorInput.value = appState.pngFrameConfig.authorName || '';
+      }
+      if (tagInput) {
+        tagInput.value = appState.pngFrameConfig.poeticTag || 'Errante';
+      }
+
+      renderPngFramePreview();
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closePngFrameModal() {
+      const modal = document.getElementById('png-frame-modal');
+      if (!modal) return;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function handlePngFrameConfigChange() {
+      const authorInput = document.getElementById('png-author-input');
+      const tagInput = document.getElementById('png-tag-input');
+      if (!appState.pngFrameConfig) {
+        appState.pngFrameConfig = { authorName: '', poeticTag: 'Errante', frameTheme: null };
+      }
+      if (authorInput) {
+        appState.pngFrameConfig.authorName = authorInput.value;
+      }
+      if (tagInput) {
+        appState.pngFrameConfig.poeticTag = tagInput.value;
+      }
       saveState();
+      renderPngFramePreview();
+    }
+
+    function selectPngSuggestedTag(tag) {
+      const tagInput = document.getElementById('png-tag-input');
+      if (!appState.pngFrameConfig) {
+        appState.pngFrameConfig = { authorName: '', poeticTag: 'Errante', frameTheme: null };
+      }
+      appState.pngFrameConfig.poeticTag = tag;
+      if (tagInput) {
+        tagInput.value = tag;
+      }
+      saveState();
+      renderPngFramePreview();
+    }
+
+    function selectPngProSuggestedTag(tag) {
+      const hasProAccess = appState.plan === 'pro' || appState.plan === 'ultra' || isDailyTrialActive();
+      if (!hasProAccess) {
+        closePngFrameModal();
+        openPlansView();
+        showToast('Título exclusivo do Brecha Pro');
+        return;
+      }
+      selectPngSuggestedTag(tag);
+    }
+
+    function setPngFrameTheme(theme) {
+      if (!appState.pngFrameConfig) {
+        appState.pngFrameConfig = { authorName: '', poeticTag: 'Errante', frameTheme: null };
+      }
+      appState.pngFrameConfig.frameTheme = theme === 'light' ? 'light' : 'dark';
+      saveState();
+      renderPngFramePreview();
+    }
+
+    function downloadPoemPngFrame() {
+      const { title, body } = getPngFrameSourceContent();
+      const authorRaw = (appState.pngFrameConfig && appState.pngFrameConfig.authorName ? appState.pngFrameConfig.authorName : '').trim() || 'Autor';
+      const quotedTag = formatPoeticQuotedTag(appState.pngFrameConfig && appState.pngFrameConfig.poeticTag);
+      const activeTheme = (appState.pngFrameConfig && appState.pngFrameConfig.frameTheme) || appState.theme || 'dark';
+      const isLight = activeTheme === 'light';
+      const metrics = computePngTypographyMetrics(body, title);
+
+      const width = 1200;
+      const height = 1500;
+      const padX = 110;
+      const padTop = 115;
+
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        showToast('Não foi possível gerar a imagem PNG.');
+        return;
+      }
+
+      // Fundo e borda sutil
+      ctx.fillStyle = isLight ? '#FFFFFF' : '#171717';
+      ctx.fillRect(0, 0, width, height);
+
+      ctx.strokeStyle = isLight ? '#E4E4E7' : '#27272A';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(24, 24, width - 48, height - 48);
+
+      const mutedColor = isLight ? '#71717A' : '#A1A1AA';
+      const primaryColor = isLight ? '#18181B' : '#F4F4F5';
+      const bodyColor = isLight ? '#27272A' : '#E4E4E7';
+      const footerColor = isLight ? 'rgba(24, 24, 27, 0.55)' : 'rgba(244, 244, 245, 0.55)';
+
+      // 1. Cabeçalho autoral
+      ctx.textBaseline = 'top';
+      ctx.fillStyle = mutedColor;
+      ctx.font = '500 32px Inter, sans-serif';
+      ctx.fillText(authorRaw, padX, padTop);
+
+      ctx.fillStyle = primaryColor;
+      ctx.font = 'italic 500 48px Lora, Georgia, serif';
+      ctx.fillText(quotedTag, padX, padTop + 52);
+
+      // 2. Corpo do poema centralizado verticalmente na área útil
+      const contentTop = 310;
+      const contentBottom = height - 180;
+      const maxTextWidth = width - padX * 2;
+      const bodyFontSize = metrics.canvasFontPx;
+      const lineHeight = Math.round(bodyFontSize * 1.62);
+
+      ctx.font = `400 ${bodyFontSize}px Lora, Georgia, serif`;
+      const wrappedBodyLines = wrapCanvasParagraph(ctx, body || '...', maxTextWidth);
+
+      const titleBlockHeight = title ? 72 : 0;
+      const maxAvailableLines = Math.max(1, Math.floor((contentBottom - contentTop - titleBlockHeight) / lineHeight));
+      const visibleLines = wrappedBodyLines.slice(0, maxAvailableLines);
+      if (wrappedBodyLines.length > maxAvailableLines && visibleLines.length > 0) {
+        visibleLines[visibleLines.length - 1] = `${visibleLines[visibleLines.length - 1].replace(/\s+$/, '')}…`;
+      }
+
+      const totalBlockHeight = titleBlockHeight + visibleLines.length * lineHeight;
+      let cursorY = Math.max(contentTop, Math.round(contentTop + (contentBottom - contentTop - totalBlockHeight) / 2));
+
+      if (title) {
+        ctx.fillStyle = primaryColor;
+        ctx.font = '500 44px Lora, Georgia, serif';
+        ctx.fillText(title, padX, cursorY);
+        cursorY += titleBlockHeight;
+      }
+
+      ctx.fillStyle = bodyColor;
+      ctx.font = `400 ${bodyFontSize}px Lora, Georgia, serif`;
+      visibleLines.forEach((line) => {
+        ctx.fillText(line, padX, cursorY);
+        cursorY += lineHeight;
+      });
+
+      // 3. Assinatura discreta no rodapé
+      const footerLineY = height - 118;
+      ctx.fillStyle = footerColor;
+      ctx.font = '400 24px Inter, sans-serif';
+      ctx.fillText('Brecha', padX, footerLineY + 24);
 
       try {
-        if ('serviceWorker' in navigator) {
-          const registrations = await navigator.serviceWorker.getRegistrations();
-          await Promise.all(registrations.map(reg => reg.update().catch(() => {})));
-        }
-        if ('caches' in window) {
-          const cacheNames = await caches.keys();
-          await Promise.all(cacheNames.map(name => caches.delete(name).catch(() => {})));
-        }
-
-        const latestSnapshot = await fetchLatestAppSnapshot().catch(() => null);
-        const registeredMoment = latestSnapshot || {
-          fingerprint: computeAppContentFingerprint(document.documentElement.outerHTML),
-          lastModified: document.lastModified || '',
-          etag: '',
-          registeredAt: Date.now()
-        };
-        localStorage.setItem(BRECHA_APP_VERSION_KEY, JSON.stringify(registeredMoment));
-        setUpdateAvailableBadge(false);
-      } catch (e) {}
-
-      setTimeout(() => {
-        try {
-          const url = new URL(window.location.href);
-          url.searchParams.set('brecha_v', String(Date.now()));
-          window.location.href = url.toString();
-        } catch (err) {
-          window.location.reload();
-        }
-      }, 1500);
+        const dataUrl = canvas.toDataURL('image/png');
+        const link = document.createElement('a');
+        const safeSlug = (title || 'poema-brecha').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'poema-brecha';
+        link.download = `${safeSlug}.png`;
+        link.href = dataUrl;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        showToast('Quadro PNG baixado');
+      } catch (e) {
+        showToast('Não foi possível exportar o PNG');
+      }
     }
 
     function openPlansView() {
       const plansView = document.getElementById('plans-view');
-      if (plansView) {
-        plansView.classList.remove('hidden');
-        updatePlanUI();
-      }
+      if (!plansView) return;
+      setPlansBillingCycle(plansBillingCycle || 'monthly');
+      updatePlansUI();
+      plansView.classList.remove('hidden');
     }
 
     function closePlansView() {
       const plansView = document.getElementById('plans-view');
-      if (plansView) {
-        plansView.classList.add('hidden');
-      }
+      if (plansView) plansView.classList.add('hidden');
     }
 
     function setPlansBillingCycle(cycle) {
@@ -3756,74 +4117,81 @@
       const proPeriod = document.getElementById('plan-pro-period');
       const proBadge = document.getElementById('plan-pro-badge');
       const proTrialNote = document.getElementById('plan-pro-trial-note');
-      const ultraPrice = document.getElementById('plan-sublime-price');
-      const ultraPeriod = document.getElementById('plan-sublime-period');
-      const ultraSavings = document.getElementById('plan-ultra-savings');
-      const ultraSavingsNote = document.getElementById('plan-ultra-savings-note');
+      const subPrice = document.getElementById('plan-sublime-price');
+      const subPeriod = document.getElementById('plan-sublime-period');
+      const ultraBadge = document.getElementById('plan-ultra-savings');
+      const ultraNote = document.getElementById('plan-ultra-savings-note');
 
-      if (plansBillingCycle === 'yearly') {
-        if (pill) pill.style.transform = 'translateX(100%)';
-        if (monthlyBtn) {
-          monthlyBtn.classList.remove('text-black');
-          monthlyBtn.classList.add('text-ink-muted', 'dark:text-ink-darkMuted');
-        }
-        if (yearlyBtn) {
-          yearlyBtn.classList.add('text-black');
-          yearlyBtn.classList.remove('text-ink-muted', 'dark:text-ink-darkMuted');
-        }
-        if (proPrice) proPrice.textContent = 'R$ 108,36';
-        if (proPeriod) proPeriod.textContent = '/ ano';
+      const isYearly = plansBillingCycle === 'yearly';
+      if (pill) {
+        pill.classList.toggle('translate-x-full', isYearly);
+        pill.classList.toggle('translate-x-0', !isYearly);
+      }
+      if (monthlyBtn) {
+        monthlyBtn.setAttribute('aria-pressed', String(!isYearly));
+        monthlyBtn.classList.toggle('text-black', !isYearly);
+        monthlyBtn.classList.toggle('text-ink-muted', isYearly);
+        monthlyBtn.classList.toggle('dark:text-ink-darkMuted', isYearly);
+      }
+      if (yearlyBtn) {
+        yearlyBtn.setAttribute('aria-pressed', String(isYearly));
+        yearlyBtn.classList.toggle('text-black', isYearly);
+        yearlyBtn.classList.toggle('text-ink-muted', !isYearly);
+        yearlyBtn.classList.toggle('dark:text-ink-darkMuted', !isYearly);
+      }
+
+      if (isYearly) {
+        if (proPrice) proPrice.textContent = 'R$ 9,00';
+        if (proPeriod) proPeriod.textContent = '/ mês';
         if (proBadge) proBadge.classList.remove('hidden');
-        if (proTrialNote) proTrialNote.textContent = 'Economize 30%';
-        if (ultraPrice) ultraPrice.textContent = 'R$ 504';
-        if (ultraPeriod) ultraPeriod.textContent = '/ ano';
-        if (ultraSavings) ultraSavings.classList.remove('hidden');
-        if (ultraSavingsNote) ultraSavingsNote.classList.remove('hidden');
+        if (proTrialNote) proTrialNote.textContent = 'Cobrado R$ 108,00 anualmente';
+        if (subPrice) subPrice.textContent = 'R$ 42';
+        if (subPeriod) subPeriod.textContent = '/ mês';
+        if (ultraBadge) ultraBadge.classList.remove('hidden');
+        if (ultraNote) ultraNote.classList.remove('hidden');
       } else {
-        if (pill) pill.style.transform = 'translateX(0%)';
-        if (monthlyBtn) {
-          monthlyBtn.classList.add('text-black');
-          monthlyBtn.classList.remove('text-ink-muted', 'dark:text-ink-darkMuted');
-        }
-        if (yearlyBtn) {
-          yearlyBtn.classList.remove('text-black');
-          yearlyBtn.classList.add('text-ink-muted', 'dark:text-ink-darkMuted');
-        }
         if (proPrice) proPrice.textContent = 'R$ 12,90';
         if (proPeriod) proPeriod.textContent = '/ mês';
         if (proBadge) proBadge.classList.add('hidden');
         if (proTrialNote) proTrialNote.textContent = 'Teste grátis por 7 dias, depois 12,90/mês';
-        if (ultraPrice) ultraPrice.textContent = 'R$ 60';
-        if (ultraPeriod) ultraPeriod.textContent = '/ mês';
-        if (ultraSavings) ultraSavings.classList.add('hidden');
-        if (ultraSavingsNote) ultraSavingsNote.classList.add('hidden');
+        if (subPrice) subPrice.textContent = 'R$ 60';
+        if (subPeriod) subPeriod.textContent = '/ mês';
+        if (ultraBadge) ultraBadge.classList.add('hidden');
+        if (ultraNote) ultraNote.classList.add('hidden');
       }
     }
 
-    function updatePlanUI() {
-      const planCfg = PLAN_CONFIG[appState.plan] || PLAN_CONFIG.free;
+    function updatePlansUI() {
       const sidebarLabel = document.getElementById('sidebar-plan-label');
-      if (sidebarLabel) sidebarLabel.textContent = planCfg.name;
+      const planCfg = PLAN_CONFIG[appState.plan] || PLAN_CONFIG.free;
+      if (sidebarLabel) {
+        sidebarLabel.textContent = planCfg.name;
+      }
 
       const btnFree = document.getElementById('btn-plan-free');
       const btnPro = document.getElementById('btn-plan-pro');
       const btnSublime = document.getElementById('btn-plan-sublime');
 
-      if (btnFree) btnFree.textContent = appState.plan === 'free' ? 'Plano atual' : 'Selecionar Gratuito';
-      if (btnPro) btnPro.textContent = appState.plan === 'pro' ? 'Plano ativo' : 'Testar grátis por 7 dias';
-      if (btnSublime) btnSublime.textContent = appState.plan === 'ultra' ? 'Plano ativo' : 'Assinar Brecha Ultra';
+      if (btnFree) {
+        btnFree.textContent = appState.plan === 'free' ? 'Plano atual' : 'Voltar ao Gratuito';
+      }
+      if (btnPro) {
+        btnPro.textContent = appState.plan === 'pro' ? 'Plano atual' : 'Testar grátis por 7 dias';
+      }
+      if (btnSublime) {
+        btnSublime.textContent = appState.plan === 'ultra' ? 'Plano atual' : 'Assinar Brecha Ultra';
+      }
     }
 
     function selectPlan(planKey) {
       if (!PLAN_CONFIG[planKey]) return;
       appState.plan = planKey;
-      appState.wordUsage.count = 0;
-      appState.wordUsage.windowStart = null;
       saveState();
-      updatePlanUI();
+      updatePlansUI();
       updateWordUsageUI();
-      closePlansView();
+      renderRhymesForWord(getActiveWordAtCursor());
       showToast(`Plano alterado para ${PLAN_CONFIG[planKey].name}`);
+      closePlansView();
     }
 
     function openPixCheckout(checkoutKey) {
@@ -3831,19 +4199,65 @@
       const targetPlan = CHECKOUT_TO_PLAN[checkoutKey];
       if (!url) return;
       try {
-        localStorage.setItem(PENDING_CHECKOUT_KEY, JSON.stringify({ plan: targetPlan, createdAt: Date.now() }));
+        localStorage.setItem(PENDING_CHECKOUT_KEY, JSON.stringify({
+          checkoutKey,
+          targetPlan,
+          startedAt: Date.now()
+        }));
       } catch (e) {}
       window.open(url, '_blank', 'noopener,noreferrer');
+      showToast('Abrindo pagamento seguro...');
+    }
+
+    function checkPendingCheckoutConfirmation() {
+      try {
+        const raw = localStorage.getItem(PENDING_CHECKOUT_KEY);
+        if (!raw) return;
+        const data = JSON.parse(raw);
+        if (data && data.targetPlan && Date.now() - (data.startedAt || 0) < 30 * 60 * 1000) {
+          localStorage.removeItem(PENDING_CHECKOUT_KEY);
+          showConfirmModal(
+            'Confirmar assinatura',
+            `Você concluiu o pagamento do ${PLAN_CONFIG[data.targetPlan]?.name || 'plano'}?`,
+            () => selectPlan(data.targetPlan)
+          );
+        }
+      } catch (e) {}
+    }
+
+    function updateBrechaLatestVersion() {
+      if (isUpdatingBrechaVersion) return;
+      isUpdatingBrechaVersion = true;
+
+      const dlIcon = document.getElementById('rail-update-download-icon');
+      const spIcon = document.getElementById('rail-update-spinner-icon');
+      const notifDot = document.getElementById('rail-update-notif-dot');
+
+      if (dlIcon) dlIcon.classList.add('hidden');
+      if (spIcon) spIcon.classList.remove('hidden');
+
+      setTimeout(() => {
+        isUpdatingBrechaVersion = false;
+        if (spIcon) spIcon.classList.add('hidden');
+        if (dlIcon) dlIcon.classList.remove('hidden');
+        if (notifDot) notifDot.classList.add('hidden');
+        try {
+          localStorage.removeItem(BRECHA_UPDATE_AVAILABLE_KEY);
+          localStorage.setItem(BRECHA_APP_VERSION_KEY, computeAppContentFingerprint(document.documentElement.innerHTML));
+        } catch (e) {}
+        syncBrechaSidebarNotificationDot();
+        showToast('Brecha está na versão mais recente');
+      }, 900);
     }
 
     function toggleAgreeTerms() {
       termsAgreedChecked = !termsAgreedChecked;
-      const btn = document.getElementById('agree-terms-circle-btn');
+      const circleBtn = document.getElementById('agree-terms-circle-btn');
       const indicator = document.getElementById('agree-terms-indicator');
       const dot = document.getElementById('agree-terms-dot');
       const confirmBtn = document.getElementById('confirm-terms-btn');
 
-      if (btn) btn.setAttribute('aria-pressed', String(termsAgreedChecked));
+      if (circleBtn) circleBtn.setAttribute('aria-pressed', String(termsAgreedChecked));
       if (indicator) {
         indicator.classList.toggle('bg-accent', termsAgreedChecked);
         indicator.classList.toggle('bg-accent/15', !termsAgreedChecked);
@@ -3856,6 +4270,7 @@
         confirmBtn.disabled = !termsAgreedChecked;
         confirmBtn.classList.toggle('opacity-45', !termsAgreedChecked);
         confirmBtn.classList.toggle('cursor-not-allowed', !termsAgreedChecked);
+        confirmBtn.classList.toggle('cursor-pointer', termsAgreedChecked);
       }
     }
 
@@ -3864,31 +4279,28 @@
       try {
         localStorage.setItem(TERMS_ACCEPTED_KEY, '1');
       } catch (e) {}
-      const modal = document.getElementById('terms-modal');
-      if (modal) {
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
+      const termsModal = document.getElementById('terms-modal');
+      if (termsModal) {
+        termsModal.classList.add('hidden');
+        termsModal.classList.remove('flex');
       }
-      scheduleDailyGiftArrival();
     }
 
-    function checkTermsOnStartup() {
+    function checkFirstVisitTerms() {
       let accepted = false;
       try {
         accepted = localStorage.getItem(TERMS_ACCEPTED_KEY) === '1';
       } catch (e) {}
       if (!accepted) {
-        const modal = document.getElementById('terms-modal');
-        if (modal) {
-          modal.classList.remove('hidden');
-          modal.classList.add('flex');
+        const termsModal = document.getElementById('terms-modal');
+        if (termsModal) {
+          termsModal.classList.remove('hidden');
+          termsModal.classList.add('flex');
         }
-      } else {
-        scheduleDailyGiftArrival();
       }
     }
 
-    function initPanelResizer() {
+    function initPanelResizeHandle() {
       const handle = document.getElementById('panel-resize-handle');
       const rhymesPanel = document.getElementById('rhymes-panel-section');
       const editorView = document.getElementById('editor-view');
@@ -3896,24 +4308,29 @@
 
       let dragging = false;
 
-      const onMove = (clientY) => {
+      const onPointerMove = (clientY) => {
         if (!dragging) return;
         const rect = editorView.getBoundingClientRect();
         if (!rect.height) return;
-        const bottomHeight = rect.bottom - clientY;
-        const pct = Math.min(82, Math.max(14, (bottomHeight / rect.height) * 100));
-        rhymesPanel.style.height = `${pct}%`;
+        const newHeight = rect.bottom - clientY;
+        const minPx = 72;
+        const maxPx = Math.round(rect.height * 0.85);
+        const clamped = Math.max(minPx, Math.min(maxPx, newHeight));
+        rhymesPanel.style.height = `${clamped}px`;
       };
 
       const stopDrag = () => {
+        if (!dragging) return;
         dragging = false;
+        document.body.style.userSelect = '';
       };
 
       handle.addEventListener('mousedown', (e) => {
         e.preventDefault();
         dragging = true;
+        document.body.style.userSelect = 'none';
       });
-      window.addEventListener('mousemove', (e) => onMove(e.clientY));
+      window.addEventListener('mousemove', (e) => onPointerMove(e.clientY));
       window.addEventListener('mouseup', stopDrag);
 
       handle.addEventListener('touchstart', () => {
@@ -3921,28 +4338,31 @@
       }, { passive: true });
       window.addEventListener('touchmove', (e) => {
         if (dragging && e.touches && e.touches[0]) {
-          onMove(e.touches[0].clientY);
+          onPointerMove(e.touches[0].clientY);
         }
       }, { passive: true });
       window.addEventListener('touchend', stopDrag);
     }
 
     function syncViewportHeightForKeyboard() {
-      const shell = document.getElementById('app-shell');
-      if (!shell) return;
-      // Mantém a base do aplicativo na altura completa da tela (atrás do teclado no celular)
-      shell.style.height = '100vh';
-      document.body.style.height = '100vh';
+      try {
+        if (window.visualViewport) {
+          document.body.style.height = `${window.visualViewport.height}px`;
+        }
+        window.scrollTo(0, 0);
+      } catch (e) {}
     }
 
     window.addEventListener('DOMContentLoaded', () => {
-      syncViewportHeightForKeyboard();
       loadState();
       applyTheme(appState.theme);
+      setLeftSidebarOpenState(isDesktopViewport());
 
       const currentPoem = getCurrentPoem();
       const titleInput = document.getElementById('poem-title-input');
       const editor = document.getElementById('poem-editor');
+      const overlay = document.getElementById('poem-spell-overlay');
+      const gutter = document.getElementById('meter-gutter');
 
       if (titleInput) {
         titleInput.value = currentPoem ? (currentPoem.title || '') : '';
@@ -3951,109 +4371,72 @@
 
       if (editor) {
         editor.value = currentPoem ? (currentPoem.content || '') : '';
-        appState.wordUsage.lastWordTotal = countWords(editor.value);
-        editor.addEventListener('input', () => {
-          closeSpellSuggestionPopover();
-          handleEditorInput();
-        });
+        editor.addEventListener('input', handleEditorInput);
         editor.addEventListener('click', (e) => {
           updateEditorMetricsAndRhymes();
-          setTimeout(() => inspectEditorWordInteraction(e, false), 10);
+          inspectEditorWordInteraction(e, false);
         });
-        editor.addEventListener('contextmenu', (e) => {
-          setTimeout(() => inspectEditorWordInteraction(e, true), 0);
+        editor.addEventListener('keyup', () => {
+          renderRhymesForWord(getActiveWordAtCursor());
         });
-        editor.addEventListener('keyup', (e) => {
-          if (e.key && e.key.startsWith('Arrow')) {
-            updateEditorMetricsAndRhymes();
-          }
-        });
+        editor.addEventListener('contextmenu', (e) => inspectEditorWordInteraction(e, true));
         editor.addEventListener('scroll', () => {
-          closeSpellSuggestionPopover();
-          const gutter = document.getElementById('meter-gutter');
-          const overlay = document.getElementById('poem-spell-overlay');
-          if (gutter) gutter.scrollTop = editor.scrollTop;
           if (overlay) {
             overlay.scrollTop = editor.scrollTop;
             overlay.scrollLeft = editor.scrollLeft;
           }
-        });
-        editor.addEventListener('blur', () => {
-          updateSpellingOverlay();
-          setTimeout(syncViewportHeightForKeyboard, 80);
+          if (gutter) {
+            gutter.scrollTop = editor.scrollTop;
+          }
+          closeSpellSuggestionPopover();
         });
       }
 
-      document.addEventListener('mousedown', (e) => {
-        const popover = document.getElementById('spell-suggestion-popover');
-        const editorEl = document.getElementById('poem-editor');
-        if (popover && !popover.classList.contains('hidden')) {
-          if (!popover.contains(e.target) && e.target !== editorEl) {
-            closeSpellSuggestionPopover();
-          }
+      document.addEventListener('click', (e) => {
+        const spellPopover = document.getElementById('spell-suggestion-popover');
+        if (spellPopover && !spellPopover.classList.contains('hidden') && !spellPopover.contains(e.target) && e.target !== editor) {
+          closeSpellSuggestionPopover();
         }
-
         const poemMenu = document.getElementById('poem-item-menu-popover');
-        if (poemMenu && !poemMenu.classList.contains('hidden')) {
-          if (!poemMenu.contains(e.target) && !e.target.closest('#poems-list button')) {
-            closePoemItemMenu();
-          }
+        if (poemMenu && !poemMenu.classList.contains('hidden') && !poemMenu.contains(e.target)) {
+          closePoemItemMenu();
         }
-
-        const suggestionsOrderMenu = document.getElementById('suggestions-order-popover');
-        const suggestionsOrderBtn = document.getElementById('suggestions-order-menu-btn');
-        if (suggestionsOrderMenu && !suggestionsOrderMenu.classList.contains('hidden')) {
-          if (!suggestionsOrderMenu.contains(e.target) && (!suggestionsOrderBtn || !suggestionsOrderBtn.contains(e.target))) {
-            closeSuggestionsOrderMenu();
-          }
+        const orderPopover = document.getElementById('suggestions-order-popover');
+        const orderBtn = document.getElementById('suggestions-order-menu-btn');
+        if (orderPopover && !orderPopover.classList.contains('hidden') && !orderPopover.contains(e.target) && (!orderBtn || !orderBtn.contains(e.target))) {
+          closeSuggestionsOrderMenu();
         }
       });
 
-      const poemsListContainer = document.getElementById('poems-list');
-      if (poemsListContainer) {
-        poemsListContainer.addEventListener('scroll', closePoemItemMenu);
-      }
-
-      renderPoemsList();
-      updatePlanUI();
-      updateSuggestionsOrderMenuUI();
-      updateWordUsageUI();
-      updateEditorMetricsAndRhymes();
-      updateDailyGiftUI();
-      initPanelResizer();
-
-      const openOnStartup = isDesktopViewport();
-      setLeftSidebarOpenState(openOnStartup);
-      if (openOnStartup) {
-        runLeftSidebarStartupLoadingOnce();
-      }
-
-      setTimeout(() => {
-        registerCurrentAppMomentIfNeeded(false);
-      }, 1500);
-
-      document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible') {
-          checkForNewBrechaVersion();
-        }
+      window.addEventListener('resize', () => {
+        closePoemItemMenu();
+        syncViewportHeightForKeyboard();
       });
 
       if (window.visualViewport) {
         window.visualViewport.addEventListener('resize', syncViewportHeightForKeyboard);
       }
-      window.addEventListener('resize', syncViewportHeightForKeyboard);
+
+      renderPoemsList();
+      updatePlansUI();
+      updateSuggestionsOrderMenuUI();
+      updateEditorMetricsAndRhymes();
+      scheduleDailyGiftArrival();
+      initPanelResizeHandle();
 
       const splash = document.getElementById('splash-screen');
       if (splash) {
         setTimeout(() => {
           splash.classList.add('splash-exit');
           setTimeout(() => {
-            splash.classList.add('hidden');
-            checkTermsOnStartup();
-          }, 300);
-        }, 1200);
+            splash.remove();
+            checkFirstVisitTerms();
+            checkPendingCheckoutConfirmation();
+          }, 320);
+        }, 550);
       } else {
-        checkTermsOnStartup();
+        checkFirstVisitTerms();
+        checkPendingCheckoutConfirmation();
       }
     });
   </script>
