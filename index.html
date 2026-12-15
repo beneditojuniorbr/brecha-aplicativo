@@ -2,7 +2,7 @@
 <html lang="pt-BR" class="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=overlays-content" />
   <meta name="theme-color" content="#171717" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -909,10 +909,10 @@
 
       <!-- Lista quando o presente ainda está bloqueado -->
       <div id="daily-gift-locked-list" class="hidden space-y-2 pt-1">
-        <ul class="space-y-1.5 text-xs text-ink-light dark:text-ink-dark bg-paper-subtle dark:bg-paper-dark border border-gray-200 dark:border-zinc-800 rounded-xl p-3">
+        <ul class="space-y-1.5 text-xs text-ink-light dark:text-ink-dark">
           <li class="flex items-center justify-between gap-2">
-            <span class="font-medium">Brecha Pro Grátis por 7 dias</span>
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-neutral-200/80 dark:bg-zinc-800 text-ink-muted dark:text-ink-darkMuted shrink-0">Bloqueado</span>
+            <span class="font-medium">Brecha Pro por 1 hora</span>
+            <span class="text-[10px] font-medium text-ink-muted dark:text-ink-darkMuted shrink-0">Bloqueado</span>
           </li>
           <li class="flex items-center justify-between gap-2">
             <span class="text-ink-muted dark:text-ink-darkMuted">Libera em</span>
@@ -3986,14 +3986,13 @@
     function syncViewportHeightForKeyboard() {
       const shell = document.getElementById('app-shell');
       if (!shell) return;
-      if (window.visualViewport) {
-        shell.style.height = `${window.visualViewport.height}px`;
-      } else {
-        shell.style.height = '100vh';
-      }
+      // Mantém a base do aplicativo na altura completa da tela (atrás do teclado no celular)
+      shell.style.height = '100vh';
+      document.body.style.height = '100vh';
     }
 
     window.addEventListener('DOMContentLoaded', () => {
+      syncViewportHeightForKeyboard();
       loadState();
       applyTheme(appState.theme);
       syncDailyTrialState(true);
@@ -4079,6 +4078,7 @@
       if (window.visualViewport) {
         window.visualViewport.addEventListener('resize', syncViewportHeightForKeyboard);
       }
+      window.addEventListener('resize', syncViewportHeightForKeyboard);
 
       const splash = document.getElementById('splash-screen');
       if (splash) {
