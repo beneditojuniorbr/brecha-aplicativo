@@ -1410,6 +1410,58 @@
     let activePoemMenuId = null;
     let editorAnalysisDebounceTimer = null;
     let editorPersistDebounceTimer = null;
+    const BRECHA_LATEST_FEATURE_PACK_VERSION = '2026.12.15-brecha-v4';
+
+    function applyBrechaLatestUpdatesPack() {
+      // 1. Garante que o título poético em aspas tenha um dos títulos gratuitos válidos (ou Pro se já assinado)
+      const freeTags = ['Errante', 'Nostálgico', 'Insone', 'Silencioso', 'Intenso', 'Mãos frias'];
+      const proTags = ['Alma antiga', 'Verso vivo', 'Soberano', 'Lúcido', 'Eterno', 'Pena de ouro'];
+      const hasPro = appState.plan === 'pro' || appState.plan === 'ultra' || isDailyTrialActive();
+      const allowedTags = hasPro ? [...freeTags, ...proTags] : freeTags;
+
+      if (!appState.pngFrameConfig || typeof appState.pngFrameConfig !== 'object') {
+        appState.pngFrameConfig = { authorName: '', poeticTag: 'Errante', frameTheme: null };
+      } else {
+        const cleanTag = String(appState.pngFrameConfig.poeticTag || '')
+          .replace(/^["“”«»']+|["“”«»']+$/g, '')
+          .trim();
+        if (!cleanTag || (!hasPro && proTags.includes(cleanTag))) {
+          appState.pngFrameConfig.poeticTag = allowedTags.includes(cleanTag) ? cleanTag : 'Errante';
+        }
+      }
+
+      // 2. Garante ordem de sugestões válida e texto do rodapé do quadro PNG como "Brecha"
+      if (appState.suggestionsOrder !== 'synonyms' && appState.suggestionsOrder !== 'rhymes') {
+        appState.suggestionsOrder = 'rhymes';
+      }
+
+      const pngFooterSpan = document.querySelector('#png-preview-card > div:last-child span');
+      if (pngFooterSpan) {
+        pngFooterSpan.textContent = 'Brecha';
+      }
+
+      const disclaimerEl = document.querySelector('#rhymes-panel-section p.pt-2');
+      if (disclaimerEl) {
+        disclaimerEl.textContent = 'O Brecha pode errar ao sugerir palavras';
+      }
+
+      // 3. Garante que cada folha do caderno tenha propriedades de favoritar e não lida inicializadas
+      if (Array.isArray(appState.poems)) {
+        appState.poems = appState.poems.map((poem) => ({
+          ...poem,
+          favorite: Boolean(poem && poem.favorite),
+          unread: Boolean(poem && poem.unread)
+        }));
+      }
+
+      // 4. Reaplica UI e métricas (incluindo sufixo "s" nas sílabas, caixa de presente vazia e prévia PNG)
+      updateDailyGiftUI();
+      updateSuggestionsOrderMenuUI();
+      renderPoemsList();
+      updateEditorMetricsAndRhymes();
+      renderPngFramePreview();
+      saveState();
+    }
 
     function computeAppContentFingerprint(content) {
       const str = String(content || '');
@@ -4241,12 +4293,13 @@
         if (spIcon) spIcon.classList.add('hidden');
         if (dlIcon) dlIcon.classList.remove('hidden');
         if (notifDot) notifDot.classList.add('hidden');
+        applyBrechaLatestUpdatesPack();
         try {
           localStorage.removeItem(BRECHA_UPDATE_AVAILABLE_KEY);
-          localStorage.setItem(BRECHA_APP_VERSION_KEY, computeAppContentFingerprint(document.documentElement.innerHTML));
+          localStorage.setItem(BRECHA_APP_VERSION_KEY, `${BRECHA_LATEST_FEATURE_PACK_VERSION}:${computeAppContentFingerprint(document.documentElement.innerHTML)}`);
         } catch (e) {}
         syncBrechaSidebarNotificationDot();
-        showToast('Brecha está na versão mais recente');
+        showToast('Brecha atualizado para a versão mais recente');
       }, 900);
     }
 
