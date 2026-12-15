@@ -1075,6 +1075,9 @@
               <span id="plan-sublime-price" class="font-serif text-3xl font-medium">R$ 60</span>
               <span id="plan-sublime-period" class="text-xs text-ink-muted dark:text-ink-darkMuted">/ mês</span>
             </div>
+            <p id="plan-ultra-savings-note" class="hidden text-[11px] font-medium text-accent dark:text-accent-light mt-1">
+              Economize R$216,00
+            </p>
           </div>
           <ul class="space-y-2.5 text-xs text-ink-muted dark:text-ink-darkMuted pt-3 border-t border-gray-200 dark:border-zinc-800">
             <li class="text-[11px] font-semibold tracking-wide text-accent dark:text-accent-light">+ Produtividade</li>
@@ -3491,6 +3494,7 @@
       const ultraPrice = document.getElementById('plan-sublime-price');
       const ultraPeriod = document.getElementById('plan-sublime-period');
       const ultraSavings = document.getElementById('plan-ultra-savings');
+      const ultraSavingsNote = document.getElementById('plan-ultra-savings-note');
 
       if (plansBillingCycle === 'yearly') {
         if (pill) pill.style.transform = 'translateX(100%)';
@@ -3509,6 +3513,7 @@
         if (ultraPrice) ultraPrice.textContent = 'R$ 504';
         if (ultraPeriod) ultraPeriod.textContent = '/ ano';
         if (ultraSavings) ultraSavings.classList.remove('hidden');
+        if (ultraSavingsNote) ultraSavingsNote.classList.remove('hidden');
       } else {
         if (pill) pill.style.transform = 'translateX(0%)';
         if (monthlyBtn) {
@@ -3526,6 +3531,7 @@
         if (ultraPrice) ultraPrice.textContent = 'R$ 60';
         if (ultraPeriod) ultraPeriod.textContent = '/ mês';
         if (ultraSavings) ultraSavings.classList.add('hidden');
+        if (ultraSavingsNote) ultraSavingsNote.classList.add('hidden');
       }
     }
 
