@@ -175,7 +175,7 @@
       100% { opacity: 0; transform: scale(1.02); visibility: hidden; }
     }
     .splash-exit {
-      animation: splashFadeOut 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      animation: splashFadeOut 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
 
     @keyframes halfSpinnerRotate {
@@ -3760,8 +3760,8 @@
           setTimeout(() => {
             splash.classList.add('hidden');
             checkTermsOnStartup();
-          }, 320);
-        }, 300);
+          }, 300);
+        }, 1200);
       } else {
         checkTermsOnStartup();
       }
