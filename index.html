@@ -877,15 +877,52 @@
         <!-- PAINEL INFERIOR DE RIMAS EM TEMPO REAL -->
         <section id="rhymes-panel-section" class="relative z-30 h-[42%] min-h-[72px] max-h-[85%] w-full px-4 sm:px-8 py-4 bg-paper-subtle dark:bg-paper-darkSubtle border-t border-neutral-100 dark:border-zinc-800/80 flex flex-col overflow-hidden shrink-0">
           <div class="max-w-3xl w-full mx-auto flex-1 flex flex-col min-h-0">
-            <div class="flex items-center justify-between gap-2 pb-2.5 shrink-0">
-              <div class="flex items-center gap-2 flex-wrap">
-                <span class="text-xs font-medium text-ink-muted dark:text-ink-darkMuted">Rimas para:</span>
+            <div class="flex items-center justify-between gap-2 pb-2.5 shrink-0 relative">
+              <div class="flex items-center gap-2 flex-wrap min-w-0">
+                <span id="primary-suggestions-header-label" class="text-xs font-medium text-ink-muted dark:text-ink-darkMuted">Rimas para:</span>
                 <span id="active-word-display" class="font-serif italic text-base font-medium text-accent dark:text-accent-light">
                   aguardando palavra...
                 </span>
                 <span id="active-word-syllables" class="text-[11px] px-2 py-0.5 rounded-full bg-white dark:bg-paper-dark border border-neutral-200/80 dark:border-zinc-800 text-ink-muted dark:text-ink-darkMuted hidden">
                   0 sílabas
                 </span>
+              </div>
+
+              <!-- Botão de 3 pontinhos para inverter a ordem de sugestão (rimas vs. sinônimos) -->
+              <div class="relative shrink-0">
+                <button
+                  id="suggestions-order-menu-btn"
+                  type="button"
+                  onclick="toggleSuggestionsOrderMenu(event)"
+                  title="Ordem das sugestões"
+                  aria-label="Ordem das sugestões"
+                  aria-expanded="false"
+                  class="w-8 h-8 rounded-full flex items-center justify-center text-ink-muted dark:text-ink-darkMuted hover:bg-neutral-200/60 dark:hover:bg-zinc-800 hover:text-ink-light dark:hover:text-ink-dark transition cursor-pointer"
+                >
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <circle cx="12" cy="5" r="2" />
+                    <circle cx="12" cy="12" r="2" />
+                    <circle cx="12" cy="19" r="2" />
+                  </svg>
+                </button>
+
+                <div
+                  id="suggestions-order-popover"
+                  role="menu"
+                  aria-label="Ordem das sugestões"
+                  class="hidden absolute right-0 top-9 z-50 min-w-[13.5rem] rounded-xl bg-paper-light dark:bg-paper-darkSubtle border border-gray-200 dark:border-zinc-700 shadow-xl py-1 animate-rhyme overflow-hidden"
+                >
+                  <button
+                    id="order-opt-toggle-btn"
+                    type="button"
+                    role="menuitem"
+                    onclick="toggleSuggestionsPriorityOrder()"
+                    style="border-radius: 0;"
+                    class="w-full text-left px-3.5 py-2 text-xs font-medium text-ink-light dark:text-ink-dark hover:bg-neutral-100 dark:hover:bg-zinc-800 transition cursor-pointer flex items-center justify-between gap-2"
+                  >
+                    <span id="order-opt-toggle-label">Sugerir sinônimos primeiro</span>
+                  </button>
+                </div>
               </div>
             </div>
 
@@ -907,7 +944,7 @@
 
               <div id="secondary-suggestions-section" class="hidden pt-2 border-t border-neutral-100 dark:border-zinc-800/80 space-y-2">
                 <div class="flex items-center justify-between gap-2">
-                  <span class="text-[11px] font-medium text-ink-muted dark:text-ink-darkMuted">
+                  <span id="secondary-suggestions-header-label" class="text-[11px] font-medium text-ink-muted dark:text-ink-darkMuted">
                     Sinônimos
                   </span>
                 </div>
@@ -1216,6 +1253,7 @@
       theme: 'dark',
       plan: 'free',
       billingCycle: 'monthly',
+      suggestionsOrder: 'rhymes',
       poems: [],
       currentPoemId: null,
       wordUsage: {
@@ -1248,6 +1286,8 @@
     let leftSidebarStartupLoadingTimerId = null;
     let isUpdatingBrechaVersion = false;
     let activePoemMenuId = null;
+    let editorAnalysisDebounceTimer = null;
+    let editorPersistDebounceTimer = null;
 
     function computeAppContentFingerprint(content) {
       const str = String(content || '');
@@ -3439,6 +3479,16 @@
       const gridEl = document.getElementById('rhymes-grid');
       const secSection = document.getElementById('secondary-suggestions-section');
       const secGrid = document.getElementById('secondary-suggestions-grid');
+      const primaryHeaderLabel = document.getElementById('primary-suggestions-header-label');
+      const secondaryHeaderLabel = document.getElementById('secondary-suggestions-header-label');
+      const synonymsFirst = appState.suggestionsOrder === 'synonyms';
+
+      if (primaryHeaderLabel) {
+        primaryHeaderLabel.textContent = synonymsFirst ? 'Sinônimos para:' : 'Rimas para:';
+      }
+      if (secondaryHeaderLabel) {
+        secondaryHeaderLabel.textContent = synonymsFirst ? 'Rimas' : 'Sinônimos';
+      }
 
       if (!word || word.trim().length < 2) {
         if (activeWordEl) activeWordEl.textContent = 'aguardando palavra...';
@@ -3456,42 +3506,59 @@
         syllablesEl.classList.remove('hidden');
       }
 
-      const { primary, secondary } = getRhymesForWord(word);
+      const { primary: rhymesList, secondary: synonymsList } = getRhymesForWord(word);
+      const topList = synonymsFirst ? synonymsList : rhymesList;
+      const bottomList = synonymsFirst ? rhymesList : synonymsList;
+
       if (emptyEl) emptyEl.classList.add('hidden');
       if (gridEl) {
         gridEl.classList.remove('hidden');
         gridEl.classList.add('flex');
         gridEl.innerHTML = '';
 
-        if (primary.length === 0) {
+        if (topList.length === 0) {
           const emptyMsg = document.createElement('span');
           emptyMsg.className = 'text-xs text-ink-muted dark:text-ink-darkMuted';
-          emptyMsg.textContent = 'Continue escrevendo para explorar novas combinações sonoras.';
+          emptyMsg.textContent = synonymsFirst
+            ? 'Nenhum sinônimo próximo encontrado para esta palavra.'
+            : 'Continue escrevendo para explorar novas combinações sonoras.';
           gridEl.appendChild(emptyMsg);
         } else {
-          primary.forEach(rhyme => {
+          topList.forEach((item, index) => {
             const btn = document.createElement('button');
             btn.type = 'button';
-            btn.className = 'px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-serif bg-white dark:bg-paper-dark border border-neutral-200/80 dark:border-zinc-800 text-ink-light dark:text-ink-dark hover:border-accent dark:hover:border-accent-light hover:text-accent dark:hover:text-accent-light transition animate-rhyme cursor-pointer';
-            btn.textContent = rhyme;
-            btn.onclick = () => insertRhymeIntoEditor(rhyme);
+            if (synonymsFirst) {
+              const isTopMatch = index < 2;
+              btn.className = isTopMatch
+                ? 'px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-serif bg-white dark:bg-paper-dark border border-accent/45 dark:border-accent-light/45 text-ink-light dark:text-ink-dark hover:border-accent dark:hover:border-accent-light hover:text-accent dark:hover:text-accent-light transition animate-rhyme cursor-pointer'
+                : 'px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-serif bg-white dark:bg-paper-dark border border-neutral-200/80 dark:border-zinc-800 text-ink-light dark:text-ink-dark hover:border-accent dark:hover:border-accent-light hover:text-accent dark:hover:text-accent-light transition animate-rhyme cursor-pointer';
+              btn.title = index === 0 ? 'Sinônimo mais próximo de sentido' : 'Sinônimo próximo em português';
+            } else {
+              btn.className = 'px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-serif bg-white dark:bg-paper-dark border border-neutral-200/80 dark:border-zinc-800 text-ink-light dark:text-ink-dark hover:border-accent dark:hover:border-accent-light hover:text-accent dark:hover:text-accent-light transition animate-rhyme cursor-pointer';
+            }
+            btn.textContent = item;
+            btn.onclick = () => insertRhymeIntoEditor(item);
             gridEl.appendChild(btn);
           });
         }
       }
 
       if (secSection && secGrid) {
-        if (secondary.length > 0) {
+        if (bottomList.length > 0) {
           secSection.classList.remove('hidden');
           secGrid.innerHTML = '';
-          secondary.forEach((item, index) => {
+          bottomList.forEach((item, index) => {
             const btn = document.createElement('button');
             btn.type = 'button';
-            const isTopMatch = index < 2;
-            btn.className = isTopMatch
-              ? 'px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-serif bg-white dark:bg-paper-dark border border-accent/45 dark:border-accent-light/45 text-ink-light dark:text-ink-dark hover:border-accent dark:hover:border-accent-light hover:text-accent dark:hover:text-accent-light transition animate-rhyme cursor-pointer'
-              : 'px-3 py-1 rounded-full text-xs font-serif bg-white/80 dark:bg-paper-dark/80 border border-neutral-200/70 dark:border-zinc-800 text-ink-muted dark:text-ink-darkMuted hover:border-accent hover:text-ink-light dark:hover:text-ink-dark transition cursor-pointer';
-            btn.title = index === 0 ? 'Sinônimo mais próximo de sentido' : 'Sinônimo próximo em português';
+            if (!synonymsFirst) {
+              const isTopMatch = index < 2;
+              btn.className = isTopMatch
+                ? 'px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-serif bg-white dark:bg-paper-dark border border-accent/45 dark:border-accent-light/45 text-ink-light dark:text-ink-dark hover:border-accent dark:hover:border-accent-light hover:text-accent dark:hover:text-accent-light transition animate-rhyme cursor-pointer'
+                : 'px-3 py-1 rounded-full text-xs font-serif bg-white/80 dark:bg-paper-dark/80 border border-neutral-200/70 dark:border-zinc-800 text-ink-muted dark:text-ink-darkMuted hover:border-accent hover:text-ink-light dark:hover:text-ink-dark transition cursor-pointer';
+              btn.title = index === 0 ? 'Sinônimo mais próximo de sentido' : 'Sinônimo próximo em português';
+            } else {
+              btn.className = 'px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-serif bg-white dark:bg-paper-dark border border-neutral-200/80 dark:border-zinc-800 text-ink-light dark:text-ink-dark hover:border-accent dark:hover:border-accent-light hover:text-accent dark:hover:text-accent-light transition animate-rhyme cursor-pointer';
+            }
             btn.textContent = item;
             btn.onclick = () => insertRhymeIntoEditor(item);
             secGrid.appendChild(btn);
@@ -3502,41 +3569,103 @@
       }
 
       // Consulta complementar no Dicionário Aberto da Língua Portuguesa caso haja poucos sinônimos locais
-      if (secondary.length < 4) {
+      if (synonymsList.length < 4) {
         fetchPortugueseDictionarySynonyms(word);
       }
     }
 
+    function updateSuggestionsOrderMenuUI() {
+      const synonymsFirst = appState.suggestionsOrder === 'synonyms';
+      const toggleLabel = document.getElementById('order-opt-toggle-label');
+      const primaryHeaderLabel = document.getElementById('primary-suggestions-header-label');
+      const secondaryHeaderLabel = document.getElementById('secondary-suggestions-header-label');
+
+      if (toggleLabel) {
+        toggleLabel.textContent = synonymsFirst ? 'Sugerir rimas primeiro' : 'Sugerir sinônimos primeiro';
+      }
+      if (primaryHeaderLabel) {
+        primaryHeaderLabel.textContent = synonymsFirst ? 'Sinônimos para:' : 'Rimas para:';
+      }
+      if (secondaryHeaderLabel) {
+        secondaryHeaderLabel.textContent = synonymsFirst ? 'Rimas' : 'Sinônimos';
+      }
+    }
+
     function updateWordUsageUI() {
-      const planCfg = PLAN_CONFIG[appState.plan] || PLAN_CONFIG.free;
+      const effectivePlanKey = isDailyTrialActive() ? 'pro' : (appState.plan || 'free');
+      const planCfg = PLAN_CONFIG[effectivePlanKey] || PLAN_CONFIG.free;
       const limit = planCfg.wordLimit;
+      const refreshMs = planCfg.refreshMinutes * 60 * 1000;
+
+      if (!appState.wordUsage || typeof appState.wordUsage !== 'object') {
+        appState.wordUsage = { count: 0, windowStart: null, lastWordTotal: 0 };
+      }
+
+      if (appState.wordUsage.windowStart && Date.now() - appState.wordUsage.windowStart >= refreshMs) {
+        appState.wordUsage.count = 0;
+        appState.wordUsage.windowStart = null;
+        saveState();
+      }
+
       const used = Math.min(limit, Math.max(0, appState.wordUsage.count || 0));
       const pct = Math.min(100, Math.round((used / limit) * 100));
+      const reachedLimit = used >= limit;
 
       const usedLabel = document.getElementById('word-limit-used-label');
-      const pctLabel = document.getElementById('word-limit-percent-label');
-      const bar = document.getElementById('word-limit-progress-bar');
-      const track = document.getElementById('word-limit-progress-track');
-      const info = document.getElementById('word-limit-refresh-info');
+      const percentLabel = document.getElementById('word-limit-percent-label');
+      const progressTrack = document.getElementById('word-limit-progress-track');
+      const progressBar = document.getElementById('word-limit-progress-bar');
+      const refreshInfo = document.getElementById('word-limit-refresh-info');
       const unlockBtn = document.getElementById('unlock-more-words-btn');
       const inlineNotice = document.getElementById('word-limit-inline-notice');
-      const dot = document.getElementById('rail-hourglass-notif-dot');
+      const hourglassDot = document.getElementById('rail-hourglass-notif-dot');
 
       if (usedLabel) usedLabel.textContent = `${used} / ${limit} palavras`;
-      if (pctLabel) pctLabel.textContent = `${pct}%`;
-      if (bar) bar.style.width = `${pct}%`;
-      if (track) {
-        track.setAttribute('aria-valuemax', String(limit));
-        track.setAttribute('aria-valuenow', String(used));
+      if (percentLabel) percentLabel.textContent = `${pct}%`;
+      if (progressTrack) {
+        progressTrack.setAttribute('aria-valuemax', String(limit));
+        progressTrack.setAttribute('aria-valuenow', String(used));
       }
-      if (info) {
-        info.textContent = `Quando atingir ${limit} palavras, refresca em ${planCfg.refreshMinutes} minutos.`;
+      if (progressBar) {
+        progressBar.style.width = `${pct}%`;
+        progressBar.classList.toggle('bg-red-500', reachedLimit);
+        progressBar.classList.toggle('bg-accent', !reachedLimit);
+        progressBar.classList.toggle('dark:bg-accent-light', !reachedLimit);
       }
 
-      const reached = used >= limit;
-      if (unlockBtn) unlockBtn.classList.toggle('hidden', !reached);
-      if (inlineNotice) inlineNotice.classList.toggle('hidden', !reached);
-      if (dot) dot.classList.toggle('hidden', !reached);
+      if (refreshInfo) {
+        if (appState.wordUsage.windowStart) {
+          const remainingMs = Math.max(0, refreshMs - (Date.now() - appState.wordUsage.windowStart));
+          const remMin = Math.max(1, Math.ceil(remainingMs / 60000));
+          refreshInfo.textContent = `Refresca automaticamente em ${remMin} min.`;
+        } else {
+          refreshInfo.textContent = `Quando atingir ${limit} palavras, refresca em ${planCfg.refreshMinutes} minutos.`;
+        }
+      }
+
+      if (unlockBtn) {
+        unlockBtn.classList.toggle('hidden', !reachedLimit);
+      }
+      if (inlineNotice) {
+        inlineNotice.classList.toggle('hidden', !(reachedLimit && effectivePlanKey === 'free'));
+      }
+      if (hourglassDot) {
+        hourglassDot.classList.toggle('hidden', !reachedLimit);
+      }
+
+      if (wordResetTimerId) {
+        clearTimeout(wordResetTimerId);
+        wordResetTimerId = null;
+      }
+      if (appState.wordUsage.windowStart) {
+        const remainingMs = Math.max(500, refreshMs - (Date.now() - appState.wordUsage.windowStart));
+        wordResetTimerId = setTimeout(() => {
+          wordResetTimerId = null;
+          updateWordUsageUI();
+          renderRhymesForWord(getActiveWordAtCursor());
+        }, remainingMs);
+      }
+
       syncBrechaSidebarNotificationDot();
     }
 
@@ -3549,21 +3678,21 @@
 
       const text = editor.value || '';
       const lines = text.split('\n');
-      const nonEmptyLines = lines.filter(l => l.trim().length > 0);
-      const words = countWords(text);
+      const nonEmptyVerses = lines.filter(line => line.trim().length > 0).length;
+      const totalWords = countWords(text);
 
       if (verseCountEl) {
-        verseCountEl.textContent = `${nonEmptyLines.length} ${nonEmptyLines.length === 1 ? 'verso' : 'versos'}`;
+        verseCountEl.textContent = `${nonEmptyVerses} ${nonEmptyVerses === 1 ? 'verso' : 'versos'}`;
       }
       if (wordCountEl) {
-        wordCountEl.textContent = `${words} ${words === 1 ? 'palavra' : 'palavras'}`;
+        wordCountEl.textContent = `${totalWords} ${totalWords === 1 ? 'palavra' : 'palavras'}`;
       }
 
       if (gutterEl) {
         gutterEl.innerHTML = lines
           .map(line => {
             const syl = countLineSyllables(line);
-            return `<div class="leading-[1.75rem]">${syl > 0 ? `${syl}s` : '&nbsp;'}</div>`;
+            return `<div class="h-[28px] leading-[28px]">${syl > 0 ? `${syl}s` : ''}</div>`;
           })
           .join('');
         gutterEl.scrollTop = editor.scrollTop;
@@ -3574,8 +3703,46 @@
       renderRhymesForWord(getActiveWordAtCursor());
     }
 
-    let editorAnalysisDebounceTimer = null;
-    let editorPersistDebounceTimer = null;
+    function installBrechaApp() {
+      updateBrechaLatestVersion();
+    }
+
+    function closeSuggestionsOrderMenu() {
+      const popover = document.getElementById('suggestions-order-popover');
+      const btn = document.getElementById('suggestions-order-menu-btn');
+      if (popover) popover.classList.add('hidden');
+      if (btn) btn.setAttribute('aria-expanded', 'false');
+    }
+
+    function toggleSuggestionsOrderMenu(event) {
+      if (event) event.stopPropagation();
+      const popover = document.getElementById('suggestions-order-popover');
+      const btn = document.getElementById('suggestions-order-menu-btn');
+      if (!popover) return;
+      const willOpen = popover.classList.contains('hidden');
+      closePoemItemMenu();
+      closeSpellSuggestionPopover();
+      if (willOpen) {
+        updateSuggestionsOrderMenuUI();
+        popover.classList.remove('hidden');
+        if (btn) btn.setAttribute('aria-expanded', 'true');
+      } else {
+        closeSuggestionsOrderMenu();
+      }
+    }
+
+    function setSuggestionsPriorityOrder(order) {
+      appState.suggestionsOrder = order === 'synonyms' ? 'synonyms' : 'rhymes';
+      saveState();
+      updateSuggestionsOrderMenuUI();
+      closeSuggestionsOrderMenu();
+      renderRhymesForWord(getActiveWordAtCursor());
+    }
+
+    function toggleSuggestionsPriorityOrder() {
+      const nextOrder = appState.suggestionsOrder === 'synonyms' ? 'rhymes' : 'synonyms';
+      setSuggestionsPriorityOrder(nextOrder);
+    }
 
     function scheduleEditorAnalysis() {
       if (editorAnalysisDebounceTimer) {
@@ -3628,7 +3795,8 @@
       const delta = Math.max(0, newTotal - prevTotal);
 
       if (delta > 0) {
-        const planCfg = PLAN_CONFIG[appState.plan] || PLAN_CONFIG.free;
+        const effectivePlanKey = isDailyTrialActive() ? 'pro' : (appState.plan || 'free');
+        const planCfg = PLAN_CONFIG[effectivePlanKey] || PLAN_CONFIG.free;
         appState.wordUsage.count = Math.min(planCfg.wordLimit, (appState.wordUsage.count || 0) + delta);
         if (!appState.wordUsage.windowStart) {
           appState.wordUsage.windowStart = Date.now();
@@ -4237,6 +4405,14 @@
             closePoemItemMenu();
           }
         }
+
+        const suggestionsOrderMenu = document.getElementById('suggestions-order-popover');
+        const suggestionsOrderBtn = document.getElementById('suggestions-order-menu-btn');
+        if (suggestionsOrderMenu && !suggestionsOrderMenu.classList.contains('hidden')) {
+          if (!suggestionsOrderMenu.contains(e.target) && (!suggestionsOrderBtn || !suggestionsOrderBtn.contains(e.target))) {
+            closeSuggestionsOrderMenu();
+          }
+        }
       });
 
       const poemsListContainer = document.getElementById('poems-list');
@@ -4246,6 +4422,8 @@
 
       renderPoemsList();
       updatePlanUI();
+      updateSuggestionsOrderMenuUI();
+      updateWordUsageUI();
       updateEditorMetricsAndRhymes();
       updateDailyGiftUI();
       initPanelResizer();
