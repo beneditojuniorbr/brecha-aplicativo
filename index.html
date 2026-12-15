@@ -611,9 +611,17 @@
               ></div>
             </div>
 
-            <!-- 3. Assinatura discreta -->
-            <div class="pt-3 flex items-center justify-start text-[10px] opacity-65 shrink-0">
+            <!-- 3. Assinatura discreta com ícone pequeno do Brecha no fundo -->
+            <div class="pt-3 flex items-center justify-between text-[10px] opacity-65 shrink-0">
               <span>Brecha</span>
+              <span class="w-3.5 h-3.5 inline-flex items-center justify-center shrink-0">
+                <img
+                  id="png-preview-brand-icon"
+                  src="./icon2.png"
+                  alt="Brecha"
+                  class="w-3.5 h-3.5 object-contain block"
+                />
+              </span>
             </div>
           </div>
         </div>
@@ -1696,7 +1704,7 @@
       bela: ['bonita', 'formosa', 'linda', 'encantadora', 'graciosa', 'sublime', 'radiante', 'admirable', 'elegante'],
       belo: ['bonito', 'formoso', 'lindo', 'encantador', 'gracioso', 'sublime', 'radiante', 'admirável', 'elegante'],
       bonito: ['belo', 'lindo', 'formoso', 'encantador', 'gracioso', 'atraente', 'agradável', 'vistoso', 'sublime'],
-      bonita: ['bela', 'linda', 'formosa', 'encantadora', 'graciosa', 'atraente', 'agradável', 'vistosa', 'sublime'],
+      bonita: ['bela', 'linda', 'formosa', 'encantadora', 'graciosa', 'atraente', 'agradável', 'vistoso', 'sublime'],
       grande: ['imenso', 'enorme', 'vasto', 'amplo', 'grandioso', 'gigante', 'intenso', 'profundo', 'magno'],
       pequeno: ['diminuto', 'miúdo', 'breve', 'curto', 'singelo', 'modesto', 'mínimo', 'delicado', 'sutil'],
       novo: ['recente', 'inedito', 'inédito', 'jovem', 'moderno', 'renovado', 'fresco', 'atual', 'nascente'],
@@ -2976,6 +2984,7 @@
         openIcon.src = normalized === 'dark' ? './icon6.png' : './icon5.png';
       }
 
+      renderPngFramePreview();
       saveState();
       requestAnimationFrame(() => {
         htmlEl.classList.remove('theme-switching');
@@ -3914,9 +3923,14 @@
       const tagEl = document.getElementById('png-preview-tag');
       const titleEl = document.getElementById('png-preview-poem-title');
       const bodyEl = document.getElementById('png-preview-poem-body');
+      const brandIconEl = document.getElementById('png-preview-brand-icon');
       const fitNoteEl = document.getElementById('png-frame-fit-note');
       const darkBtn = document.getElementById('png-theme-dark-btn');
       const lightBtn = document.getElementById('png-theme-light-btn');
+
+      if (brandIconEl) {
+        brandIconEl.src = isLight ? './icon5.png' : './icon2.png';
+      }
 
       if (darkBtn) {
         darkBtn.classList.toggle('border-accent', !isLight);
@@ -4010,19 +4024,6 @@
       renderPngFramePreview();
     }
 
-    function selectPngSuggestedTag(tag) {
-      const tagInput = document.getElementById('png-tag-input');
-      if (!appState.pngFrameConfig) {
-        appState.pngFrameConfig = { authorName: '', poeticTag: 'Errante', frameTheme: null };
-      }
-      appState.pngFrameConfig.poeticTag = tag;
-      if (tagInput) {
-        tagInput.value = tag;
-      }
-      saveState();
-      renderPngFramePreview();
-    }
-
     function selectPngProSuggestedTag(tag) {
       const hasProAccess = appState.plan === 'pro' || appState.plan === 'ultra' || isDailyTrialActive();
       if (!hasProAccess) {
@@ -4043,28 +4044,7 @@
       renderPngFramePreview();
     }
 
-    function downloadPoemPngFrame() {
-      const { title, body } = getPngFrameSourceContent();
-      const authorRaw = (appState.pngFrameConfig && appState.pngFrameConfig.authorName ? appState.pngFrameConfig.authorName : '').trim() || 'Autor';
-      const quotedTag = formatPoeticQuotedTag(appState.pngFrameConfig && appState.pngFrameConfig.poeticTag);
-      const activeTheme = (appState.pngFrameConfig && appState.pngFrameConfig.frameTheme) || appState.theme || 'dark';
-      const isLight = activeTheme === 'light';
-      const metrics = computePngTypographyMetrics(body, title);
-
-      const width = 1200;
-      const height = 1500;
-      const padX = 110;
-      const padTop = 115;
-
-      const canvas = document.createElement('canvas');
-      canvas.width = width;
-      canvas.height = height;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) {
-        showToast('Não foi possível gerar a imagem PNG.');
-        return;
-      }
-
+    function drawPngCanvasAndDownload(ctx, canvas, width, height, padX, padTop, isLight, authorRaw, quotedTag, title, body, metrics, brandImg) {
       // Fundo e borda sutil
       ctx.fillStyle = isLight ? '#FFFFFF' : '#171717';
       ctx.fillRect(0, 0, width, height);
@@ -4122,11 +4102,20 @@
         cursorY += lineHeight;
       });
 
-      // 3. Assinatura discreta no rodapé
+      // 3. Assinatura discreta no rodapé com ícone pequeno do Brecha no fundo
       const footerLineY = height - 118;
+      const footerTextY = footerLineY + 24;
       ctx.fillStyle = footerColor;
       ctx.font = '400 24px Inter, sans-serif';
-      ctx.fillText('Brecha', padX, footerLineY + 24);
+      ctx.fillText('Brecha', padX, footerTextY);
+
+      if (brandImg && brandImg.complete && brandImg.naturalWidth > 0) {
+        const iconSize = 32;
+        ctx.save();
+        ctx.globalAlpha = 0.65;
+        ctx.drawImage(brandImg, width - padX - iconSize, footerTextY - 4, iconSize, iconSize);
+        ctx.restore();
+      }
 
       try {
         const dataUrl = canvas.toDataURL('image/png');
@@ -4141,6 +4130,45 @@
       } catch (e) {
         showToast('Não foi possível exportar o PNG');
       }
+    }
+
+    function downloadPoemPngFrame() {
+      const { title, body } = getPngFrameSourceContent();
+      const authorRaw = (appState.pngFrameConfig && appState.pngFrameConfig.authorName ? appState.pngFrameConfig.authorName : '').trim() || 'Autor';
+      const quotedTag = formatPoeticQuotedTag(appState.pngFrameConfig && appState.pngFrameConfig.poeticTag);
+      const activeTheme = (appState.pngFrameConfig && appState.pngFrameConfig.frameTheme) || appState.theme || 'dark';
+      const isLight = activeTheme === 'light';
+      const metrics = computePngTypographyMetrics(body, title);
+
+      const width = 1200;
+      const height = 1500;
+      const padX = 110;
+      const padTop = 115;
+
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        showToast('Não foi possível gerar a imagem PNG.');
+        return;
+      }
+
+      const brandImg = new Image();
+      brandImg.crossOrigin = 'anonymous';
+      const iconSrc = isLight ? './icon5.png' : './icon2.png';
+
+      let finished = false;
+      const triggerRender = () => {
+        if (finished) return;
+        finished = true;
+        drawPngCanvasAndDownload(ctx, canvas, width, height, padX, padTop, isLight, authorRaw, quotedTag, title, body, metrics, brandImg);
+      };
+
+      brandImg.onload = triggerRender;
+      brandImg.onerror = triggerRender;
+      brandImg.src = iconSrc;
+      setTimeout(triggerRender, 250);
     }
 
     function openPlansView() {
