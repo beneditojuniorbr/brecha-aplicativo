@@ -519,50 +519,60 @@
               Título poético em aspas
             </span>
             <div class="flex flex-wrap gap-1.5 pt-0.5">
-              <button type="button" onclick="selectPngSuggestedTag('Errante')" class="px-2.5 py-1 rounded-full text-[11px] bg-paper-subtle dark:bg-paper-dark border border-gray-200 dark:border-zinc-800 hover:border-accent text-ink-light dark:text-ink-dark transition cursor-pointer">Errante</button>
-              <button type="button" onclick="selectPngSuggestedTag('Nostálgico')" class="px-2.5 py-1 rounded-full text-[11px] bg-paper-subtle dark:bg-paper-dark border border-gray-200 dark:border-zinc-800 hover:border-accent text-ink-light dark:text-ink-dark transition cursor-pointer">Nostálgico</button>
-              <button type="button" onclick="selectPngSuggestedTag('Insone')" class="px-2.5 py-1 rounded-full text-[11px] bg-paper-subtle dark:bg-paper-dark border border-gray-200 dark:border-zinc-800 hover:border-accent text-ink-light dark:text-ink-dark transition cursor-pointer">Insone</button>
-              <button type="button" onclick="selectPngSuggestedTag('Silencioso')" class="px-2.5 py-1 rounded-full text-[11px] bg-paper-subtle dark:bg-paper-dark border border-gray-200 dark:border-zinc-800 hover:border-accent text-ink-light dark:text-ink-dark transition cursor-pointer">Silencioso</button>
-              <button type="button" onclick="selectPngSuggestedTag('Intenso')" class="px-2.5 py-1 rounded-full text-[11px] bg-paper-subtle dark:bg-paper-dark border border-gray-200 dark:border-zinc-800 hover:border-accent text-ink-light dark:text-ink-dark transition cursor-pointer">Intenso</button>
-              <button type="button" onclick="selectPngSuggestedTag('Mãos frias')" class="px-2.5 py-1 rounded-full text-[11px] bg-paper-subtle dark:bg-paper-dark border border-gray-200 dark:border-zinc-800 hover:border-accent text-ink-light dark:text-ink-dark transition cursor-pointer">Mãos frias</button>
+              <button type="button" onclick="selectPngSuggestedTag('Errante')" class="px-2.5 py-1 rounded-full text-[11px] bg-paper-subtle dark:bg-paper-dark border border-gray-200 dark:border-zinc-800 hover:border-accent text-ink-light dark:text-ink-dark transition cursor-pointer whitespace-nowrap">Errante</button>
+              <button type="button" onclick="selectPngSuggestedTag('Nostálgico')" class="px-2.5 py-1 rounded-full text-[11px] bg-paper-subtle dark:bg-paper-dark border border-gray-200 dark:border-zinc-800 hover:border-accent text-ink-light dark:text-ink-dark transition cursor-pointer whitespace-nowrap">Nostálgico</button>
+              <button type="button" onclick="selectPngSuggestedTag('Insone')" class="px-2.5 py-1 rounded-full text-[11px] bg-paper-subtle dark:bg-paper-dark border border-gray-200 dark:border-zinc-800 hover:border-accent text-ink-light dark:text-ink-dark transition cursor-pointer whitespace-nowrap">Insone</button>
+              <button type="button" onclick="selectPngSuggestedTag('Silencioso')" class="px-2.5 py-1 rounded-full text-[11px] bg-paper-subtle dark:bg-paper-dark border border-gray-200 dark:border-zinc-800 hover:border-accent text-ink-light dark:text-ink-dark transition cursor-pointer whitespace-nowrap">Silencioso</button>
+              <button type="button" onclick="selectPngSuggestedTag('Intenso')" class="px-2.5 py-1 rounded-full text-[11px] bg-paper-subtle dark:bg-paper-dark border border-gray-200 dark:border-zinc-800 hover:border-accent text-ink-light dark:text-ink-dark transition cursor-pointer whitespace-nowrap">Intenso</button>
+              <button type="button" onclick="selectPngSuggestedTag('Mãos frias')" class="px-2.5 py-1 rounded-full text-[11px] bg-paper-subtle dark:bg-paper-dark border border-gray-200 dark:border-zinc-800 hover:border-accent text-ink-light dark:text-ink-dark transition cursor-pointer whitespace-nowrap">Mãos frias</button>
             </div>
             <div class="pt-2 space-y-1.5">
-              <div class="flex items-center justify-between">
+              <div class="flex items-center justify-between gap-2">
                 <span class="text-[11px] font-medium text-accent dark:text-accent-light">Brecha Pro</span>
                 <span id="png-pro-tags-status" class="text-[10px] text-ink-muted dark:text-ink-darkMuted">Exclusivo Pro</span>
               </div>
               <div class="flex flex-wrap gap-1.5">
-                <button type="button" data-pro-tag="Alma antiga" onclick="selectPngProSuggestedTag('Alma antiga')" class="png-pro-tag-btn px-2.5 py-1 rounded-full text-[11px] bg-paper-subtle dark:bg-paper-dark border border-accent/35 dark:border-accent-light/35 hover:border-accent text-ink-light dark:text-ink-dark transition cursor-pointer">Alma antiga</button>
-                <button type="button" data-pro-tag="Verso vivo" onclick="selectPngProSuggestedTag('Verso vivo')" class="png-pro-tag-btn px-2.5 py-1 rounded-full text-[11px] bg-paper-subtle dark:bg-paper-dark border border-accent/35 dark:border-accent-light/35 hover:border-accent text-ink-light dark:text-ink-dark transition cursor-pointer">Verso vivo</button>
-                <button type="button" data-pro-tag="Soberano" onclick="selectPngProSuggestedTag('Soberano')" class="png-pro-tag-btn px-2.5 py-1 rounded-full text-[11px] bg-paper-subtle dark:bg-paper-dark border border-accent/35 dark:border-accent-light/35 hover:border-accent text-ink-light dark:text-ink-dark transition cursor-pointer">Soberano</button>
-                <button type="button" data-pro-tag="Lúcido" onclick="selectPngProSuggestedTag('Lúcido')" class="png-pro-tag-btn px-2.5 py-1 rounded-full text-[11px] bg-paper-subtle dark:bg-paper-dark border border-accent/35 dark:border-accent-light/35 hover:border-accent text-ink-light dark:text-ink-dark transition cursor-pointer">Lúcido</button>
-                <button type="button" data-pro-tag="Eterno" onclick="selectPngProSuggestedTag('Eterno')" class="png-pro-tag-btn px-2.5 py-1 rounded-full text-[11px] bg-paper-subtle dark:bg-paper-dark border border-accent/35 dark:border-accent-light/35 hover:border-accent text-ink-light dark:text-ink-dark transition cursor-pointer">Eterno</button>
-                <button type="button" data-pro-tag="Pena de ouro" onclick="selectPngProSuggestedTag('Pena de ouro')" class="png-pro-tag-btn px-2.5 py-1 rounded-full text-[11px] bg-paper-subtle dark:bg-paper-dark border border-accent/35 dark:border-accent-light/35 hover:border-accent text-ink-light dark:text-ink-dark transition cursor-pointer">Pena de ouro</button>
+                <button type="button" data-pro-tag="Alma antiga" onclick="selectPngProSuggestedTag('Alma antiga')" class="png-pro-tag-btn px-2.5 py-1 rounded-full text-[11px] bg-paper-subtle dark:bg-paper-dark border border-accent/35 dark:border-accent-light/35 hover:border-accent text-ink-light dark:text-ink-dark transition cursor-pointer whitespace-nowrap">Alma antiga</button>
+                <button type="button" data-pro-tag="Verso vivo" onclick="selectPngProSuggestedTag('Verso vivo')" class="png-pro-tag-btn px-2.5 py-1 rounded-full text-[11px] bg-paper-subtle dark:bg-paper-dark border border-accent/35 dark:border-accent-light/35 hover:border-accent text-ink-light dark:text-ink-dark transition cursor-pointer whitespace-nowrap">Verso vivo</button>
+                <button type="button" data-pro-tag="Soberano" onclick="selectPngProSuggestedTag('Soberano')" class="png-pro-tag-btn px-2.5 py-1 rounded-full text-[11px] bg-paper-subtle dark:bg-paper-dark border border-accent/35 dark:border-accent-light/35 hover:border-accent text-ink-light dark:text-ink-dark transition cursor-pointer whitespace-nowrap">Soberano</button>
+                <button type="button" data-pro-tag="Lúcido" onclick="selectPngProSuggestedTag('Lúcido')" class="png-pro-tag-btn px-2.5 py-1 rounded-full text-[11px] bg-paper-subtle dark:bg-paper-dark border border-accent/35 dark:border-accent-light/35 hover:border-accent text-ink-light dark:text-ink-dark transition cursor-pointer whitespace-nowrap">Lúcido</button>
+                <button type="button" data-pro-tag="Eterno" onclick="selectPngProSuggestedTag('Eterno')" class="png-pro-tag-btn px-2.5 py-1 rounded-full text-[11px] bg-paper-subtle dark:bg-paper-dark border border-accent/35 dark:border-accent-light/35 hover:border-accent text-ink-light dark:text-ink-dark transition cursor-pointer whitespace-nowrap">Eterno</button>
+                <button type="button" data-pro-tag="Pena de ouro" onclick="selectPngProSuggestedTag('Pena de ouro')" class="png-pro-tag-btn px-2.5 py-1 rounded-full text-[11px] bg-paper-subtle dark:bg-paper-dark border border-accent/35 dark:border-accent-light/35 hover:border-accent text-ink-light dark:text-ink-dark transition cursor-pointer whitespace-nowrap">Pena de ouro</button>
               </div>
             </div>
           </div>
 
           <div class="space-y-1.5">
-            <label for="png-author-input" class="block text-xs font-medium text-ink-light dark:text-ink-dark">
-              Nome do autor
-            </label>
-            <input
-              id="png-author-input"
-              type="text"
-              placeholder="Seu nome ou pseudônimo"
-              oninput="handlePngFrameConfigChange()"
-              class="w-full px-3.5 py-2 rounded-xl text-xs sm:text-sm bg-paper-subtle dark:bg-paper-dark border border-gray-200 dark:border-zinc-800 text-ink-light dark:text-ink-dark placeholder:text-ink-muted/50 focus:outline-none focus:border-accent"
-            />
-          </div>
+            <span class="block text-xs font-medium text-ink-light dark:text-ink-dark">
+              Tema do quadro
+            </span>
+            <div class="grid grid-cols-2 gap-2">
+              <button
+                id="png-theme-dark-btn"
+                type="button"
+                onclick="setPngFrameTheme('dark')"
+                class="px-3 py-2 rounded-xl text-xs font-medium bg-paper-subtle dark:bg-paper-dark border border-gray-200 dark:border-zinc-800 text-ink-light dark:text-ink-dark transition cursor-pointer whitespace-nowrap"
+              >
+                Escuro
+              </button>
+              <button
+                id="png-theme-light-btn"
+                type="button"
+                onclick="setPngFrameTheme('light')"
+                class="px-3 py-2 rounded-xl text-xs font-medium bg-paper-subtle dark:bg-paper-dark border border-gray-200 dark:border-zinc-800 text-ink-light dark:text-ink-dark transition cursor-pointer whitespace-nowrap"
+              >
+                Claro
+              </button>
+            </div>
           </div>
 
-          <p id="png-frame-fit-note" class="text-[11px] text-ink-muted dark:text-ink-darkMuted leading-relaxed"></p>
+          <p id="png-frame-fit-note" class="w-full text-[11px] text-ink-muted dark:text-ink-darkMuted leading-relaxed break-words"></p>
 
-          <div class="pt-2 flex items-center justify-end gap-2 border-t border-gray-200 dark:border-zinc-800">
+          <div class="pt-3 flex items-center justify-end gap-2.5 border-t border-gray-200 dark:border-zinc-800">
             <button
               type="button"
               onclick="closePngFrameModal()"
-              class="px-4 py-2 rounded-xl text-xs font-medium text-ink-muted dark:text-ink-darkMuted hover:bg-gray-100 dark:hover:bg-zinc-800 transition cursor-pointer"
+              class="px-4 py-2 rounded-xl text-xs font-medium text-ink-muted dark:text-ink-darkMuted hover:bg-gray-100 dark:hover:bg-zinc-800 transition cursor-pointer whitespace-nowrap shrink-0"
             >
               Fechar
             </button>
@@ -570,7 +580,7 @@
               id="png-download-btn"
               type="button"
               onclick="downloadPoemPngFrame()"
-              class="px-5 py-2.5 rounded-xl text-xs font-medium bg-accent text-white hover:opacity-95 transition cursor-pointer"
+              class="px-5 py-2.5 rounded-xl text-xs font-medium bg-accent text-white hover:opacity-95 transition cursor-pointer whitespace-nowrap shrink-0"
             >
               Baixar PNG
             </button>
