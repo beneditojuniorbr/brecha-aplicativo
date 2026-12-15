@@ -1572,11 +1572,13 @@
         clearTimeout(leftSidebarStartupLoadingTimerId);
       }
 
+      const loadingDurationMs = isDesktopViewport() ? 3000 : 900;
+
       leftSidebarStartupLoadingTimerId = setTimeout(() => {
         leftSidebarStartupLoadingTimerId = null;
         overlay.classList.add('hidden');
         overlay.classList.remove('flex');
-      }, 3000);
+      }, loadingDurationMs);
     }
 
     function updateDailyGiftUI() {
@@ -3561,7 +3563,7 @@
         gutterEl.innerHTML = lines
           .map(line => {
             const syl = countLineSyllables(line);
-            return `<div class="leading-[1.75rem]">${syl > 0 ? syl : '&nbsp;'}</div>`;
+            return `<div class="leading-[1.75rem]">${syl > 0 ? `${syl}s` : '&nbsp;'}</div>`;
           })
           .join('');
         gutterEl.scrollTop = editor.scrollTop;
