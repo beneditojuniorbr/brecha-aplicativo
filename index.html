@@ -1392,8 +1392,28 @@
 
         clearAllAppCaches();
 
-        const baseHref = window.location.href.split('#')[0];
-        const cleanBase = baseHref.endsWith('.html') ? baseHref : new URL('./index.html', baseHref).href;
+        const rawHref = String(window.location.href || '');
+        const baseHref = rawHref.split('#')[0];
+        let cleanBase = baseHref;
+
+        if (baseHref.startsWith('blob:') || baseHref.startsWith('data:') || baseHref.startsWith('about:')) {
+          cleanBase = '';
+        } else if (!baseHref.endsWith('.html')) {
+          try {
+            cleanBase = new URL('./index.html', baseHref).href;
+          } catch (e) {
+            cleanBase = baseHref;
+          }
+        }
+
+        if (!cleanBase) {
+          try {
+            localStorage.setItem(BRECHA_APP_VERSION_KEY, BRECHA_LATEST_FEATURE_PACK_VERSION);
+          } catch (e) {}
+          resolve({ fetched: false, hasNewIndex: false, cacheBustedUrl: '' });
+          return;
+        }
+
         const cacheBustedUrl = `${cleanBase}${cleanBase.includes('?') ? '&' : '?'}_github_index_ts=${Date.now()}&_nocache=1`;
 
         const currentFingerprint = computeAppContentFingerprint(document.documentElement.outerHTML);
@@ -4361,9 +4381,13 @@
           if (result && result.hasNewIndex) {
             showToast('Novo index encontrado no GitHub! Atualizando aplicativo...');
             setTimeout(() => {
-              const targetUrl = new URL(window.location.href);
-              targetUrl.searchParams.set('v', String(Date.now()));
-              window.location.replace(targetUrl.toString());
+              try {
+                const targetUrl = new URL(window.location.href);
+                targetUrl.searchParams.set('v', String(Date.now()));
+                window.location.replace(targetUrl.toString());
+              } catch (e) {
+                window.location.reload();
+              }
             }, 350);
             return;
           }
@@ -4543,20 +4567,42 @@
         syncViewportHeightForKeyboard();
       });
 
-      // Impede zoom acidental por duplo toque / duplo clique na tela (especialmente no celular)
+      // Impede zoom por duplo toque, duplo clique ou gesto de pinça (pinch-to-zoom) em toda a tela
       let lastTouchEndTime = 0;
+      document.addEventListener('touchstart', (e) => {
+        if (e.touches && e.touches.length > 1) {
+          e.preventDefault();
+        }
+      }, { passive: false });
+
+      document.addEventListener('touchmove', (e) => {
+        if (e.touches && e.touches.length > 1) {
+          e.preventDefault();
+        }
+      }, { passive: false });
+
       document.addEventListener('touchend', (e) => {
         const now = Date.now();
-        const isTextInput = e.target && (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT');
-        if (!isTextInput && now - lastTouchEndTime <= 320) {
+        if (e.touches && e.touches.length > 0) {
+          e.preventDefault();
+        } else if (now - lastTouchEndTime <= 350) {
           e.preventDefault();
         }
         lastTouchEndTime = now;
       }, { passive: false });
 
       document.addEventListener('dblclick', (e) => {
-        const isTextInput = e.target && (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT');
-        if (!isTextInput) {
+        e.preventDefault();
+      }, { passive: false });
+
+      ['gesturestart', 'gesturechange', 'gestureend'].forEach((evtName) => {
+        document.addEventListener(evtName, (e) => {
+          e.preventDefault();
+        }, { passive: false });
+      });
+
+      document.addEventListener('wheel', (e) => {
+        if (e.ctrlKey) {
           e.preventDefault();
         }
       }, { passive: false });
