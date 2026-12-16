@@ -636,12 +636,12 @@
             <!-- 3. Assinatura discreta com ícone pequeno do Brecha no fundo -->
             <div class="pt-3 flex items-center justify-between text-[10px] opacity-65 shrink-0">
               <span>Brecha</span>
-              <span class="w-3.5 h-3.5 inline-flex items-center justify-center shrink-0">
+              <span class="w-7 h-7 inline-flex items-center justify-center shrink-0">
                 <img
                   id="png-preview-brand-icon"
                   src="./icon9.png"
                   alt="Brecha"
-                  class="w-3.5 h-3.5 object-contain block"
+                  class="w-7 h-7 object-contain block"
                 />
               </span>
             </div>
@@ -1387,35 +1387,60 @@
 
     function syncLatestAppManifestAndCache() {
       return new Promise((resolve) => {
-        try {
-          if ('serviceWorker' in navigator && navigator.serviceWorker.getRegistrations) {
-            navigator.serviceWorker.getRegistrations().then((regs) => {
-              regs.forEach((reg) => {
-                if (reg && typeof reg.update === 'function') {
-                  reg.update().catch(() => {});
-                }
-              });
-            }).catch(() => {});
-          }
-        } catch (e) {}
+        const clearAllAppCaches = () => {
+          try {
+            if ('caches' in window && typeof caches.keys === 'function') {
+              caches.keys().then((keys) => {
+                keys.forEach((key) => {
+                  caches.delete(key).catch(() => {});
+                });
+              }).catch(() => {});
+            }
+          } catch (e) {}
 
-        try {
-          const freshUrl = new URL(window.location.href);
-          freshUrl.searchParams.set('_brecha_sync', String(Date.now()));
-          fetch(freshUrl.toString(), { cache: 'no-store', headers: { 'Cache-Control': 'no-cache' } })
-            .then((res) => (res && res.ok ? res.text() : ''))
-            .then((remoteHtml) => {
-              if (remoteHtml && remoteHtml.length > 500) {
-                try {
-                  localStorage.setItem(BRECHA_APP_VERSION_KEY, `${BRECHA_LATEST_FEATURE_PACK_VERSION}:${computeAppContentFingerprint(remoteHtml)}`);
-                } catch (e) {}
-              }
-              resolve(Boolean(remoteHtml));
-            })
-            .catch(() => resolve(false));
-        } catch (e) {
-          resolve(false);
-        }
+          try {
+            if ('serviceWorker' in navigator && navigator.serviceWorker.getRegistrations) {
+              navigator.serviceWorker.getRegistrations().then((regs) => {
+                regs.forEach((reg) => {
+                  if (reg && typeof reg.update === 'function') {
+                    reg.update().catch(() => {});
+                  }
+                });
+              }).catch(() => {});
+            }
+          } catch (e) {}
+        };
+
+        clearAllAppCaches();
+
+        const baseHref = window.location.href.split('#')[0];
+        const cleanBase = baseHref.endsWith('.html') ? baseHref : new URL('./index.html', baseHref).href;
+        const cacheBustedUrl = `${cleanBase}${cleanBase.includes('?') ? '&' : '?'}_github_index_ts=${Date.now()}&_nocache=1`;
+
+        const currentFingerprint = computeAppContentFingerprint(document.documentElement.outerHTML);
+
+        fetch(cacheBustedUrl, {
+          cache: 'reload',
+          headers: {
+            'Cache-Control': 'no-cache, no-store, must-revalidate',
+            'Pragma': 'no-cache'
+          }
+        })
+          .then((res) => (res && res.ok ? res.text() : ''))
+          .then((remoteHtml) => {
+            if (remoteHtml && remoteHtml.length > 500) {
+              const remoteFingerprint = computeAppContentFingerprint(remoteHtml);
+              try {
+                localStorage.setItem(BRECHA_APP_VERSION_KEY, `${BRECHA_LATEST_FEATURE_PACK_VERSION}:${remoteFingerprint}`);
+              } catch (e) {}
+
+              const isNewerIndex = remoteFingerprint !== currentFingerprint;
+              resolve({ fetched: true, hasNewIndex: isNewerIndex, cacheBustedUrl });
+              return;
+            }
+            resolve({ fetched: false, hasNewIndex: false, cacheBustedUrl });
+          })
+          .catch(() => resolve({ fetched: false, hasNewIndex: false, cacheBustedUrl }));
       });
     }
 
@@ -4138,10 +4163,10 @@
       ctx.fillText('Brecha', padX, footerTextY);
 
       if (brandImg && brandImg.complete && brandImg.naturalWidth > 0) {
-        const iconSize = 32;
+        const iconSize = 64;
         ctx.save();
         ctx.globalAlpha = 0.65;
-        ctx.drawImage(brandImg, width - padX - iconSize, footerTextY - 4, iconSize, iconSize);
+        ctx.drawImage(brandImg, width - padX - iconSize, footerTextY - 20, iconSize, iconSize);
         ctx.restore();
       }
 
@@ -4343,22 +4368,35 @@
       const startedAt = Date.now();
       const minSpinMs = 700;
 
-      syncLatestAppManifestAndCache().finally(() => {
+      syncLatestAppManifestAndCache().then((result) => {
         const elapsed = Date.now() - startedAt;
         const waitMs = Math.max(0, minSpinMs - elapsed);
 
         setTimeout(() => {
-          isUpdatingBrechaVersion = false;
-          if (spIcon) spIcon.classList.add('hidden');
-          if (dlIcon) dlIcon.classList.remove('hidden');
-          if (notifDot) notifDot.classList.add('hidden');
-
           applyBrechaLatestUpdatesPack();
           try {
             localStorage.removeItem(BRECHA_UPDATE_AVAILABLE_KEY);
           } catch (e) {}
           syncBrechaSidebarNotificationDot();
-          showToast('Brecha atualizado automaticamente para a versão mais recente');
+
+          if (result && result.hasNewIndex) {
+            showToast('Novo index encontrado no GitHub! Atualizando aplicativo...');
+            setTimeout(() => {
+              const targetUrl = new URL(window.location.href);
+              targetUrl.searchParams.set('v', String(Date.now()));
+              window.location.replace(targetUrl.toString());
+            }, 350);
+            return;
+          }
+
+          isUpdatingBrechaVersion = false;
+          if (spIcon) spIcon.classList.add('hidden');
+          if (dlIcon) dlIcon.classList.remove('hidden');
+          if (notifDot) notifDot.classList.add('hidden');
+
+          showToast(result && result.fetched
+            ? 'Aplicativo já está na versão mais recente do index no GitHub'
+            : 'Versão local atualizada com sucesso');
         }, waitMs);
       });
     }
