@@ -2,7 +2,7 @@
 <html lang="pt-BR" class="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=overlays-content" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=overlays-content" />
   <meta name="theme-color" content="#171717" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -131,6 +131,11 @@
     * {
       box-sizing: border-box;
       -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    html, body {
+      touch-action: manipulation;
     }
 
     button {
@@ -768,19 +773,6 @@
         <svg class="theme-icon-sun w-5 h-5 sm:w-4 sm:h-4 hidden" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
           <circle cx="12" cy="12" r="5" />
           <path stroke-linecap="round" d="M12 1v2m0 18v2M4.22 4.22l1.42 1.42m12.72 12.72l1.42 1.42M1 12h2m18 0h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" />
-        </svg>
-      </button>
-
-      <!-- Baixar (.txt) -->
-      <button
-        type="button"
-        onclick="downloadCurrentPoem()"
-        title="Baixar poema (.txt)"
-        aria-label="Baixar poema (.txt)"
-        class="w-11 h-11 sm:w-9 sm:h-9 rounded-full flex items-center justify-center text-ink-muted dark:text-ink-darkMuted hover:bg-neutral-100 dark:hover:bg-zinc-800 hover:text-ink-light dark:hover:text-ink-dark transition cursor-pointer"
-      >
-        <svg class="w-5 h-5 sm:w-4 sm:h-4" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3" />
         </svg>
       </button>
 
@@ -4550,6 +4542,24 @@
         closePoemItemMenu();
         syncViewportHeightForKeyboard();
       });
+
+      // Impede zoom acidental por duplo toque / duplo clique na tela (especialmente no celular)
+      let lastTouchEndTime = 0;
+      document.addEventListener('touchend', (e) => {
+        const now = Date.now();
+        const isTextInput = e.target && (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT');
+        if (!isTextInput && now - lastTouchEndTime <= 320) {
+          e.preventDefault();
+        }
+        lastTouchEndTime = now;
+      }, { passive: false });
+
+      document.addEventListener('dblclick', (e) => {
+        const isTextInput = e.target && (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT');
+        if (!isTextInput) {
+          e.preventDefault();
+        }
+      }, { passive: false });
 
       if (window.visualViewport) {
         window.visualViewport.addEventListener('resize', syncViewportHeightForKeyboard);
