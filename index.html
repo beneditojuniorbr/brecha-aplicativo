@@ -234,6 +234,7 @@
     /* Camada espelho sincronizada para linha vermelha exatamente sob palavras com erro */
     .brecha-editor-layer {
       font-family: 'Lora', Georgia, serif;
+      font-size: 1.125rem;
       line-height: 1.75rem;
       letter-spacing: normal;
       word-spacing: normal;
@@ -241,6 +242,28 @@
       white-space: pre-wrap;
       word-wrap: break-word;
       overflow-wrap: break-word;
+    }
+
+    @media (min-width: 640px) {
+      .brecha-editor-layer {
+        font-size: 1.25rem;
+        line-height: 1.75rem;
+      }
+    }
+
+    /* Régua lateral sincronizada linha a linha com a altura real de cada verso */
+    #meter-gutter {
+      font-family: 'Inter', sans-serif;
+      font-size: 11px;
+      line-height: 1.75rem;
+    }
+
+    #meter-gutter > div {
+      height: 1.75rem;
+      line-height: 1.75rem;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
     }
 
     /* No celular, quando a barra lateral esquerda está aberta, mantém cada verso contínuo sem quebrar linha */
@@ -810,8 +833,8 @@
         aria-label="Baixar versão mais recente do Brecha"
         class="relative w-11 h-11 sm:w-9 sm:h-9 rounded-full flex items-center justify-center text-ink-muted dark:text-ink-darkMuted hover:bg-neutral-100 dark:hover:bg-zinc-800 hover:text-accent dark:hover:text-accent-light transition cursor-pointer"
       >
-        <svg id="rail-update-download-icon" class="w-5 h-5 sm:w-4 sm:h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v11m0 0l-4-4m4 4l4-4M5 19h14" />
+        <svg id="rail-update-download-icon" class="w-5 h-5 sm:w-4 sm:h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
         </svg>
         <svg id="rail-update-spinner-icon" class="hidden w-5 h-5 sm:w-4 sm:h-4 half-circle-spinner text-accent dark:text-accent-light" viewBox="0 0 40 40" fill="none" aria-hidden="true">
           <path d="M20 5A15 15 0 0 1 20 35" stroke="currentColor" stroke-width="4" stroke-linecap="round" />
@@ -956,6 +979,20 @@
           </span>
         </div>
 
+        <!-- Botão de Baixar PNG (apenas ícone de baixar, ao lado do presente) -->
+        <button
+          id="top-right-download-png-btn"
+          type="button"
+          onclick="openPngFrameModal()"
+          title="Baixar PNG"
+          aria-label="Baixar PNG"
+          class="p-2.5 sm:p-2 rounded-full bg-white/95 dark:bg-paper-dark/90 border border-neutral-200/80 dark:border-zinc-800 text-ink-muted dark:text-ink-darkMuted hover:text-accent dark:hover:text-accent-light hover:border-accent/50 shadow-xs transition cursor-pointer"
+        >
+          <svg class="w-5 h-5 sm:w-4 sm:h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3" />
+          </svg>
+        </button>
+
         <button onclick="toggleTheme()" class="p-2.5 sm:p-2 rounded-full bg-white/95 dark:bg-paper-dark/90 border border-neutral-200/80 dark:border-zinc-800 text-ink-muted dark:text-ink-darkMuted hover:text-ink-light dark:hover:text-ink-dark shadow-xs transition cursor-pointer" title="Alternar tema claro/escuro">
           <svg class="theme-icon-moon w-5 h-5 sm:w-4 sm:h-4" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" />
@@ -1009,24 +1046,7 @@
               </div>
 
               <!-- Régua lateral discreta de sílabas poéticas -->
-              <div id="meter-gutter" class="w-10 shrink-0 pt-1 text-right font-sans text-[11px] text-ink-muted/70 dark:text-ink-darkMuted/60 overflow-hidden pointer-events-none select-none space-y-[15px]"></div>
-            </div>
-
-            <!-- BOTÃO DISCRETO DE BAIXAR PNG NO CANTO INFERIOR DIREITO DA FOLHA -->
-            <div class="pt-1.5 flex items-center justify-end shrink-0">
-              <button
-                id="editor-bottom-png-btn"
-                type="button"
-                onclick="openPngFrameModal()"
-                title="Exportar quadro em PNG"
-                aria-label="Exportar quadro em PNG"
-                class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-medium bg-paper-subtle dark:bg-paper-darkSubtle border border-neutral-200/80 dark:border-zinc-800 text-ink-muted dark:text-ink-darkMuted hover:border-accent hover:text-accent dark:hover:text-accent-light transition cursor-pointer"
-              >
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3" />
-                </svg>
-                <span>Baixar PNG</span>
-              </button>
+              <div id="meter-gutter" class="w-10 shrink-0 text-right font-sans text-[11px] text-ink-muted/70 dark:text-ink-darkMuted/60 overflow-hidden pointer-events-none select-none"></div>
             </div>
           </div>
         </section>
@@ -1414,6 +1434,40 @@
     let editorAnalysisDebounceTimer = null;
     let editorPersistDebounceTimer = null;
     const BRECHA_LATEST_FEATURE_PACK_VERSION = '2026.12.15-brecha-v4';
+
+    function syncLatestAppManifestAndCache() {
+      return new Promise((resolve) => {
+        try {
+          if ('serviceWorker' in navigator && navigator.serviceWorker.getRegistrations) {
+            navigator.serviceWorker.getRegistrations().then((regs) => {
+              regs.forEach((reg) => {
+                if (reg && typeof reg.update === 'function') {
+                  reg.update().catch(() => {});
+                }
+              });
+            }).catch(() => {});
+          }
+        } catch (e) {}
+
+        try {
+          const freshUrl = new URL(window.location.href);
+          freshUrl.searchParams.set('_brecha_sync', String(Date.now()));
+          fetch(freshUrl.toString(), { cache: 'no-store', headers: { 'Cache-Control': 'no-cache' } })
+            .then((res) => (res && res.ok ? res.text() : ''))
+            .then((remoteHtml) => {
+              if (remoteHtml && remoteHtml.length > 500) {
+                try {
+                  localStorage.setItem(BRECHA_APP_VERSION_KEY, `${BRECHA_LATEST_FEATURE_PACK_VERSION}:${computeAppContentFingerprint(remoteHtml)}`);
+                } catch (e) {}
+              }
+              resolve(Boolean(remoteHtml));
+            })
+            .catch(() => resolve(false));
+        } catch (e) {
+          resolve(false);
+        }
+      });
+    }
 
     function applyBrechaLatestUpdatesPack() {
       // 1. Garante que o título poético em aspas tenha um dos títulos gratuitos válidos (ou Pro se já assinado)
@@ -3537,7 +3591,7 @@
         gutterEl.innerHTML = lines
           .map(line => {
             const syl = countLineSyllables(line);
-            return `<div class="h-[28px] leading-[28px]">${syl > 0 ? `${syl}s` : ''}</div>`;
+            return `<div>${syl > 0 ? `${syl}s` : ''}</div>`;
           })
           .join('');
         gutterEl.scrollTop = editor.scrollTop;
@@ -4312,19 +4366,27 @@
       if (dlIcon) dlIcon.classList.add('hidden');
       if (spIcon) spIcon.classList.remove('hidden');
 
-      setTimeout(() => {
-        isUpdatingBrechaVersion = false;
-        if (spIcon) spIcon.classList.add('hidden');
-        if (dlIcon) dlIcon.classList.remove('hidden');
-        if (notifDot) notifDot.classList.add('hidden');
-        applyBrechaLatestUpdatesPack();
-        try {
-          localStorage.removeItem(BRECHA_UPDATE_AVAILABLE_KEY);
-          localStorage.setItem(BRECHA_APP_VERSION_KEY, `${BRECHA_LATEST_FEATURE_PACK_VERSION}:${computeAppContentFingerprint(document.documentElement.innerHTML)}`);
-        } catch (e) {}
-        syncBrechaSidebarNotificationDot();
-        showToast('Brecha atualizado para a versão mais recente');
-      }, 900);
+      const startedAt = Date.now();
+      const minSpinMs = 700;
+
+      syncLatestAppManifestAndCache().finally(() => {
+        const elapsed = Date.now() - startedAt;
+        const waitMs = Math.max(0, minSpinMs - elapsed);
+
+        setTimeout(() => {
+          isUpdatingBrechaVersion = false;
+          if (spIcon) spIcon.classList.add('hidden');
+          if (dlIcon) dlIcon.classList.remove('hidden');
+          if (notifDot) notifDot.classList.add('hidden');
+
+          applyBrechaLatestUpdatesPack();
+          try {
+            localStorage.removeItem(BRECHA_UPDATE_AVAILABLE_KEY);
+          } catch (e) {}
+          syncBrechaSidebarNotificationDot();
+          showToast('Brecha atualizado automaticamente para a versão mais recente');
+        }, waitMs);
+      });
     }
 
     function toggleAgreeTerms() {
