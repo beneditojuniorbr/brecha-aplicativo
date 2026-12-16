@@ -542,12 +542,12 @@
               Título poético em aspas
             </span>
             <div class="flex flex-wrap gap-1.5 pt-0.5">
-              <button type="button" onclick="selectPngSuggestedTag('Errante')" class="px-2.5 py-1 rounded-full text-[11px] bg-paper-subtle dark:bg-paper-dark border border-gray-200 dark:border-zinc-800 hover:border-accent text-ink-light dark:text-ink-dark transition cursor-pointer whitespace-nowrap">Errante</button>
-              <button type="button" onclick="selectPngSuggestedTag('Nostálgico')" class="px-2.5 py-1 rounded-full text-[11px] bg-paper-subtle dark:bg-paper-dark border border-gray-200 dark:border-zinc-800 hover:border-accent text-ink-light dark:text-ink-dark transition cursor-pointer whitespace-nowrap">Nostálgico</button>
-              <button type="button" onclick="selectPngSuggestedTag('Insone')" class="px-2.5 py-1 rounded-full text-[11px] bg-paper-subtle dark:bg-paper-dark border border-gray-200 dark:border-zinc-800 hover:border-accent text-ink-light dark:text-ink-dark transition cursor-pointer whitespace-nowrap">Insone</button>
-              <button type="button" onclick="selectPngSuggestedTag('Silencioso')" class="px-2.5 py-1 rounded-full text-[11px] bg-paper-subtle dark:bg-paper-dark border border-gray-200 dark:border-zinc-800 hover:border-accent text-ink-light dark:text-ink-dark transition cursor-pointer whitespace-nowrap">Silencioso</button>
-              <button type="button" onclick="selectPngSuggestedTag('Intenso')" class="px-2.5 py-1 rounded-full text-[11px] bg-paper-subtle dark:bg-paper-dark border border-gray-200 dark:border-zinc-800 hover:border-accent text-ink-light dark:text-ink-dark transition cursor-pointer whitespace-nowrap">Intenso</button>
-              <button type="button" onclick="selectPngSuggestedTag('Mãos frias')" class="px-2.5 py-1 rounded-full text-[11px] bg-paper-subtle dark:bg-paper-dark border border-gray-200 dark:border-zinc-800 hover:border-accent text-ink-light dark:text-ink-dark transition cursor-pointer whitespace-nowrap">Mãos frias</button>
+              <button type="button" data-poetic-tag="Errante" onclick="selectPngSuggestedTag('Errante')" class="png-tag-btn px-2.5 py-1 rounded-full text-[11px] bg-paper-subtle dark:bg-paper-dark border border-gray-200 dark:border-zinc-800 hover:border-accent text-ink-light dark:text-ink-dark transition cursor-pointer whitespace-nowrap">Errante</button>
+              <button type="button" data-poetic-tag="Nostálgico" onclick="selectPngSuggestedTag('Nostálgico')" class="png-tag-btn px-2.5 py-1 rounded-full text-[11px] bg-paper-subtle dark:bg-paper-dark border border-gray-200 dark:border-zinc-800 hover:border-accent text-ink-light dark:text-ink-dark transition cursor-pointer whitespace-nowrap">Nostálgico</button>
+              <button type="button" data-poetic-tag="Insone" onclick="selectPngSuggestedTag('Insone')" class="png-tag-btn px-2.5 py-1 rounded-full text-[11px] bg-paper-subtle dark:bg-paper-dark border border-gray-200 dark:border-zinc-800 hover:border-accent text-ink-light dark:text-ink-dark transition cursor-pointer whitespace-nowrap">Insone</button>
+              <button type="button" data-poetic-tag="Silencioso" onclick="selectPngSuggestedTag('Silencioso')" class="png-tag-btn px-2.5 py-1 rounded-full text-[11px] bg-paper-subtle dark:bg-paper-dark border border-gray-200 dark:border-zinc-800 hover:border-accent text-ink-light dark:text-ink-dark transition cursor-pointer whitespace-nowrap">Silencioso</button>
+              <button type="button" data-poetic-tag="Intenso" onclick="selectPngSuggestedTag('Intenso')" class="png-tag-btn px-2.5 py-1 rounded-full text-[11px] bg-paper-subtle dark:bg-paper-dark border border-gray-200 dark:border-zinc-800 hover:border-accent text-ink-light dark:text-ink-dark transition cursor-pointer whitespace-nowrap">Intenso</button>
+              <button type="button" data-poetic-tag="Mãos frias" onclick="selectPngSuggestedTag('Mãos frias')" class="png-tag-btn px-2.5 py-1 rounded-full text-[11px] bg-paper-subtle dark:bg-paper-dark border border-gray-200 dark:border-zinc-800 hover:border-accent text-ink-light dark:text-ink-dark transition cursor-pointer whitespace-nowrap">Mãos frias</button>
             </div>
             <div class="pt-2 space-y-1.5">
               <div class="flex items-center justify-between gap-2">
@@ -555,12 +555,12 @@
                 <span id="png-pro-tags-status" class="text-[10px] text-ink-muted dark:text-ink-darkMuted">Exclusivo Pro</span>
               </div>
               <div class="flex flex-wrap gap-1.5">
-                <button type="button" data-pro-tag="Alma antiga" onclick="selectPngProSuggestedTag('Alma antiga')" class="png-pro-tag-btn px-2.5 py-1 rounded-full text-[11px] bg-paper-subtle dark:bg-paper-dark border border-accent/35 dark:border-accent-light/35 hover:border-accent text-ink-light dark:text-ink-dark transition cursor-pointer whitespace-nowrap">Alma antiga</button>
-                <button type="button" data-pro-tag="Verso vivo" onclick="selectPngProSuggestedTag('Verso vivo')" class="png-pro-tag-btn px-2.5 py-1 rounded-full text-[11px] bg-paper-subtle dark:bg-paper-dark border border-accent/35 dark:border-accent-light/35 hover:border-accent text-ink-light dark:text-ink-dark transition cursor-pointer whitespace-nowrap">Verso vivo</button>
-                <button type="button" data-pro-tag="Soberano" onclick="selectPngProSuggestedTag('Soberano')" class="png-pro-tag-btn px-2.5 py-1 rounded-full text-[11px] bg-paper-subtle dark:bg-paper-dark border border-accent/35 dark:border-accent-light/35 hover:border-accent text-ink-light dark:text-ink-dark transition cursor-pointer whitespace-nowrap">Soberano</button>
-                <button type="button" data-pro-tag="Lúcido" onclick="selectPngProSuggestedTag('Lúcido')" class="png-pro-tag-btn px-2.5 py-1 rounded-full text-[11px] bg-paper-subtle dark:bg-paper-dark border border-accent/35 dark:border-accent-light/35 hover:border-accent text-ink-light dark:text-ink-dark transition cursor-pointer whitespace-nowrap">Lúcido</button>
-                <button type="button" data-pro-tag="Eterno" onclick="selectPngProSuggestedTag('Eterno')" class="png-pro-tag-btn px-2.5 py-1 rounded-full text-[11px] bg-paper-subtle dark:bg-paper-dark border border-accent/35 dark:border-accent-light/35 hover:border-accent text-ink-light dark:text-ink-dark transition cursor-pointer whitespace-nowrap">Eterno</button>
-                <button type="button" data-pro-tag="Pena de ouro" onclick="selectPngProSuggestedTag('Pena de ouro')" class="png-pro-tag-btn px-2.5 py-1 rounded-full text-[11px] bg-paper-subtle dark:bg-paper-dark border border-accent/35 dark:border-accent-light/35 hover:border-accent text-ink-light dark:text-ink-dark transition cursor-pointer whitespace-nowrap">Pena de ouro</button>
+                <button type="button" data-poetic-tag="Alma antiga" data-pro-tag="Alma antiga" onclick="selectPngProSuggestedTag('Alma antiga')" class="png-tag-btn png-pro-tag-btn px-2.5 py-1 rounded-full text-[11px] bg-paper-subtle dark:bg-paper-dark border border-accent/35 dark:border-accent-light/35 hover:border-accent text-ink-light dark:text-ink-dark transition cursor-pointer whitespace-nowrap">Alma antiga</button>
+                <button type="button" data-poetic-tag="Verso vivo" data-pro-tag="Verso vivo" onclick="selectPngProSuggestedTag('Verso vivo')" class="png-tag-btn png-pro-tag-btn px-2.5 py-1 rounded-full text-[11px] bg-paper-subtle dark:bg-paper-dark border border-accent/35 dark:border-accent-light/35 hover:border-accent text-ink-light dark:text-ink-dark transition cursor-pointer whitespace-nowrap">Verso vivo</button>
+                <button type="button" data-poetic-tag="Soberano" data-pro-tag="Soberano" onclick="selectPngProSuggestedTag('Soberano')" class="png-tag-btn png-pro-tag-btn px-2.5 py-1 rounded-full text-[11px] bg-paper-subtle dark:bg-paper-dark border border-accent/35 dark:border-accent-light/35 hover:border-accent text-ink-light dark:text-ink-dark transition cursor-pointer whitespace-nowrap">Soberano</button>
+                <button type="button" data-poetic-tag="Lúcido" data-pro-tag="Lúcido" onclick="selectPngProSuggestedTag('Lúcido')" class="png-tag-btn png-pro-tag-btn px-2.5 py-1 rounded-full text-[11px] bg-paper-subtle dark:bg-paper-dark border border-accent/35 dark:border-accent-light/35 hover:border-accent text-ink-light dark:text-ink-dark transition cursor-pointer whitespace-nowrap">Lúcido</button>
+                <button type="button" data-poetic-tag="Eterno" data-pro-tag="Eterno" onclick="selectPngProSuggestedTag('Eterno')" class="png-tag-btn png-pro-tag-btn px-2.5 py-1 rounded-full text-[11px] bg-paper-subtle dark:bg-paper-dark border border-accent/35 dark:border-accent-light/35 hover:border-accent text-ink-light dark:text-ink-dark transition cursor-pointer whitespace-nowrap">Eterno</button>
+                <button type="button" data-poetic-tag="Pena de ouro" data-pro-tag="Pena de ouro" onclick="selectPngProSuggestedTag('Pena de ouro')" class="png-tag-btn png-pro-tag-btn px-2.5 py-1 rounded-full text-[11px] bg-paper-subtle dark:bg-paper-dark border border-accent/35 dark:border-accent-light/35 hover:border-accent text-ink-light dark:text-ink-dark transition cursor-pointer whitespace-nowrap">Pena de ouro</button>
               </div>
             </div>
           </div>
@@ -951,35 +951,7 @@
 
       <!-- BOTÃO DE TEMA + BOTÃO ATUALIZAR NO CANTO SUPERIOR DIREITO -->
       <div class="fixed top-2.5 sm:top-2 right-3 z-20 flex items-center gap-2.5 sm:gap-2">
-        <!-- Botão de Presente (Caixa vazia no momento) -->
-        <div class="flex flex-col items-center">
-          <div class="relative flex items-center justify-center">
-            <button
-              id="daily-gift-checkin-btn"
-              type="button"
-              onclick="toggleDailyGiftModal()"
-              title="Presente Brecha"
-              aria-label="Presente Brecha"
-              class="relative p-2.5 sm:p-2 rounded-full bg-white/95 dark:bg-paper-dark/90 border border-neutral-200/80 dark:border-zinc-800 text-ink-muted dark:text-ink-darkMuted hover:text-accent dark:hover:text-accent-light hover:border-accent/50 shadow-xs transition cursor-pointer"
-            >
-              <svg class="w-5 h-5 sm:w-4 sm:h-4" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V6a2 2 0 10-2 2h2m-6 4h12v7a2 2 0 01-2 2H8a2 2 0 01-2-2v-7zm-1-4h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V9a1 1 0 011-1z" />
-              </svg>
-              <span
-                id="daily-gift-dot"
-                class="hidden absolute -top-0.5 -right-0.5 w-3 h-3 rounded-full bg-accent dark:bg-accent-light ring-2 ring-white dark:ring-paper-dark"
-              ></span>
-            </button>
-          </div>
-          <span
-            id="daily-gift-icon-badge"
-            class="hidden mt-0.5 px-1.5 py-0.2 rounded-full text-[9px] leading-tight font-medium whitespace-nowrap bg-white/95 dark:bg-paper-dark/95 border border-neutral-200/80 dark:border-zinc-800 text-ink-light dark:text-ink-dark shadow-xs select-none pointer-events-none tabular-nums"
-          >
-            00:30
-          </span>
-        </div>
-
-        <!-- Botão de Baixar PNG (apenas ícone de baixar, ao lado do presente) -->
+        <!-- Botão de Baixar PNG (apenas ícone de baixar) -->
         <button
           id="top-right-download-png-btn"
           type="button"
@@ -1164,30 +1136,6 @@
     </main>
   </div>
 
-  <!-- POP-UP / MODAL DE CHECK-IN DIÁRIO (CAIXA DE PRESENTE VAZIA) -->
-  <div id="daily-gift-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/45 backdrop-blur-xs p-4">
-    <div class="bg-paper-light dark:bg-paper-darkSubtle border border-gray-200 dark:border-zinc-800 rounded-2xl max-w-sm w-full p-5 shadow-2xl">
-      <div class="flex items-start justify-between gap-3">
-        <div class="flex items-center gap-2.5">
-          <div class="w-9 h-9 rounded-full bg-accent-soft text-accent dark:text-accent-light flex items-center justify-center shrink-0">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
-            </svg>
-          </div>
-          <h3 class="font-serif text-lg font-medium text-ink-light dark:text-ink-dark leading-tight">Está vazio</h3>
-        </div>
-        <button
-          type="button"
-          onclick="closeDailyGiftModal()"
-          aria-label="Fechar janela de presente"
-          class="w-7 h-7 rounded-full flex items-center justify-center text-xs text-ink-muted dark:text-ink-darkMuted hover:bg-neutral-100 dark:hover:bg-zinc-800 hover:text-ink-light dark:hover:text-ink-dark transition cursor-pointer shrink-0"
-        >
-          ✕
-        </button>
-      </div>
-    </div>
-  </div>
-
   <!-- VISUALIZAÇÃO DE PLANOS (ABA EM TELA CHEIA) -->
   <div id="plans-view" class="hidden fixed inset-0 z-40 bg-paper-light dark:bg-paper-dark overflow-y-auto px-4 sm:px-8 py-8">
     <div class="max-w-6xl mx-auto space-y-8 pb-10">
@@ -1260,6 +1208,7 @@
             <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> Rimas em tempo real</li>
             <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> Até 6 poemas no Caderno</li>
             <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> Exportação em texto (.txt)</li>
+            <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> Títulos liberados: Errante, Nostálgico, Insone, Silencioso, Intenso e Mãos frias</li>
           </ul>
           <button id="btn-plan-free" onclick="selectPlan('free')" class="mt-2 w-full py-2.5 px-5 rounded-full text-xs font-medium bg-accent text-white hover:opacity-95 transition cursor-pointer">
             Plano atual
@@ -1290,6 +1239,7 @@
             <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> Refrescamento mais rápido</li>
             <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> Folhas ilimitadas no Caderno</li>
             <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> 720 palavras (refresca a cada 10 minutos)</li>
+            <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> Títulos liberado: Alma antiga, Verso vivo, Soberano, Lúcido, Eterno e Pena de ouro</li>
           </ul>
           <button id="btn-plan-pro" onclick="openPixCheckout(plansBillingCycle === 'yearly' ? 'yearly' : 'monthly')" class="mt-2 w-full py-2.5 px-5 rounded-full text-xs font-medium bg-accent text-white hover:opacity-95 transition cursor-pointer">
             Testar grátis por 7 dias
@@ -1316,6 +1266,7 @@
           <ul class="space-y-2.5 text-xs text-ink-muted dark:text-ink-darkMuted pt-3 border-t border-gray-200 dark:border-zinc-800">
             <li class="text-[11px] font-semibold tracking-wide text-accent dark:text-accent-light">+ Produtividade</li>
             <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> Tudo do Brecha Pro incluído</li>
+            <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> Títulos liberado: Alma antiga, Verso vivo, Soberano, Lúcido, Eterno e Pena de ouro</li>
             <li class="text-[11px] font-semibold tracking-wide text-accent dark:text-accent-light pt-1">+ Criatividade</li>
             <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> Expanda o limite do Caderno com prioridade</li>
             <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> Vocabulário raro</li>
@@ -3968,7 +3919,31 @@
       const activeTheme = appState.pngFrameConfig.frameTheme || appState.theme || 'dark';
       const isLight = activeTheme === 'light';
       const authorRaw = (appState.pngFrameConfig.authorName || '').trim() || 'Autor';
-      const quotedTag = formatPoeticQuotedTag(appState.pngFrameConfig.poeticTag);
+      const selectedTagClean = String(appState.pngFrameConfig.poeticTag || '')
+        .replace(/^["“”«»']+|["“”«»']+$/g, '')
+        .trim() || 'Errante';
+      const quotedTag = formatPoeticQuotedTag(selectedTagClean);
+
+      document.querySelectorAll('.png-tag-btn').forEach((btn) => {
+        const btnTag = (btn.getAttribute('data-poetic-tag') || '').trim();
+        const isSelected = btnTag === selectedTagClean;
+        btn.setAttribute('aria-pressed', String(isSelected));
+
+        btn.classList.toggle('bg-accent', isSelected);
+        btn.classList.toggle('dark:bg-accent-light', isSelected);
+        btn.classList.toggle('text-white', isSelected);
+        btn.classList.toggle('dark:text-zinc-950', isSelected);
+        btn.classList.toggle('border-accent', isSelected);
+        btn.classList.toggle('dark:border-accent-light', isSelected);
+        btn.classList.toggle('font-medium', isSelected);
+        btn.classList.toggle('shadow-xs', isSelected);
+
+        btn.classList.toggle('bg-paper-subtle', !isSelected);
+        btn.classList.toggle('dark:bg-paper-dark', !isSelected);
+        btn.classList.toggle('text-ink-light', !isSelected);
+        btn.classList.toggle('dark:text-ink-dark', !isSelected);
+      });
+
       const { title, body } = getPngFrameSourceContent();
       const metrics = computePngTypographyMetrics(body, title);
 
