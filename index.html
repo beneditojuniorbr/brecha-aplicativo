@@ -536,9 +536,8 @@
             <input
               id="png-author-input"
               type="text"
-              placeholder="Seu nome ou pseudônimo"
               oninput="handlePngFrameConfigChange()"
-              class="w-full px-3.5 py-2 rounded-xl text-xs sm:text-sm bg-paper-subtle dark:bg-paper-dark border border-gray-200 dark:border-zinc-800 text-ink-light dark:text-ink-dark placeholder:text-ink-muted/50 focus:outline-none focus:border-accent"
+              class="w-full px-4 py-2 rounded-full text-xs sm:text-sm bg-paper-subtle dark:bg-paper-dark border border-gray-200 dark:border-zinc-800 text-ink-light dark:text-ink-dark focus:outline-none focus:border-accent"
             />
           </div>
 
@@ -553,6 +552,9 @@
               <button type="button" data-poetic-tag="Silencioso" onclick="selectPngSuggestedTag('Silencioso')" class="png-tag-btn px-2.5 py-1 rounded-full text-[11px] bg-paper-subtle dark:bg-paper-dark border border-gray-200 dark:border-zinc-800 hover:border-accent text-ink-light dark:text-ink-dark transition cursor-pointer whitespace-nowrap">Silencioso</button>
               <button type="button" data-poetic-tag="Intenso" onclick="selectPngSuggestedTag('Intenso')" class="png-tag-btn px-2.5 py-1 rounded-full text-[11px] bg-paper-subtle dark:bg-paper-dark border border-gray-200 dark:border-zinc-800 hover:border-accent text-ink-light dark:text-ink-dark transition cursor-pointer whitespace-nowrap">Intenso</button>
               <button type="button" data-poetic-tag="Mãos frias" onclick="selectPngSuggestedTag('Mãos frias')" class="png-tag-btn px-2.5 py-1 rounded-full text-[11px] bg-paper-subtle dark:bg-paper-dark border border-gray-200 dark:border-zinc-800 hover:border-accent text-ink-light dark:text-ink-dark transition cursor-pointer whitespace-nowrap">Mãos frias</button>
+              <button type="button" data-poetic-tag="Apaixonado" onclick="selectPngSuggestedTag('Apaixonado')" class="png-tag-btn px-2.5 py-1 rounded-full text-[11px] bg-paper-subtle dark:bg-paper-dark border border-gray-200 dark:border-zinc-800 hover:border-accent text-ink-light dark:text-ink-dark transition cursor-pointer whitespace-nowrap">Apaixonado</button>
+              <button type="button" data-poetic-tag="Profundo" onclick="selectPngSuggestedTag('Profundo')" class="png-tag-btn px-2.5 py-1 rounded-full text-[11px] bg-paper-subtle dark:bg-paper-dark border border-gray-200 dark:border-zinc-800 hover:border-accent text-ink-light dark:text-ink-dark transition cursor-pointer whitespace-nowrap">Profundo</button>
+              <button type="button" data-poetic-tag="Elegante" onclick="selectPngSuggestedTag('Elegante')" class="png-tag-btn px-2.5 py-1 rounded-full text-[11px] bg-paper-subtle dark:bg-paper-dark border border-gray-200 dark:border-zinc-800 hover:border-accent text-ink-light dark:text-ink-dark transition cursor-pointer whitespace-nowrap">Elegante</button>
             </div>
             <div class="pt-2 space-y-1.5">
               <div class="flex items-center justify-end gap-2">
@@ -929,7 +931,7 @@
 
       <!-- BOTÃO DE TEMA + BOTÃO ATUALIZAR NO CANTO SUPERIOR DIREITO -->
       <div class="fixed top-2.5 sm:top-2 right-3 z-20 flex items-center gap-2.5 sm:gap-2">
-        <!-- Botão de Baixar PNG (apenas ícone de baixar) -->
+        <!-- Botão de Baixar PNG (ícone de duas imagens sobrepostas com sinal de download) -->
         <button
           id="top-right-download-png-btn"
           type="button"
@@ -939,7 +941,15 @@
           class="p-2.5 sm:p-2 rounded-full bg-white/95 dark:bg-paper-dark/90 border border-neutral-200/80 dark:border-zinc-800 text-ink-muted dark:text-ink-darkMuted hover:text-accent dark:hover:text-accent-light hover:border-accent/50 shadow-xs transition cursor-pointer"
         >
           <svg class="w-5 h-5 sm:w-4 sm:h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3" />
+            <!-- Imagem de fundo (camada superior deslocada) -->
+            <path stroke-linecap="round" stroke-linejoin="round" d="M7 3h11a2 2 0 012 2v8" />
+            <!-- Imagem da frente -->
+            <rect x="3" y="6" width="13" height="12" rx="2" stroke-linecap="round" stroke-linejoin="round" />
+            <!-- Paisagem e sol na imagem da frente -->
+            <circle cx="7.2" cy="10" r="1" fill="currentColor" stroke="none" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 16l3.2-3.2a1 1 0 011.4 0L11 14.7" />
+            <!-- Sinal de download no canto inferior direito -->
+            <path stroke-linecap="round" stroke-linejoin="round" d="M18.5 13.5v6.5m0 0l-2.5-2.5m2.5 2.5l2.5-2.5" />
           </svg>
         </button>
 
@@ -1186,7 +1196,7 @@
             <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> Rimas em tempo real</li>
             <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> Até 6 poemas no Caderno</li>
             <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> Exportação em texto (.txt)</li>
-            <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> Títulos liberados: Errante, Nostálgico, Insone, Silencioso, Intenso e Mãos frias</li>
+            <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> Títulos liberados: Errante, Nostálgico, Insone, Silencioso, Intenso, Mãos frias, Apaixonado, Profundo e Elegante</li>
           </ul>
           <button id="btn-plan-free" onclick="selectPlan('free')" class="mt-2 w-full py-2.5 px-5 rounded-full text-xs font-medium bg-accent text-white hover:opacity-95 transition cursor-pointer">
             Plano atual
@@ -1445,7 +1455,7 @@
 
     function applyBrechaLatestUpdatesPack() {
       // 1. Garante que o título poético em aspas tenha um dos títulos gratuitos válidos (ou Pro se já assinado)
-      const freeTags = ['Errante', 'Nostálgico', 'Insone', 'Silencioso', 'Intenso', 'Mãos frias'];
+      const freeTags = ['Errante', 'Nostálgico', 'Insone', 'Silencioso', 'Intenso', 'Mãos frias', 'Apaixonado', 'Profundo', 'Elegante'];
       const proTags = ['Alma antiga', 'Verso vivo', 'Soberano', 'Lúcido', 'Eterno', 'Pena de ouro'];
       const hasPro = appState.plan === 'pro' || appState.plan === 'ultra' || isDailyTrialActive();
       const allowedTags = hasPro ? [...freeTags, ...proTags] : freeTags;
