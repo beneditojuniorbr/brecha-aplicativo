@@ -597,6 +597,17 @@
 
           <p id="png-frame-fit-note" class="w-full text-[11px] text-ink-muted dark:text-ink-darkMuted leading-relaxed break-words"></p>
 
+          <!-- Barra de progresso de download PNG (0% a 100% em ~3s) -->
+          <div id="png-download-progress-box" class="hidden space-y-1.5 pt-1">
+            <div class="flex items-center justify-between text-[11px] font-medium text-ink-light dark:text-ink-dark">
+              <span>Baixando seu material</span>
+              <span id="png-download-percent" class="tabular-nums text-accent dark:text-accent-light">0%</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-gray-200 dark:bg-zinc-800 overflow-hidden">
+              <div id="png-download-progress-bar" class="h-full rounded-full bg-accent dark:bg-accent-light transition-all duration-100 ease-linear" style="width: 0%;"></div>
+            </div>
+          </div>
+
           <div class="pt-3 flex items-center justify-end gap-2.5 border-t border-gray-200 dark:border-zinc-800">
             <button
               type="button"
@@ -1367,6 +1378,8 @@
     let hasRunLeftSidebarStartupLoading = false;
     let leftSidebarStartupLoadingTimerId = null;
     let isUpdatingBrechaVersion = false;
+    let isDownloadingPngFrame = false;
+    let pngDownloadTimerId = null;
     let activePoemMenuId = null;
     let editorAnalysisDebounceTimer = null;
     let editorPersistDebounceTimer = null;
@@ -3877,15 +3890,25 @@
       const totalChars = (bodyText || '').length + (titleText ? titleText.length * 2 : 0);
       const lineCount = Math.max(1, lines.length);
 
+      const useTwoColumns = lineCount > 14 || totalChars > 360;
+
       let previewFontPx = 16;
       let canvasFontPx = 42;
       let truncatedNote = false;
 
-      if (totalChars > 520 || lineCount > 18 || longestLineLen > 52) {
-        previewFontPx = 11.5;
-        canvasFontPx = 28;
-        truncatedNote = true;
-      } else if (totalChars > 300 || lineCount > 12 || longestLineLen > 40) {
+      if (useTwoColumns) {
+        if (totalChars > 950 || lineCount > 36 || longestLineLen > 38) {
+          previewFontPx = 9.5;
+          canvasFontPx = 22;
+          truncatedNote = true;
+        } else if (totalChars > 620 || lineCount > 24 || longestLineLen > 30) {
+          previewFontPx = 10.5;
+          canvasFontPx = 25;
+        } else {
+          previewFontPx = 11.5;
+          canvasFontPx = 28;
+        }
+      } else if (totalChars > 280 || lineCount > 11 || longestLineLen > 40) {
         previewFontPx = 13;
         canvasFontPx = 33;
       } else if (totalChars > 150 || lineCount > 7) {
@@ -3894,10 +3917,38 @@
       }
 
       return {
+        useTwoColumns,
         previewFontPx,
         canvasFontPx,
         truncatedNote
       };
+    }
+
+    function splitWrappedLinesIntoTwoColumns(wrappedLines) {
+      if (!Array.isArray(wrappedLines) || wrappedLines.length <= 1) {
+        return { left: wrappedLines || [], right: [] };
+      }
+
+      let splitIdx = Math.ceil(wrappedLines.length / 2);
+      // Prefere quebrar em linha em branco (entre estrofes) próxima ao meio
+      const searchRadius = Math.min(4, Math.floor(wrappedLines.length / 4));
+      for (let offset = 0; offset <= searchRadius; offset++) {
+        if (offset > 0 && splitIdx - offset > 1 && wrappedLines[splitIdx - offset - 1] === '') {
+          splitIdx = splitIdx - offset;
+          break;
+        }
+        if (splitIdx + offset < wrappedLines.length - 1 && wrappedLines[splitIdx + offset - 1] === '') {
+          splitIdx = splitIdx + offset;
+          break;
+        }
+      }
+
+      const left = wrappedLines.slice(0, splitIdx);
+      const right = wrappedLines.slice(splitIdx);
+      while (right.length > 0 && right[0] === '') {
+        right.shift();
+      }
+      return { left, right };
     }
 
     function wrapCanvasParagraph(ctx, text, maxWidth) {
@@ -4028,12 +4079,14 @@
       if (bodyEl) {
         bodyEl.textContent = body || 'Seus versos aparecerão aqui...';
         bodyEl.style.fontSize = `${metrics.previewFontPx}px`;
-        bodyEl.style.lineHeight = '1.65';
+        bodyEl.style.lineHeight = metrics.useTwoColumns ? '1.5' : '1.65';
+        bodyEl.style.columnCount = metrics.useTwoColumns && body ? '2' : '1';
+        bodyEl.style.columnGap = metrics.useTwoColumns && body ? '1.25rem' : 'normal';
         bodyEl.className = `font-serif whitespace-pre-wrap break-words ${body ? (isLight ? 'text-zinc-800' : 'text-zinc-100') : (isLight ? 'italic text-zinc-400' : 'italic text-zinc-500')}`;
       }
       if (fitNoteEl) {
-        fitNoteEl.textContent = metrics.truncatedNote
-          ? 'Texto extenso detectado: tipografia ajustada para caber com conforto sem sobreposições.'
+        fitNoteEl.textContent = metrics.useTwoColumns
+          ? 'Texto comprido detectado: o quadro foi dividido automaticamente em duas colunas.'
           : 'O quadro adapta o tamanho da letra automaticamente conforme a extensão dos versos.';
       }
     }
@@ -4041,6 +4094,8 @@
     function openPngFrameModal() {
       const modal = document.getElementById('png-frame-modal');
       if (!modal) return;
+
+      resetPngDownloadProgressUI();
 
       if (!appState.pngFrameConfig) {
         appState.pngFrameConfig = { authorName: '', poeticTag: 'Errante', frameTheme: null };
@@ -4056,11 +4111,108 @@
       modal.classList.add('flex');
     }
 
+    function resetPngDownloadProgressUI() {
+      if (pngDownloadTimerId) {
+        clearInterval(pngDownloadTimerId);
+        pngDownloadTimerId = null;
+      }
+      isDownloadingPngFrame = false;
+      const box = document.getElementById('png-download-progress-box');
+      const bar = document.getElementById('png-download-progress-bar');
+      const pctEl = document.getElementById('png-download-percent');
+      const btn = document.getElementById('png-download-btn');
+
+      if (box) box.classList.add('hidden');
+      if (bar) bar.style.width = '0%';
+      if (pctEl) pctEl.textContent = '0%';
+      if (btn) {
+        btn.disabled = false;
+        btn.classList.remove('opacity-50', 'cursor-not-allowed');
+      }
+    }
+
     function closePngFrameModal() {
       const modal = document.getElementById('png-frame-modal');
       if (!modal) return;
+      resetPngDownloadProgressUI();
       modal.classList.add('hidden');
       modal.classList.remove('flex');
+    }
+    function executePngFrameGeneration() {
+      const { title, body } = getPngFrameSourceContent();
+      const authorRaw = (appState.pngFrameConfig && appState.pngFrameConfig.authorName ? appState.pngFrameConfig.authorName : '').trim() || 'Autor';
+      const quotedTag = formatPoeticQuotedTag(appState.pngFrameConfig && appState.pngFrameConfig.poeticTag);
+      const activeTheme = (appState.pngFrameConfig && appState.pngFrameConfig.frameTheme) || appState.theme || 'dark';
+      const isLight = activeTheme === 'light';
+      const metrics = computePngTypographyMetrics(body, title);
+
+      const width = 1200;
+      const height = 1500;
+      const padX = 110;
+      const padTop = 115;
+
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        showToast('Não foi possível gerar a imagem PNG.');
+        return;
+      }
+
+      const brandImg = new Image();
+      brandImg.crossOrigin = 'anonymous';
+      const iconSrc = isLight ? './icon5.png' : './icon9.png';
+
+      let finished = false;
+      const triggerRender = () => {
+        if (finished) return;
+        finished = true;
+        drawPngCanvasAndDownload(ctx, canvas, width, height, padX, padTop, isLight, authorRaw, quotedTag, title, body, metrics, brandImg);
+      };
+
+      brandImg.onload = triggerRender;
+      brandImg.onerror = triggerRender;
+      brandImg.src = iconSrc;
+      setTimeout(triggerRender, 250);
+    }
+
+    function downloadPoemPngFrame() {
+      if (isDownloadingPngFrame) return;
+      isDownloadingPngFrame = true;
+
+      const box = document.getElementById('png-download-progress-box');
+      const bar = document.getElementById('png-download-progress-bar');
+      const pctEl = document.getElementById('png-download-percent');
+      const btn = document.getElementById('png-download-btn');
+
+      if (btn) {
+        btn.disabled = true;
+        btn.classList.add('opacity-50', 'cursor-not-allowed');
+      }
+      if (box) box.classList.remove('hidden');
+      if (bar) bar.style.width = '0%';
+      if (pctEl) pctEl.textContent = '0%';
+
+      const durationMs = 3000;
+      const startedAt = Date.now();
+
+      pngDownloadTimerId = setInterval(() => {
+        const elapsed = Date.now() - startedAt;
+        const pct = Math.min(100, Math.round((elapsed / durationMs) * 100));
+
+        if (bar) bar.style.width = `${pct}%`;
+        if (pctEl) pctEl.textContent = `${pct}%`;
+
+        if (pct >= 100) {
+          clearInterval(pngDownloadTimerId);
+          pngDownloadTimerId = null;
+          executePngFrameGeneration();
+          setTimeout(() => {
+            resetPngDownloadProgressUI();
+          }, 450);
+        }
+      }, 45);
     }
 
     function handlePngFrameConfigChange() {
@@ -4105,62 +4257,93 @@
     }
 
     function drawPngCanvasAndDownload(ctx, canvas, width, height, padX, padTop, isLight, authorRaw, quotedTag, title, body, metrics, brandImg) {
-      // Fundo e borda sutil
-      ctx.fillStyle = isLight ? '#FFFFFF' : '#171717';
+      const bgColor = isLight ? '#FFFFFF' : '#171717';
+      const primaryColor = isLight ? '#18181B' : '#F5F5F5';
+      const bodyColor = isLight ? '#27272A' : '#F4F4F5';
+      const mutedColor = isLight ? 'rgba(82, 82, 91, 0.65)' : 'rgba(161, 161, 170, 0.65)';
+      const footerColor = isLight ? 'rgba(113, 113, 122, 0.7)' : 'rgba(161, 161, 170, 0.65)';
+
+      ctx.fillStyle = bgColor;
       ctx.fillRect(0, 0, width, height);
 
-      ctx.strokeStyle = isLight ? '#E4E4E7' : '#27272A';
-      ctx.lineWidth = 4;
-      ctx.strokeRect(24, 24, width - 48, height - 48);
-
-      const mutedColor = isLight ? 'rgba(113, 113, 122, 0.72)' : 'rgba(161, 161, 170, 0.68)';
-      const primaryColor = isLight ? '#18181B' : '#F4F4F5';
-      const bodyColor = isLight ? '#27272A' : '#E4E4E7';
-      const footerColor = isLight ? 'rgba(24, 24, 27, 0.55)' : 'rgba(244, 244, 245, 0.55)';
-
-      // 1. Cabeçalho autoral (nome em destaque, título poético menor e mais sutil)
-      ctx.textBaseline = 'top';
+      // 1. Cabeçalho do quadro (Autor + Título poético entre aspas)
       ctx.fillStyle = primaryColor;
       ctx.font = '600 40px Inter, sans-serif';
-      ctx.fillText(authorRaw, padX, padTop);
+      ctx.fillText(authorRaw, padX, padTop + 36);
 
       ctx.fillStyle = mutedColor;
       ctx.font = 'italic 400 32px Lora, Georgia, serif';
-      ctx.fillText(quotedTag, padX, padTop + 52);
+      ctx.fillText(quotedTag, padX, padTop + 86);
 
-      // 2. Corpo do poema centralizado verticalmente na área útil
+      // 2. Corpo do poema centralizado verticalmente na área útil (1 ou 2 colunas)
       const contentTop = 310;
       const contentBottom = height - 180;
       const maxTextWidth = width - padX * 2;
       const bodyFontSize = metrics.canvasFontPx;
-      const lineHeight = Math.round(bodyFontSize * 1.62);
-
-      ctx.font = `400 ${bodyFontSize}px Lora, Georgia, serif`;
-      const wrappedBodyLines = wrapCanvasParagraph(ctx, body || '...', maxTextWidth);
-
+      const lineHeight = Math.round(bodyFontSize * (metrics.useTwoColumns ? 1.52 : 1.62));
       const titleBlockHeight = title ? 72 : 0;
-      const maxAvailableLines = Math.max(1, Math.floor((contentBottom - contentTop - titleBlockHeight) / lineHeight));
-      const visibleLines = wrappedBodyLines.slice(0, maxAvailableLines);
-      if (wrappedBodyLines.length > maxAvailableLines && visibleLines.length > 0) {
-        visibleLines[visibleLines.length - 1] = `${visibleLines[visibleLines.length - 1].replace(/\s+$/, '')}…`;
-      }
 
-      const totalBlockHeight = titleBlockHeight + visibleLines.length * lineHeight;
-      let cursorY = Math.max(contentTop, Math.round(contentTop + (contentBottom - contentTop - totalBlockHeight) / 2));
-
-      if (title) {
-        ctx.fillStyle = primaryColor;
-        ctx.font = '500 44px Lora, Georgia, serif';
-        ctx.fillText(title, padX, cursorY);
-        cursorY += titleBlockHeight;
-      }
-
-      ctx.fillStyle = bodyColor;
       ctx.font = `400 ${bodyFontSize}px Lora, Georgia, serif`;
-      visibleLines.forEach((line) => {
-        ctx.fillText(line, padX, cursorY);
-        cursorY += lineHeight;
-      });
+
+      if (metrics.useTwoColumns) {
+        const columnGap = 64;
+        const colWidth = Math.floor((maxTextWidth - columnGap) / 2);
+        const wrappedBodyLines = wrapCanvasParagraph(ctx, body || '...', colWidth);
+        const maxLinesPerCol = Math.max(1, Math.floor((contentBottom - contentTop - titleBlockHeight) / lineHeight));
+        const maxTotalLines = maxLinesPerCol * 2;
+
+        const clippedLines = wrappedBodyLines.slice(0, maxTotalLines);
+        if (wrappedBodyLines.length > maxTotalLines && clippedLines.length > 0) {
+          clippedLines[clippedLines.length - 1] = `${clippedLines[clippedLines.length - 1].replace(/\s+$/, '')}…`;
+        }
+
+        const { left: leftLines, right: rightLines } = splitWrappedLinesIntoTwoColumns(clippedLines);
+        const tallestColLines = Math.max(leftLines.length, rightLines.length);
+        const totalBlockHeight = titleBlockHeight + tallestColLines * lineHeight;
+        let cursorY = Math.max(contentTop, Math.round(contentTop + (contentBottom - contentTop - totalBlockHeight) / 2));
+
+        if (title) {
+          ctx.fillStyle = primaryColor;
+          ctx.font = '500 42px Lora, Georgia, serif';
+          ctx.fillText(title, padX, cursorY);
+          cursorY += titleBlockHeight;
+        }
+
+        ctx.fillStyle = bodyColor;
+        ctx.font = `400 ${bodyFontSize}px Lora, Georgia, serif`;
+        const rightColX = padX + colWidth + columnGap;
+
+        leftLines.forEach((line, idx) => {
+          ctx.fillText(line, padX, cursorY + idx * lineHeight);
+        });
+        rightLines.forEach((line, idx) => {
+          ctx.fillText(line, rightColX, cursorY + idx * lineHeight);
+        });
+      } else {
+        const wrappedBodyLines = wrapCanvasParagraph(ctx, body || '...', maxTextWidth);
+        const maxAvailableLines = Math.max(1, Math.floor((contentBottom - contentTop - titleBlockHeight) / lineHeight));
+        const visibleLines = wrappedBodyLines.slice(0, maxAvailableLines);
+        if (wrappedBodyLines.length > maxAvailableLines && visibleLines.length > 0) {
+          visibleLines[visibleLines.length - 1] = `${visibleLines[visibleLines.length - 1].replace(/\s+$/, '')}…`;
+        }
+
+        const totalBlockHeight = titleBlockHeight + visibleLines.length * lineHeight;
+        let cursorY = Math.max(contentTop, Math.round(contentTop + (contentBottom - contentTop - totalBlockHeight) / 2));
+
+        if (title) {
+          ctx.fillStyle = primaryColor;
+          ctx.font = '500 44px Lora, Georgia, serif';
+          ctx.fillText(title, padX, cursorY);
+          cursorY += titleBlockHeight;
+        }
+
+        ctx.fillStyle = bodyColor;
+        ctx.font = `400 ${bodyFontSize}px Lora, Georgia, serif`;
+        visibleLines.forEach((line) => {
+          ctx.fillText(line, padX, cursorY);
+          cursorY += lineHeight;
+        });
+      }
 
       // 3. Assinatura discreta no rodapé com ícone pequeno do Brecha no fundo
       const footerLineY = height - 118;
@@ -4190,45 +4373,6 @@
       } catch (e) {
         showToast('Não foi possível exportar o PNG');
       }
-    }
-
-    function downloadPoemPngFrame() {
-      const { title, body } = getPngFrameSourceContent();
-      const authorRaw = (appState.pngFrameConfig && appState.pngFrameConfig.authorName ? appState.pngFrameConfig.authorName : '').trim() || 'Autor';
-      const quotedTag = formatPoeticQuotedTag(appState.pngFrameConfig && appState.pngFrameConfig.poeticTag);
-      const activeTheme = (appState.pngFrameConfig && appState.pngFrameConfig.frameTheme) || appState.theme || 'dark';
-      const isLight = activeTheme === 'light';
-      const metrics = computePngTypographyMetrics(body, title);
-
-      const width = 1200;
-      const height = 1500;
-      const padX = 110;
-      const padTop = 115;
-
-      const canvas = document.createElement('canvas');
-      canvas.width = width;
-      canvas.height = height;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) {
-        showToast('Não foi possível gerar a imagem PNG.');
-        return;
-      }
-
-      const brandImg = new Image();
-      brandImg.crossOrigin = 'anonymous';
-      const iconSrc = isLight ? './icon5.png' : './icon9.png';
-
-      let finished = false;
-      const triggerRender = () => {
-        if (finished) return;
-        finished = true;
-        drawPngCanvasAndDownload(ctx, canvas, width, height, padX, padTop, isLight, authorRaw, quotedTag, title, body, metrics, brandImg);
-      };
-
-      brandImg.onload = triggerRender;
-      brandImg.onerror = triggerRender;
-      brandImg.src = iconSrc;
-      setTimeout(triggerRender, 250);
     }
 
     function openPlansView() {
