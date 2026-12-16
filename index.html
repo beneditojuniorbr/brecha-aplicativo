@@ -931,7 +931,7 @@
 
       <!-- BOTÃO DE TEMA + BOTÃO ATUALIZAR NO CANTO SUPERIOR DIREITO -->
       <div class="fixed top-2.5 sm:top-2 right-3 z-20 flex items-center gap-2.5 sm:gap-2">
-        <!-- Botão de Baixar PNG (ícone de duas imagens sobrepostas com sinal de download) -->
+        <!-- Botão de Baixar PNG (ícone de duas imagens uma em cima da outra) -->
         <button
           id="top-right-download-png-btn"
           type="button"
@@ -941,15 +941,13 @@
           class="p-2.5 sm:p-2 rounded-full bg-white/95 dark:bg-paper-dark/90 border border-neutral-200/80 dark:border-zinc-800 text-ink-muted dark:text-ink-darkMuted hover:text-accent dark:hover:text-accent-light hover:border-accent/50 shadow-xs transition cursor-pointer"
         >
           <svg class="w-5 h-5 sm:w-4 sm:h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
-            <!-- Imagem de fundo (camada superior deslocada) -->
-            <path stroke-linecap="round" stroke-linejoin="round" d="M7 3h11a2 2 0 012 2v8" />
+            <!-- Imagem de trás (em cima/deslocada) -->
+            <path stroke-linecap="round" stroke-linejoin="round" d="M7 4h11a2 2 0 012 2v10a2 2 0 01-2 2h-1" />
             <!-- Imagem da frente -->
-            <rect x="3" y="6" width="13" height="12" rx="2" stroke-linecap="round" stroke-linejoin="round" />
-            <!-- Paisagem e sol na imagem da frente -->
-            <circle cx="7.2" cy="10" r="1" fill="currentColor" stroke="none" />
-            <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 16l3.2-3.2a1 1 0 011.4 0L11 14.7" />
-            <!-- Sinal de download no canto inferior direito -->
-            <path stroke-linecap="round" stroke-linejoin="round" d="M18.5 13.5v6.5m0 0l-2.5-2.5m2.5 2.5l2.5-2.5" />
+            <rect x="4" y="7" width="13" height="13" rx="2" stroke-linecap="round" stroke-linejoin="round" />
+            <!-- Sol e montanhas na imagem da frente -->
+            <circle cx="8.2" cy="11.2" r="1.1" fill="currentColor" stroke="none" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5.5 17.5l3.3-3.3a1 1 0 011.4 0l2.3 2.3 1.4-1.4a1 1 0 011.4 0l1.2 1.2" />
           </svg>
         </button>
 
