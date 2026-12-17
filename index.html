@@ -273,6 +273,23 @@
 
     /* No celular, quando a barra lateral esquerda está aberta, mantém cada verso contínuo sem quebrar linha */
     @media (max-width: 767px) {
+      #app-shell.mobile-sidebar-open #left-sidebar {
+        position: fixed;
+        top: 0;
+        bottom: 0;
+        right: 0;
+        left: 3.5rem;
+        width: auto !important;
+        max-width: none !important;
+        z-index: 45;
+      }
+      #app-shell.mobile-sidebar-open #left-icon-rail {
+        position: fixed;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        z-index: 46;
+      }
       #app-shell.mobile-sidebar-open .brecha-editor-layer {
         white-space: pre;
         word-wrap: normal;
