@@ -4471,7 +4471,7 @@
         bodyEl.className = `font-serif whitespace-pre-wrap break-words ${body ? (isLight ? 'text-zinc-800' : 'text-zinc-100') : (isLight ? 'italic text-zinc-400' : 'italic text-zinc-500')}`;
 
         if (footerLeftEl) {
-          footerLeftEl.textContent = activeFormat === 'pdf' ? `Brecha • Página 1 de ${pdfPages.length}` : 'Brecha';
+          footerLeftEl.textContent = activeFormat === 'pdf' ? '1' : 'Brecha';
         }
         if (footerRightEl) {
           footerRightEl.classList.toggle('hidden', activeFormat === 'pdf');
@@ -4526,7 +4526,7 @@
 
                 const footerEl = document.createElement('div');
                 footerEl.className = 'pt-3 flex items-center justify-between text-[10px] opacity-65 shrink-0';
-                footerEl.innerHTML = `<span>Brecha • Página ${pageNumber} de ${totalPages}</span><span>A4</span>`;
+                footerEl.innerHTML = `<span>${pageNumber}</span><span>A4</span>`;
 
                 pageEl.appendChild(pageText);
                 pageEl.appendChild(footerEl);
@@ -4761,7 +4761,7 @@
         ctx.textAlign = 'left';
         ctx.textBaseline = 'middle';
         const leftFooterText = exportFormat === 'pdf'
-          ? `Brecha • Página 1 de ${pdfPages.length}`
+          ? '1'
           : 'Brecha';
         ctx.fillText(leftFooterText, padX, footerY);
 
