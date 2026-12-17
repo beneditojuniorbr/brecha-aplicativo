@@ -938,7 +938,7 @@
 
     <!-- 1. BARRA LATERAL ESQUERDA EXPANSÍVEL (CADERNO) -->
     <aside id="left-sidebar" class="sidebar-panel hidden w-0 opacity-0 bg-paper-subtle dark:bg-paper-darkSubtle border-r border-neutral-100 dark:border-zinc-800 flex-col justify-between overflow-hidden shrink-0 z-30">
-      <div class="p-4 flex flex-col h-full w-64">
+      <div class="p-4 flex flex-col h-full w-full md:w-64">
         <div class="flex items-center justify-between pb-3 border-b border-neutral-100 dark:border-zinc-800">
           <div class="flex items-center gap-2">
             <span class="font-serif text-lg font-medium tracking-tight text-ink-light dark:text-ink-dark">Brecha</span>
@@ -1668,7 +1668,7 @@
 
       if (shouldOpen) {
         sidebar.classList.remove('hidden', 'w-0', 'opacity-0');
-        sidebar.classList.add('flex', 'w-64', 'opacity-100');
+        sidebar.classList.add('flex', 'flex-1', 'w-full', 'md:flex-none', 'md:w-64', 'opacity-100');
         if (rail) {
           rail.classList.remove('hidden');
           rail.classList.add('flex');
@@ -1680,7 +1680,7 @@
           appShell.classList.add('mobile-sidebar-open');
         }
       } else {
-        sidebar.classList.remove('flex', 'w-64', 'opacity-100');
+        sidebar.classList.remove('flex', 'flex-1', 'w-full', 'md:flex-none', 'md:w-64', 'opacity-100');
         sidebar.classList.add('hidden', 'w-0', 'opacity-0');
         if (rail) {
           rail.classList.add('hidden');
