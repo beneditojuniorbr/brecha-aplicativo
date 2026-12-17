@@ -728,7 +728,7 @@
           <div id="png-preview-pages-list" class="w-full flex flex-col items-center gap-4 max-h-[65vh] overflow-y-auto px-1">
             <div
               id="png-preview-card"
-              class="w-full max-w-[420px] min-h-[340px] rounded-2xl p-6 sm:p-8 flex flex-col justify-between shadow-lg transition-colors duration-200"
+              class="w-full max-w-[380px] aspect-[4/5] rounded-2xl p-6 sm:p-8 flex flex-col justify-between shadow-lg transition-colors duration-200"
             >
               <!-- 1. Cabeçalho do quadro -->
               <div class="space-y-1 shrink-0 min-w-0">
@@ -4103,7 +4103,7 @@
       };
 
       paragraphs.forEach((para) => {
-        const cleanPara = para.replace(/\s+/g, ' ').trim();
+        const cleanPara = para.replace(/[ \t]+/g, ' ').trim();
         if (!cleanPara) {
           if (wrappedLines.length > 0 && wrappedLines[wrappedLines.length - 1] !== '') {
             wrappedLines.push('');
@@ -4130,8 +4130,6 @@
           if (ctx.measureText(candidate).width <= safeMaxWidth || !current) {
             current = candidate;
           } else {
-            // Se a palavra atual encerra uma pausa forte e o texto já ocupa boa parte da linha,
-            // mantém a linha limpa; caso contrário, quebra no limite exato da largura disponível.
             wrappedLines.push(current);
             current = word;
           }
@@ -4155,138 +4153,72 @@
         return ['Seus versos aparecerão aqui...'];
       }
 
-      // Preserva cada linha não vazia e, se alguma linha/bloco for muito extensa,
-      // subdivide em segmentos completos (respeitando pausas/frases e limites de largura)
-      // sem perder a ordem original nem quebrar palavras ao meio.
-      const rawLines = source.split('\n');
-      const verseBlocks = [];
-      let pendingBlankLine = false;
+      // Medição real de largura em folha A4 (1240px de largura útil ~1010px) com fonte Lora de coluna única
+      const measureCanvas = document.createElement('canvas');
+      const mCtx = measureCanvas.getContext('2d');
+      const a4BodyWidthPx = 1010;
+      const a4FontSizePx = 30;
+      const a4LineHeightPx = Math.round(a4FontSizePx * 1.65);
 
-      const maxSegmentChars = useTwoColumns ? 96 : 64;
+      if (mCtx) {
+        mCtx.font = `400 ${a4FontSizePx}px Lora, Georgia, serif`;
+      }
 
-      const splitLongLineIntoCompleteSegments = (lineText) => {
-        const clean = lineText.replace(/\s+/g, ' ').trim();
-        if (!clean) return [];
-        if (clean.length <= maxSegmentChars) {
-          return [clean];
-        }
-
-        const words = clean.split(' ').filter(Boolean);
-        const segments = [];
-        let current = '';
-
-        for (let i = 0; i < words.length; i++) {
-          const word = words[i];
-          const candidate = current ? `${current} ${word}` : word;
-
-          if (candidate.length <= maxSegmentChars || !current) {
-            current = candidate;
-            // Se já atingiu um bom tamanho e terminou em pontuação de pausa/fim, fecha o segmento
-            if (current.length >= Math.floor(maxSegmentChars * 0.72) && /[.!?…;:,—–-]$/.test(word) && i < words.length - 1) {
-              segments.push(current);
-              current = '';
-            }
-          } else {
-            segments.push(current);
-            current = word;
-          }
-        }
-
-        if (current) {
-          segments.push(current);
-        }
-
-        return segments;
+      const wrapForA4Page = (lineStr) => {
+        if (!lineStr.trim()) return [''];
+        if (!mCtx) return [lineStr];
+        const wrapped = wrapCanvasParagraph(mCtx, lineStr, a4BodyWidthPx);
+        return wrapped.length > 0 ? wrapped : [''];
       };
 
+      const rawLines = source.split('\n');
+      const expandedLines = [];
       rawLines.forEach((rawLine) => {
-        const trimmed = rawLine.trim();
-        if (!trimmed) {
-          if (verseBlocks.length > 0) {
-            pendingBlankLine = true;
-          }
-          return;
-        }
-
-        const segments = splitLongLineIntoCompleteSegments(trimmed);
-        segments.forEach((seg, segIdx) => {
-          verseBlocks.push({
-            text: seg,
-            startsStanza: segIdx === 0 && pendingBlankLine
-          });
-          if (segIdx === 0) {
-            pendingBlankLine = false;
-          }
+        const wrapped = wrapForA4Page(rawLine);
+        wrapped.forEach((wLine) => {
+          expandedLines.push(wLine);
         });
       });
 
-      if (verseBlocks.length === 0) {
+      while (expandedLines.length > 0 && expandedLines[expandedLines.length - 1].trim() === '') {
+        expandedLines.pop();
+      }
+
+      if (expandedLines.length === 0) {
         return ['Seus versos aparecerão aqui...'];
       }
 
-      const maxVersesPerPage = useTwoColumns ? 24 : 13;
-      const maxCharsPerPage = useTwoColumns ? 620 : 380;
+      // Altura útil por página A4 em 1240x1754px (descontando cabeçalho, título e rodapé)
+      const firstPageAvailablePx = 1140;
+      const nextPageAvailablePx = 1360;
+
       const pages = [];
       let cursor = 0;
+      let pageIndex = 0;
 
-      // Gera tantas páginas A4 quantas forem necessárias na ordem exata de criação
-      while (cursor < verseBlocks.length) {
-        let end = cursor;
-        let charAccum = 0;
+      while (cursor < expandedLines.length) {
+        const budgetPx = pageIndex === 0 ? firstPageAvailablePx : nextPageAvailablePx;
+        const maxLinesOnThisPage = Math.max(4, Math.floor(budgetPx / a4LineHeightPx));
+        let end = Math.min(expandedLines.length, cursor + maxLinesOnThisPage);
 
-        while (end < verseBlocks.length && (end - cursor) < maxVersesPerPage) {
-          const vLen = verseBlocks[end].text.length + (verseBlocks[end].startsStanza ? 2 : 1);
-          if (end > cursor && charAccum + vLen > maxCharsPerPage) {
-            break;
+        if (end < expandedLines.length) {
+          // Evita deixar uma linha em branco solta no final exato da página
+          while (end > cursor + 1 && expandedLines[end - 1].trim() === '') {
+            end -= 1;
           }
-          charAccum += vLen;
-          end += 1;
-        }
-
-        if (end <= cursor) {
-          end = Math.min(verseBlocks.length, cursor + 1);
-        }
-
-        if (end < verseBlocks.length) {
-          let bestBreak = end;
-          let bestScore = -Infinity;
-          const minBreak = cursor + Math.max(2, Math.floor((end - cursor) * 0.65));
-
-          for (let look = end; look >= minBreak; look--) {
-            const lastVerseInSlice = verseBlocks[look - 1].text;
-            const nextVerse = verseBlocks[look];
-            let score = -(end - look) * 5;
-
-            if (nextVerse && nextVerse.startsStanza) {
-              score += 75;
-            } else if (/[.!?…]$/.test(lastVerseInSlice)) {
-              score += 36;
-            } else if (/[,;:—–-]$/.test(lastVerseInSlice)) {
-              score += 18;
-            } else {
-              score += 12;
-            }
-
-            if (score > bestScore) {
-              bestScore = score;
-              bestBreak = look;
-            }
+          // Evita começar a próxima página com linha em branco
+          if (end < expandedLines.length && expandedLines[end].trim() === '') {
+            end += 1;
           }
-
-          end = bestBreak;
         }
 
-        const pageLines = [];
-        for (let i = cursor; i < end; i++) {
-          const item = verseBlocks[i];
-          if (i > cursor && item.startsStanza) {
-            pageLines.push('');
-          }
-          pageLines.push(item.text);
+        const slice = expandedLines.slice(cursor, end);
+        while (slice.length > 0 && slice[slice.length - 1].trim() === '') {
+          slice.pop();
         }
-
-        pages.push(pageLines.join('\n'));
+        pages.push(slice.length > 0 ? slice.join('\n') : ' ');
         cursor = end;
+        pageIndex += 1;
       }
 
       return pages.length > 0 ? pages : ['Seus versos aparecerão aqui...'];
@@ -4489,8 +4421,8 @@
 
         if (cardEl) {
           const aspectClass = activeFormat === 'pdf'
-            ? 'w-full max-w-[420px] min-h-[380px] snap-center'
-            : 'w-full max-w-[420px] min-h-[340px]';
+            ? 'w-full max-w-[360px] aspect-[210/297] snap-center'
+            : 'w-full max-w-[380px] aspect-[4/5]';
           cardEl.className = `${aspectClass} rounded-2xl p-6 sm:p-8 flex flex-col justify-between shadow-lg transition-colors duration-200 ${surfaceClasses}`;
           cardEl.style.backgroundColor = isLight ? '#FFFFFF' : '#171717';
           cardEl.style.color = isLight ? '#18181B' : '#F5F5F5';
@@ -4545,10 +4477,10 @@
         }
 
         if (activeFormat === 'pdf') {
-          pagesListContainer.className = 'w-full min-h-[390px] flex flex-row items-stretch gap-4 overflow-x-auto snap-x snap-mandatory scroll-smooth px-2 py-2';
+          pagesListContainer.className = 'w-full flex flex-row items-center gap-4 overflow-x-auto snap-x snap-mandatory scroll-smooth px-2 py-2';
           if (cardEl) {
             const firstSlide = document.createElement('div');
-            firstSlide.className = 'pdf-carousel-slide w-full min-w-full shrink-0 snap-center flex justify-center items-stretch';
+            firstSlide.className = 'pdf-carousel-slide w-full min-w-full shrink-0 snap-center flex justify-center items-center';
             pagesListContainer.appendChild(firstSlide);
             firstSlide.appendChild(cardEl);
           }
@@ -4556,10 +4488,10 @@
             pdfPages.slice(1).forEach((pageContent, idx) => {
               const pageNumber = idx + 2;
               const slideWrapper = document.createElement('div');
-              slideWrapper.className = 'pdf-carousel-slide w-full min-w-full shrink-0 snap-center flex justify-center items-stretch';
+              slideWrapper.className = 'pdf-carousel-slide w-full min-w-full shrink-0 snap-center flex justify-center items-center';
 
               const pageEl = document.createElement('div');
-              pageEl.className = `w-full max-w-[420px] min-h-[380px] rounded-2xl p-6 sm:p-8 flex flex-col justify-between shadow-lg transition-colors duration-200 ${surfaceClasses}`;
+              pageEl.className = `w-full max-w-[360px] aspect-[210/297] rounded-2xl p-6 sm:p-8 flex flex-col justify-between shadow-lg transition-colors duration-200 ${surfaceClasses}`;
               pageEl.style.backgroundColor = isLight ? '#FFFFFF' : '#171717';
               pageEl.style.color = isLight ? '#18181B' : '#F5F5F5';
 
@@ -4583,7 +4515,7 @@
           }
           goToPdfPreviewPage(currentPdfPreviewPageIndex, false);
         } else {
-          pagesListContainer.className = 'w-full min-h-[350px] flex flex-col items-center justify-center py-2 px-1';
+          pagesListContainer.className = 'w-full flex flex-col items-center justify-center py-2 px-1';
           pagesListContainer.scrollLeft = 0;
           currentPdfPreviewPageIndex = 0;
         }
@@ -4655,13 +4587,7 @@
     }
 
     function buildPdfBlobFromJpegDataUrl(jpegDataUrl, pageWidthPt, pageHeightPt) {
-      const base64Part = String(jpegDataUrl || '').split(',')[1] || '';
-      const binaryString = atob(base64Part);
-      const jpegBytes = new Uint8Array(binaryString.length);
-      for (let i = 0; i < binaryString.length; i++) {
-        jpegBytes[i] = binaryString.charCodeAt(i);
-      }
-
+      const pagesList = Array.isArray(jpegDataUrl) ? jpegDataUrl : [jpegDataUrl];
       const imgWidthPx = 1240;
       const imgHeightPx = 1754;
       const wPt = pageWidthPt || 595.28;
@@ -4683,47 +4609,195 @@
         currentOffset += bytes.length;
       };
 
+      const decodedPages = pagesList.map((dataUrl) => {
+        const base64Part = String(dataUrl || '').split(',')[1] || '';
+        const binaryString = atob(base64Part);
+        const jpegBytes = new Uint8Array(binaryString.length);
+        for (let i = 0; i < binaryString.length; i++) {
+          jpegBytes[i] = binaryString.charCodeAt(i);
+        }
+        return jpegBytes;
+      });
+
+      const pageCount = Math.max(1, decodedPages.length);
+      // Objetos:
+      // 1: Catalog
+      // 2: Pages
+      // Para cada página p (0..pageCount-1):
+      //   pageObjId = 3 + p * 3
+      //   imgObjId  = 4 + p * 3
+      //   cntObjId  = 5 + p * 3
+      const pageObjIds = [];
+      for (let p = 0; p < pageCount; p++) {
+        pageObjIds.push(3 + p * 3);
+      }
+
       pushText('%PDF-1.4\n');
 
       offsets.push(currentOffset);
       pushText('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
 
       offsets.push(currentOffset);
-      pushText('2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n');
+      pushText(`2 0 obj\n<< /Type /Pages /Kids [${pageObjIds.map((id) => `${id} 0 R`).join(' ')}] /Count ${pageCount} >>\nendobj\n`);
 
-      offsets.push(currentOffset);
-      pushText(`3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${wPt.toFixed(2)} ${hPt.toFixed(2)}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>\nendobj\n`);
+      for (let p = 0; p < pageCount; p++) {
+        const pageObjId = 3 + p * 3;
+        const imgObjId = 4 + p * 3;
+        const cntObjId = 5 + p * 3;
+        const jpegBytes = decodedPages[p];
 
-      offsets.push(currentOffset);
-      pushText(`4 0 obj\n<< /Type /XObject /Subtype /Image /Width ${imgWidthPx} /Height ${imgHeightPx} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpegBytes.length} >>\nstream\n`);
-      pushBinary(jpegBytes);
-      pushText('\nendstream\nendobj\n');
+        offsets.push(currentOffset);
+        pushText(`${pageObjId} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${wPt.toFixed(2)} ${hPt.toFixed(2)}] /Resources << /XObject << /Im${p} ${imgObjId} 0 R >> >> /Contents ${cntObjId} 0 R >>\nendobj\n`);
 
-      const contentStream = `q ${wPt.toFixed(2)} 0 0 ${hPt.toFixed(2)} 0 0 cm /Im0 Do Q\n`;
-      const contentBytes = encoder.encode(contentStream);
-      offsets.push(currentOffset);
-      pushText(`5 0 obj\n<< /Length ${contentBytes.length} >>\nstream\n`);
-      pushBinary(contentBytes);
-      pushText('endstream\nendobj\n');
+        offsets.push(currentOffset);
+        pushText(`${imgObjId} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${imgWidthPx} /Height ${imgHeightPx} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpegBytes.length} >>\nstream\n`);
+        pushBinary(jpegBytes);
+        pushText('\nendstream\nendobj\n');
 
+        const contentStream = `q ${wPt.toFixed(2)} 0 0 ${hPt.toFixed(2)} 0 0 cm /Im${p} Do Q\n`;
+        const contentBytes = encoder.encode(contentStream);
+        offsets.push(currentOffset);
+        pushText(`${cntObjId} 0 obj\n<< /Length ${contentBytes.length} >>\nstream\n`);
+        pushBinary(contentBytes);
+        pushText('\nendstream\nendobj\n');
+      }
+
+      const totalObjs = 2 + pageCount * 3;
       const xrefStart = currentOffset;
-      pushText(`xref\n0 6\n0000000000 65535 f \n`);
-      for (let i = 1; i <= 5; i++) {
+      pushText(`xref\n0 ${totalObjs + 1}\n0000000000 65535 f \n`);
+      for (let i = 1; i <= totalObjs; i++) {
         pushText(`${String(offsets[i]).padStart(10, '0')} 00000 n \n`);
       }
 
-      pushText(`trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xrefStart}\n%%EOF`);
+      pushText(`trailer\n<< /Size ${totalObjs + 1} /Root 1 0 R >>\nstartxref\n${xrefStart}\n%%EOF`);
       return new Blob(chunks, { type: 'application/pdf' });
+    }
+
+    function renderA4PdfPageCanvas(pageContent, pageIndex, totalPages, isLight, authorRaw, quotedTag, title, brandImg) {
+      const width = 1240;
+      const height = 1754;
+      const padX = 115;
+      const padTop = 120;
+
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return null;
+
+      ctx.fillStyle = isLight ? '#FFFFFF' : '#171717';
+      ctx.fillRect(0, 0, width, height);
+
+      let cursorY = padTop;
+      const footerY = height - 105;
+      const contentWidth = width - padX * 2;
+
+      if (pageIndex === 0) {
+        ctx.fillStyle = isLight ? '#18181B' : '#F5F5F5';
+        ctx.font = '600 34px Inter, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'top';
+        ctx.fillText(authorRaw, padX, cursorY);
+        cursorY += 42;
+
+        ctx.fillStyle = isLight ? 'rgba(82, 82, 91, 0.65)' : 'rgba(161, 161, 170, 0.65)';
+        ctx.font = 'italic 26px Lora, Georgia, serif';
+        ctx.fillText(quotedTag, padX, cursorY);
+        cursorY += 62;
+
+        if (title) {
+          ctx.fillStyle = isLight ? '#18181B' : '#F5F5F5';
+          ctx.font = '500 38px Lora, Georgia, serif';
+          const wrappedTitle = wrapCanvasParagraph(ctx, title, contentWidth);
+          wrappedTitle.forEach((tLine) => {
+            if (tLine) {
+              ctx.fillText(tLine, padX, cursorY);
+            }
+            cursorY += 48;
+          });
+          cursorY += 14;
+        }
+      }
+
+      const fontSize = 30;
+      const lineHeight = Math.round(fontSize * 1.65);
+      ctx.font = `400 ${fontSize}px Lora, Georgia, serif`;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      ctx.fillStyle = isLight ? '#27272A' : '#F4F4F5';
+
+      const linesToDraw = String(pageContent || '').split('\n');
+      for (let i = 0; i < linesToDraw.length; i++) {
+        const yPos = cursorY + i * lineHeight;
+        if (yPos + lineHeight > footerY - 24) break;
+        const lineStr = linesToDraw[i];
+        if (lineStr && lineStr.trim() !== '') {
+          ctx.fillText(lineStr, padX, yPos);
+        }
+      }
+
+      ctx.fillStyle = isLight ? 'rgba(82, 82, 91, 0.7)' : 'rgba(161, 161, 170, 0.7)';
+      ctx.font = '400 24px Inter, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(String(pageIndex + 1), padX, footerY);
+
+      ctx.textAlign = 'right';
+      ctx.fillText('A4', width - padX, footerY);
+
+      return canvas;
     }
 
     function drawPngCanvasAndDownload(ctx, canvas, width, height, padX, padTop, isLight, authorRaw, quotedTag, title, body, metrics, brandImg) {
       try {
+        const exportFormat = (appState.pngFrameConfig && appState.pngFrameConfig.exportFormat) === 'pdf' ? 'pdf' : 'png';
+        const safeBaseName = (title || 'quadro-brecha')
+          .toLowerCase()
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-+|-+$/g, '') || 'quadro-brecha';
+
+        const triggerDownloadBlob = (blob, filename) => {
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = filename;
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1500);
+        };
+
+        if (exportFormat === 'pdf') {
+          const pdfPages = buildPdfPageChunks(body, false);
+          const pageJpegs = [];
+
+          for (let idx = 0; idx < pdfPages.length; idx++) {
+            const pageCanvas = renderA4PdfPageCanvas(
+              pdfPages[idx],
+              idx,
+              pdfPages.length,
+              isLight,
+              authorRaw,
+              quotedTag,
+              title,
+              brandImg
+            );
+            if (pageCanvas) {
+              pageJpegs.push(pageCanvas.toDataURL('image/jpeg', 0.94));
+            }
+          }
+
+          // Formato A4 padrão em pontos (210mm x 297mm => 595.28pt x 841.89pt)
+          const pdfBlob = buildPdfBlobFromJpegDataUrl(pageJpegs, 595.28, 841.89);
+          triggerDownloadBlob(pdfBlob, `${safeBaseName}-a4.pdf`);
+          showToast(`PDF A4 baixado (${pageJpegs.length} ${pageJpegs.length === 1 ? 'página' : 'páginas'})`);
+          return;
+        }
+
         ctx.fillStyle = isLight ? '#FFFFFF' : '#171717';
         ctx.fillRect(0, 0, width, height);
-
-        const exportFormat = (appState.pngFrameConfig && appState.pngFrameConfig.exportFormat) === 'pdf' ? 'pdf' : 'png';
-        const pdfPages = buildPdfPageChunks(body, metrics.useTwoColumns);
-        const bodyForExport = exportFormat === 'pdf' ? pdfPages[0] : body;
 
         let cursorY = padTop;
 
@@ -4740,7 +4814,7 @@
         ctx.fillText(quotedTag, padX, cursorY);
         cursorY += 74;
 
-        const footerY = height - (exportFormat === 'pdf' ? 115 : 105);
+        const footerY = height - 105;
         const contentMaxHeight = Math.max(240, footerY - cursorY - 36);
         const contentWidth = width - padX * 2;
 
@@ -4752,16 +4826,16 @@
         }
 
         const fontSize = metrics.canvasFontPx;
-        const useTwoColumnsInExport = exportFormat !== 'pdf' && metrics.useTwoColumns;
+        const useTwoColumnsInExport = metrics.useTwoColumns;
         const lineHeight = Math.round(fontSize * (useTwoColumnsInExport ? 1.52 : 1.65));
         ctx.font = `400 ${fontSize}px Lora, Georgia, serif`;
-        ctx.fillStyle = bodyForExport
+        ctx.fillStyle = body
           ? (isLight ? '#27272A' : '#F4F4F5')
           : (isLight ? '#A1A1AA' : '#71717A');
 
-        const textToRender = bodyForExport || 'Seus versos aparecerão aqui...';
+        const textToRender = body || 'Seus versos aparecerão aqui...';
 
-        if (useTwoColumnsInExport && bodyForExport) {
+        if (useTwoColumnsInExport && body) {
           const colGap = 64;
           const colWidth = Math.floor((contentWidth - colGap) / 2);
           const wrappedAll = wrapCanvasParagraph(ctx, textToRender, colWidth);
@@ -4769,7 +4843,6 @@
           const availableColHeight = Math.max(120, footerY - cursorY - 24);
           const maxLinesPerCol = Math.max(1, Math.floor(availableColHeight / lineHeight));
 
-          // Preenche a coluna esquerda e, se houver excedente, continua suavemente na coluna direita
           const leftLines = left.slice(0, maxLinesPerCol);
           const leftOverflow = left.slice(maxLinesPerCol);
           const rightLines = [...leftOverflow, ...right].slice(0, maxLinesPerCol);
@@ -4796,57 +4869,25 @@
           });
         }
 
-        // Rodapé do quadro
         ctx.fillStyle = isLight ? 'rgba(82, 82, 91, 0.7)' : 'rgba(161, 161, 170, 0.7)';
         ctx.font = '400 24px Inter, sans-serif';
         ctx.textAlign = 'left';
         ctx.textBaseline = 'middle';
-        const leftFooterText = exportFormat === 'pdf'
-          ? '1'
-          : 'Brecha';
-        ctx.fillText(leftFooterText, padX, footerY);
+        ctx.fillText('Brecha', padX, footerY);
 
-        if (exportFormat === 'pdf') {
-          ctx.textAlign = 'right';
-          ctx.fillText('A4', width - padX, footerY);
-        } else if (brandImg && brandImg.complete && brandImg.naturalWidth > 0) {
+        if (brandImg && brandImg.complete && brandImg.naturalWidth > 0) {
           const iconSize = 56;
           ctx.drawImage(brandImg, width - padX - iconSize, footerY - iconSize / 2, iconSize, iconSize);
         }
 
-        const safeBaseName = (title || 'quadro-brecha')
-          .toLowerCase()
-          .normalize('NFD')
-          .replace(/[\u0300-\u036f]/g, '')
-          .replace(/[^a-z0-9]+/g, '-')
-          .replace(/^-+|-+$/g, '') || 'quadro-brecha';
-
-        const triggerDownloadBlob = (blob, filename) => {
-          const url = URL.createObjectURL(blob);
-          const link = document.createElement('a');
-          link.href = url;
-          link.download = filename;
-          document.body.appendChild(link);
-          link.click();
-          link.remove();
-          setTimeout(() => URL.revokeObjectURL(url), 1500);
-        };
-
-        if (exportFormat === 'pdf') {
-          const jpegUrl = canvas.toDataURL('image/jpeg', 0.92);
-          const pdfBlob = buildPdfBlobFromJpegDataUrl(jpegUrl, 595.28, 841.89);
-          triggerDownloadBlob(pdfBlob, `${safeBaseName}.pdf`);
-          showToast('PDF baixado com sucesso');
-        } else {
-          canvas.toBlob((blob) => {
-            if (!blob) {
-              showToast('Não foi possível exportar o PNG.');
-              return;
-            }
-            triggerDownloadBlob(blob, `${safeBaseName}.png`);
-            showToast('PNG baixado com sucesso');
-          }, 'image/png');
-        }
+        canvas.toBlob((blob) => {
+          if (!blob) {
+            showToast('Não foi possível exportar o PNG.');
+            return;
+          }
+          triggerDownloadBlob(blob, `${safeBaseName}.png`);
+          showToast('PNG baixado com sucesso');
+        }, 'image/png');
       } catch (err) {
         console.error('Erro ao renderizar exportação:', err);
         showToast('Erro ao gerar o arquivo de exportação.');
