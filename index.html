@@ -305,6 +305,21 @@
         shrink: 0;
       }
     }
+
+    /* Fluxo natural e sem cortes abruptos na prévia de exportação (PNG e PDF) */
+    #png-preview-card,
+    .pdf-carousel-slide > div {
+      min-width: 0;
+      overflow-wrap: break-word;
+      word-break: normal;
+    }
+
+    #png-preview-poem-body,
+    .pdf-carousel-slide > div > div:first-child {
+      overflow-wrap: break-word;
+      word-break: normal;
+      hyphens: auto;
+    }
   </style>
 </head>
 <body class="bg-paper-light text-ink-light dark:bg-paper-dark dark:text-ink-dark h-screen w-screen overflow-hidden flex flex-col select-none">
@@ -707,25 +722,25 @@
               class="w-full max-w-[420px] min-h-[340px] aspect-[4/5] rounded-2xl p-6 sm:p-8 flex flex-col justify-between shadow-lg transition-colors duration-200"
             >
               <!-- 1. Cabeçalho do quadro -->
-              <div class="space-y-1 shrink-0">
-                <div id="png-preview-author" class="text-sm sm:text-base font-semibold tracking-wide"></div>
-                <div id="png-preview-tag" class="font-serif italic text-xs sm:text-sm font-normal opacity-60"></div>
+              <div class="space-y-1 shrink-0 min-w-0">
+                <div id="png-preview-author" class="text-sm sm:text-base font-semibold tracking-wide break-words"></div>
+                <div id="png-preview-tag" class="font-serif italic text-xs sm:text-sm font-normal opacity-60 break-words"></div>
               </div>
 
               <!-- 2. Corpo do texto poético -->
-              <div class="my-4 flex-1 flex flex-col justify-center">
+              <div class="my-4 flex-1 flex flex-col justify-center min-w-0">
                 <div
                   id="png-preview-poem-title"
-                  class="font-serif text-base sm:text-lg font-medium mb-2.5 leading-snug"
+                  class="font-serif text-base sm:text-lg font-medium mb-2.5 leading-snug break-words"
                 ></div>
                 <div
                   id="png-preview-poem-body"
-                  class="font-serif whitespace-pre-wrap break-words leading-relaxed"
+                  class="font-serif whitespace-pre-wrap break-words leading-relaxed min-w-0"
                 ></div>
               </div>
 
               <!-- 3. Assinatura discreta com ícone pequeno do Brecha no fundo -->
-              <div class="pt-3 flex items-center justify-between text-[10px] opacity-65 shrink-0">
+              <div class="pt-3 flex items-center justify-between text-[10px] opacity-65 shrink-0 min-w-0">
                 <span id="png-preview-footer-left">Brecha</span>
                 <span id="png-preview-footer-right" class="w-7 h-7 inline-flex items-center justify-center shrink-0">
                   <img
@@ -4060,9 +4075,26 @@
     function wrapCanvasParagraph(ctx, text, maxWidth) {
       const paragraphs = String(text || '').split('\n');
       const wrappedLines = [];
+      const safeMaxWidth = Math.max(40, Number(maxWidth) || 200);
+
+      const breakOversizedToken = (token) => {
+        const parts = [];
+        let chunk = '';
+        for (let chIdx = 0; chIdx < token.length; chIdx++) {
+          const candidate = chunk + token[chIdx];
+          if (ctx.measureText(candidate).width <= safeMaxWidth || !chunk) {
+            chunk = candidate;
+          } else {
+            parts.push(chunk);
+            chunk = token[chIdx];
+          }
+        }
+        if (chunk) parts.push(chunk);
+        return parts;
+      };
 
       paragraphs.forEach((para) => {
-        const cleanPara = para.trim();
+        const cleanPara = para.replace(/\s+/g, ' ').trim();
         if (!cleanPara) {
           if (wrappedLines.length > 0 && wrappedLines[wrappedLines.length - 1] !== '') {
             wrappedLines.push('');
@@ -4070,16 +4102,27 @@
           return;
         }
 
-        const words = cleanPara.split(/\s+/).filter(Boolean);
+        const rawTokens = cleanPara.split(' ').filter(Boolean);
+        const words = [];
+        rawTokens.forEach((tok) => {
+          if (ctx.measureText(tok).width > safeMaxWidth) {
+            breakOversizedToken(tok).forEach((part) => words.push(part));
+          } else {
+            words.push(tok);
+          }
+        });
+
         let current = '';
 
         for (let i = 0; i < words.length; i++) {
           const word = words[i];
           const candidate = current ? `${current} ${word}` : word;
 
-          if (ctx.measureText(candidate).width <= maxWidth || !current) {
+          if (ctx.measureText(candidate).width <= safeMaxWidth || !current) {
             current = candidate;
           } else {
+            // Se a palavra atual encerra uma pausa forte e o texto já ocupa boa parte da linha,
+            // mantém a linha limpa; caso contrário, quebra no limite exato da largura disponível.
             wrappedLines.push(current);
             current = word;
           }
@@ -4110,16 +4153,16 @@
       const verseBlocks = [];
       let pendingBlankLine = false;
 
-      const maxSegmentChars = useTwoColumns ? 84 : 52;
+      const maxSegmentChars = useTwoColumns ? 96 : 64;
 
       const splitLongLineIntoCompleteSegments = (lineText) => {
-        const clean = lineText.trim();
+        const clean = lineText.replace(/\s+/g, ' ').trim();
         if (!clean) return [];
         if (clean.length <= maxSegmentChars) {
           return [clean];
         }
 
-        const words = clean.split(/\s+/).filter(Boolean);
+        const words = clean.split(' ').filter(Boolean);
         const segments = [];
         let current = '';
 
@@ -4130,19 +4173,13 @@
           if (candidate.length <= maxSegmentChars || !current) {
             current = candidate;
             // Se já atingiu um bom tamanho e terminou em pontuação de pausa/fim, fecha o segmento
-            if (current.length >= Math.floor(maxSegmentChars * 0.65) && /[.!?…;:,—–-]$/.test(word) && i < words.length - 1) {
+            if (current.length >= Math.floor(maxSegmentChars * 0.72) && /[.!?…;:,—–-]$/.test(word) && i < words.length - 1) {
               segments.push(current);
               current = '';
             }
           } else {
-            // Tenta recuar para uma pontuação próxima se houver ao menos metade do tamanho esperado
-            if (current.length >= Math.floor(maxSegmentChars * 0.6) && /[.!?…;:,—–-]$/.test(current)) {
-              segments.push(current);
-              current = word;
-            } else {
-              segments.push(current);
-              current = word;
-            }
+            segments.push(current);
+            current = word;
           }
         }
 
@@ -4178,8 +4215,8 @@
         return ['Seus versos aparecerão aqui...'];
       }
 
-      const maxVersesPerPage = useTwoColumns ? 20 : 10;
-      const maxCharsPerPage = useTwoColumns ? 520 : 280;
+      const maxVersesPerPage = useTwoColumns ? 24 : 13;
+      const maxCharsPerPage = useTwoColumns ? 620 : 380;
       const pages = [];
       let cursor = 0;
 
@@ -4204,21 +4241,21 @@
         if (end < verseBlocks.length) {
           let bestBreak = end;
           let bestScore = -Infinity;
-          const minBreak = cursor + Math.max(2, Math.floor((end - cursor) * 0.55));
+          const minBreak = cursor + Math.max(2, Math.floor((end - cursor) * 0.65));
 
           for (let look = end; look >= minBreak; look--) {
             const lastVerseInSlice = verseBlocks[look - 1].text;
             const nextVerse = verseBlocks[look];
-            let score = -(end - look) * 4;
+            let score = -(end - look) * 5;
 
             if (nextVerse && nextVerse.startsStanza) {
               score += 75;
             } else if (/[.!?…]$/.test(lastVerseInSlice)) {
-              score += 42;
+              score += 36;
             } else if (/[,;:—–-]$/.test(lastVerseInSlice)) {
-              score += 22;
+              score += 18;
             } else {
-              score += 10;
+              score += 12;
             }
 
             if (score > bestScore) {
@@ -4723,14 +4760,19 @@
           const availableColHeight = Math.max(120, footerY - cursorY - 24);
           const maxLinesPerCol = Math.max(1, Math.floor(availableColHeight / lineHeight));
 
-          left.slice(0, maxLinesPerCol).forEach((line, i) => {
+          // Preenche a coluna esquerda e, se houver excedente, continua suavemente na coluna direita
+          const leftLines = left.slice(0, maxLinesPerCol);
+          const leftOverflow = left.slice(maxLinesPerCol);
+          const rightLines = [...leftOverflow, ...right].slice(0, maxLinesPerCol);
+
+          leftLines.forEach((line, i) => {
             if (line) {
               ctx.fillText(line, padX, cursorY + i * lineHeight);
             }
           });
 
           const rightX = padX + colWidth + colGap;
-          right.slice(0, maxLinesPerCol).forEach((line, i) => {
+          rightLines.forEach((line, i) => {
             if (line) {
               ctx.fillText(line, rightX, cursorY + i * lineHeight);
             }
@@ -4925,69 +4967,17 @@
       }
     }
 
-    function openPlansView() {
-      const plansView = document.getElementById('plans-view');
-      if (!plansView) return;
-      setPlansBillingCycle(plansBillingCycle || 'monthly');
-      updatePlansUI();
-      plansView.classList.remove('hidden');
-    }
-
-    function closePlansView() {
-      const plansView = document.getElementById('plans-view');
-      if (plansView) plansView.classList.add('hidden');
-    }
-
-    function setPlansBillingCycle(cycle) {
-      plansBillingCycle = cycle === 'yearly' ? 'yearly' : 'monthly';
-      const pill = document.getElementById('billing-toggle-pill');
-      const monthlyBtn = document.getElementById('billing-toggle-monthly');
-      const yearlyBtn = document.getElementById('billing-toggle-yearly');
-      const proPrice = document.getElementById('plan-pro-price');
-      const proPeriod = document.getElementById('plan-pro-period');
-      const proBadge = document.getElementById('plan-pro-badge');
-      const proTrialNote = document.getElementById('plan-pro-trial-note');
-      const subPrice = document.getElementById('plan-sublime-price');
-      const subPeriod = document.getElementById('plan-sublime-period');
-      const ultraBadge = document.getElementById('plan-ultra-savings');
-      const ultraNote = document.getElementById('plan-ultra-savings-note');
-
-      const isYearly = plansBillingCycle === 'yearly';
-      if (pill) {
-        pill.classList.toggle('translate-x-full', isYearly);
-        pill.classList.toggle('translate-x-0', !isYearly);
-      }
-      if (monthlyBtn) {
-        monthlyBtn.setAttribute('aria-pressed', String(!isYearly));
-        monthlyBtn.classList.toggle('text-black', !isYearly);
-        monthlyBtn.classList.toggle('text-ink-muted', isYearly);
-        monthlyBtn.classList.toggle('dark:text-ink-darkMuted', isYearly);
-      }
-      if (yearlyBtn) {
-        yearlyBtn.setAttribute('aria-pressed', String(isYearly));
-        yearlyBtn.classList.toggle('text-black', isYearly);
-        yearlyBtn.classList.toggle('text-ink-muted', !isYearly);
-        yearlyBtn.classList.toggle('dark:text-ink-darkMuted', !isYearly);
-      }
-
-      if (isYearly) {
-        if (proPrice) proPrice.textContent = 'R$ 9,00';
-        if (proPeriod) proPeriod.textContent = '/ mês';
-        if (proBadge) proBadge.classList.remove('hidden');
-        if (proTrialNote) proTrialNote.textContent = 'Cobrado R$ 108,00 anualmente';
-        if (subPrice) subPrice.textContent = 'R$ 42';
-        if (subPeriod) subPeriod.textContent = '/ mês';
-        if (ultraBadge) ultraBadge.classList.remove('hidden');
-        if (ultraNote) ultraNote.classList.remove('hidden');
-      } else {
-        if (proPrice) proPrice.textContent = 'R$ 12,90';
-        if (proPeriod) proPeriod.textContent = '/ mês';
-        if (proBadge) proBadge.classList.add('hidden');
-        if (proTrialNote) proTrialNote.textContent = 'Teste grátis por 7 dias, depois 12,90/mês';
-        if (subPrice) subPrice.textContent = 'R$ 60';
-        if (subPeriod) subPeriod.textContent = '/ mês';
-        if (ultraBadge) ultraBadge.classList.add('hidden');
-        if (ultraNote) ultraNote.classList.add('hidden');
+    function setExportFormat(format) {
+      try {
+        if (!appState.pngFrameConfig || typeof appState.pngFrameConfig !== 'object') {
+          appState.pngFrameConfig = { authorName: '', poeticTag: 'Errante', frameTheme: 'dark', exportFormat: 'png' };
+        }
+        appState.pngFrameConfig.exportFormat = format === 'pdf' ? 'pdf' : 'png';
+        currentPdfPreviewPageIndex = 0;
+        saveState();
+        renderPngFramePreview();
+      } catch (err) {
+        console.error('Erro ao alterar formato de exportação:', err);
       }
     }
 
