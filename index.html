@@ -307,18 +307,27 @@
     }
 
     /* Fluxo natural e sem cortes abruptos na prévia de exportação (PNG e PDF) */
+    #png-preview-pages-list,
+    .pdf-carousel-slide,
     #png-preview-card,
     .pdf-carousel-slide > div {
       min-width: 0;
+      max-width: 100%;
       overflow-wrap: break-word;
+      word-wrap: break-word;
       word-break: normal;
     }
 
     #png-preview-poem-body,
     .pdf-carousel-slide > div > div:first-child {
+      width: 100%;
+      height: auto;
+      min-height: 0;
+      max-height: none;
+      overflow: visible;
       overflow-wrap: break-word;
+      word-wrap: break-word;
       word-break: normal;
-      hyphens: auto;
     }
   </style>
 </head>
@@ -719,7 +728,7 @@
           <div id="png-preview-pages-list" class="w-full flex flex-col items-center gap-4 max-h-[65vh] overflow-y-auto px-1">
             <div
               id="png-preview-card"
-              class="w-full max-w-[420px] min-h-[340px] aspect-[4/5] rounded-2xl p-6 sm:p-8 flex flex-col justify-between shadow-lg transition-colors duration-200"
+              class="w-full max-w-[420px] min-h-[340px] rounded-2xl p-6 sm:p-8 flex flex-col justify-between shadow-lg transition-colors duration-200"
             >
               <!-- 1. Cabeçalho do quadro -->
               <div class="space-y-1 shrink-0 min-w-0">
@@ -4480,8 +4489,8 @@
 
         if (cardEl) {
           const aspectClass = activeFormat === 'pdf'
-            ? 'w-[280px] sm:w-[320px] max-w-full min-h-[380px] aspect-[210/297] snap-center'
-            : 'w-full max-w-[420px] min-h-[340px] aspect-[4/5]';
+            ? 'w-full max-w-[420px] min-h-[380px] snap-center'
+            : 'w-full max-w-[420px] min-h-[340px]';
           cardEl.className = `${aspectClass} rounded-2xl p-6 sm:p-8 flex flex-col justify-between shadow-lg transition-colors duration-200 ${surfaceClasses}`;
           cardEl.style.backgroundColor = isLight ? '#FFFFFF' : '#171717';
           cardEl.style.color = isLight ? '#18181B' : '#F5F5F5';
@@ -4536,10 +4545,10 @@
         }
 
         if (activeFormat === 'pdf') {
-          pagesListContainer.className = 'w-full min-h-[390px] flex flex-row items-center gap-4 overflow-x-auto snap-x snap-mandatory scroll-smooth px-2 py-2';
+          pagesListContainer.className = 'w-full min-h-[390px] flex flex-row items-stretch gap-4 overflow-x-auto snap-x snap-mandatory scroll-smooth px-2 py-2';
           if (cardEl) {
             const firstSlide = document.createElement('div');
-            firstSlide.className = 'pdf-carousel-slide w-full min-w-full shrink-0 snap-center flex justify-center items-center';
+            firstSlide.className = 'pdf-carousel-slide w-full min-w-full shrink-0 snap-center flex justify-center items-stretch';
             pagesListContainer.appendChild(firstSlide);
             firstSlide.appendChild(cardEl);
           }
@@ -4547,10 +4556,10 @@
             pdfPages.slice(1).forEach((pageContent, idx) => {
               const pageNumber = idx + 2;
               const slideWrapper = document.createElement('div');
-              slideWrapper.className = 'pdf-carousel-slide w-full min-w-full shrink-0 snap-center flex justify-center items-center';
+              slideWrapper.className = 'pdf-carousel-slide w-full min-w-full shrink-0 snap-center flex justify-center items-stretch';
 
               const pageEl = document.createElement('div');
-              pageEl.className = `w-[280px] sm:w-[320px] max-w-full min-h-[380px] aspect-[210/297] rounded-2xl p-6 sm:p-8 flex flex-col justify-between shadow-lg transition-colors duration-200 ${surfaceClasses}`;
+              pageEl.className = `w-full max-w-[420px] min-h-[380px] rounded-2xl p-6 sm:p-8 flex flex-col justify-between shadow-lg transition-colors duration-200 ${surfaceClasses}`;
               pageEl.style.backgroundColor = isLight ? '#FFFFFF' : '#171717';
               pageEl.style.color = isLight ? '#18181B' : '#F5F5F5';
 
