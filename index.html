@@ -3111,7 +3111,11 @@
         openIcon.src = normalized === 'dark' ? './icon6.png' : './icon5.png';
       }
 
-      renderPngFramePreview();
+      try {
+        renderPngFramePreview();
+      } catch (err) {
+        console.warn('Falha ao atualizar prévia durante troca de tema:', err);
+      }
       saveState();
       requestAnimationFrame(() => {
         htmlEl.classList.remove('theme-switching');
@@ -4315,258 +4319,266 @@
     function renderPngFramePreview() {
       const modal = document.getElementById('png-frame-modal');
       if (!modal) return;
-      initPdfHorizontalCarouselListeners();
 
-      if (!appState.pngFrameConfig) {
-        appState.pngFrameConfig = { authorName: '', poeticTag: 'Errante', frameTheme: null };
-      }
+      try {
+        initPdfHorizontalCarouselListeners();
 
-      const hasProAccess = appState.plan === 'pro' || appState.plan === 'ultra' || isDailyTrialActive();
-      const proStatusEl = document.getElementById('png-pro-tags-status');
-      if (proStatusEl) {
-        proStatusEl.textContent = hasProAccess ? 'Liberado' : 'Exclusivo Pro';
-      }
-      document.querySelectorAll('.png-pro-tag-btn').forEach((btn) => {
-        btn.classList.toggle('opacity-65', !hasProAccess);
-      });
-
-      const activeTheme = appState.pngFrameConfig.frameTheme || appState.theme || 'dark';
-      const isLight = activeTheme === 'light';
-      const authorRaw = (appState.pngFrameConfig.authorName || '').trim() || 'Autor';
-      const selectedTagClean = String(appState.pngFrameConfig.poeticTag || '')
-        .replace(/^["“”«»']+|["“”«»']+$/g, '')
-        .trim() || 'Errante';
-      const quotedTag = formatPoeticQuotedTag(selectedTagClean);
-
-      document.querySelectorAll('.png-tag-btn').forEach((btn) => {
-        const btnTag = (btn.getAttribute('data-poetic-tag') || '').trim();
-        const isSelected = btnTag === selectedTagClean;
-        btn.setAttribute('aria-pressed', String(isSelected));
-
-        btn.classList.toggle('bg-accent', isSelected);
-        btn.classList.toggle('dark:bg-accent-light', isSelected);
-        btn.classList.toggle('text-white', isSelected);
-        btn.classList.toggle('dark:text-zinc-950', isSelected);
-        btn.classList.toggle('border-accent', isSelected);
-        btn.classList.toggle('dark:border-accent-light', isSelected);
-        btn.classList.toggle('font-medium', isSelected);
-        btn.classList.toggle('shadow-xs', isSelected);
-
-        btn.classList.toggle('bg-paper-subtle', !isSelected);
-        btn.classList.toggle('dark:bg-paper-dark', !isSelected);
-        btn.classList.toggle('text-ink-light', !isSelected);
-        btn.classList.toggle('dark:text-ink-dark', !isSelected);
-      });
-
-      const { title, body } = getPngFrameSourceContent();
-      const metrics = computePngTypographyMetrics(body, title);
-
-      const cardEl = document.getElementById('png-preview-card');
-      const authorEl = document.getElementById('png-preview-author');
-      const tagEl = document.getElementById('png-preview-tag');
-      const titleEl = document.getElementById('png-preview-poem-title');
-      const bodyEl = document.getElementById('png-preview-poem-body');
-      const brandIconEl = document.getElementById('png-preview-brand-icon');
-      const fitNoteEl = document.getElementById('png-frame-fit-note');
-      const darkBtn = document.getElementById('png-theme-dark-btn');
-      const lightBtn = document.getElementById('png-theme-light-btn');
-      const themeThumb = document.getElementById('png-theme-capsule-thumb');
-      const pdfFormatBtn = document.getElementById('export-format-pdf-btn');
-      const pngFormatBtn = document.getElementById('export-format-png-btn');
-      const formatThumb = document.getElementById('export-format-capsule-thumb');
-      const activeFormat = (appState.pngFrameConfig && appState.pngFrameConfig.exportFormat) === 'pdf' ? 'pdf' : 'png';
-      const pagesListContainer = document.getElementById('png-preview-pages-list');
-      const extraPagesContainer = document.getElementById('pdf-preview-extra-pages');
-      const footerLeftEl = document.getElementById('png-preview-footer-left');
-      const footerRightEl = document.getElementById('png-preview-footer-right');
-
-      if (extraPagesContainer) {
-        extraPagesContainer.innerHTML = '';
-      }
-      if (pagesListContainer) {
-        Array.from(pagesListContainer.querySelectorAll('.pdf-carousel-slide')).forEach((el) => el.remove());
-      }
-
-      if (themeThumb) {
-        themeThumb.style.transform = isLight ? 'translateX(100%)' : 'translateX(0%)';
-      }
-      if (darkBtn) {
-        darkBtn.setAttribute('aria-pressed', String(!isLight));
-        darkBtn.classList.toggle('text-white', !isLight);
-        darkBtn.classList.toggle('dark:text-zinc-950', !isLight);
-        darkBtn.classList.toggle('text-ink-muted', isLight);
-        darkBtn.classList.toggle('dark:text-ink-darkMuted', isLight);
-      }
-      if (lightBtn) {
-        lightBtn.setAttribute('aria-pressed', String(isLight));
-        lightBtn.classList.toggle('text-white', isLight);
-        lightBtn.classList.toggle('dark:text-zinc-950', isLight);
-        lightBtn.classList.toggle('text-ink-muted', !isLight);
-        lightBtn.classList.toggle('dark:text-ink-darkMuted', !isLight);
-      }
-
-      if (formatThumb) {
-        formatThumb.style.transform = activeFormat === 'png' ? 'translateX(100%)' : 'translateX(0%)';
-      }
-      if (pdfFormatBtn) {
-        const isPdf = activeFormat === 'pdf';
-        pdfFormatBtn.setAttribute('aria-pressed', String(isPdf));
-        pdfFormatBtn.classList.toggle('text-white', isPdf);
-        pdfFormatBtn.classList.toggle('dark:text-zinc-950', isPdf);
-        pdfFormatBtn.classList.toggle('text-ink-muted', !isPdf);
-        pdfFormatBtn.classList.toggle('dark:text-ink-darkMuted', !isPdf);
-      }
-      if (pngFormatBtn) {
-        const isPng = activeFormat === 'png';
-        pngFormatBtn.setAttribute('aria-pressed', String(isPng));
-        pngFormatBtn.classList.toggle('text-white', isPng);
-        pngFormatBtn.classList.toggle('dark:text-zinc-950', isPng);
-        pngFormatBtn.classList.toggle('text-ink-muted', !isPng);
-        pngFormatBtn.classList.toggle('dark:text-ink-darkMuted', !isPng);
-      }
-
-      if (cardEl) {
-        const aspectClass = activeFormat === 'pdf'
-          ? 'w-[280px] sm:w-[320px] max-w-full min-h-[380px] aspect-[210/297] snap-center'
-          : 'w-full max-w-[420px] min-h-[340px] aspect-[4/5]';
-        cardEl.className = `${aspectClass} rounded-2xl p-6 sm:p-8 flex flex-col justify-between shadow-lg transition-all duration-200 ${
-          isLight
-            ? 'bg-white text-zinc-900 border border-zinc-200'
-            : 'bg-[#171717] text-zinc-100 border border-zinc-800'
-        }`;
-      }
-      if (authorEl) {
-        authorEl.textContent = authorRaw;
-        authorEl.className = `text-sm sm:text-base font-semibold tracking-wide ${isLight ? 'text-zinc-900' : 'text-zinc-100'}`;
-      }
-      if (tagEl) {
-        tagEl.textContent = quotedTag;
-        tagEl.className = `font-serif italic text-xs sm:text-sm font-normal opacity-60 ${isLight ? 'text-zinc-600' : 'text-zinc-400'}`;
-      }
-      if (titleEl) {
-        if (title) {
-          titleEl.textContent = title;
-          titleEl.classList.remove('hidden');
-        } else {
-          titleEl.textContent = '';
-          titleEl.classList.add('hidden');
-        }
-      }
-      if (bodyEl) {
-        const pdfPages = buildPdfPageChunks(body, metrics.useTwoColumns);
-        totalPdfPreviewPages = pdfPages.length;
-        if (currentPdfPreviewPageIndex >= totalPdfPreviewPages) {
-          currentPdfPreviewPageIndex = Math.max(0, totalPdfPreviewPages - 1);
+        if (!appState.pngFrameConfig) {
+          appState.pngFrameConfig = { authorName: '', poeticTag: 'Errante', frameTheme: null, exportFormat: 'png' };
         }
 
-        const firstPageBody = activeFormat === 'pdf' ? pdfPages[0] : body;
-        const pdfVerticalSingleCol = activeFormat === 'pdf';
-        const applyTwoCols = !pdfVerticalSingleCol && metrics.useTwoColumns && Boolean(firstPageBody);
-
-        bodyEl.textContent = firstPageBody || 'Seus versos aparecerão aqui...';
-        bodyEl.style.fontSize = `${metrics.previewFontPx}px`;
-        bodyEl.style.lineHeight = applyTwoCols ? '1.5' : '1.65';
-        bodyEl.style.columnCount = applyTwoCols ? '2' : '1';
-        bodyEl.style.columnGap = applyTwoCols ? '1.25rem' : 'normal';
-        bodyEl.className = `font-serif whitespace-pre-wrap break-words ${body ? (isLight ? 'text-zinc-800' : 'text-zinc-100') : (isLight ? 'italic text-zinc-400' : 'italic text-zinc-500')}`;
-
-        if (footerLeftEl) {
-          footerLeftEl.textContent = activeFormat === 'pdf' ? '1' : 'Brecha';
+        const hasProAccess = appState.plan === 'pro' || appState.plan === 'ultra' || isDailyTrialActive();
+        const proStatusEl = document.getElementById('png-pro-tags-status');
+        if (proStatusEl) {
+          proStatusEl.textContent = hasProAccess ? 'Liberado' : 'Exclusivo Pro';
         }
-        if (footerRightEl) {
-          footerRightEl.classList.toggle('hidden', activeFormat === 'pdf');
-          if (activeFormat !== 'pdf' && brandIconEl) {
-            brandIconEl.src = isLight ? './icon5.png' : './icon9.png';
-          }
-        }
+        document.querySelectorAll('.png-pro-tag-btn').forEach((btn) => {
+          btn.classList.toggle('opacity-65', !hasProAccess);
+        });
 
+        const activeTheme = appState.pngFrameConfig.frameTheme || appState.theme || 'dark';
+        const isLight = activeTheme === 'light';
+        const authorRaw = (appState.pngFrameConfig.authorName || '').trim() || 'Autor';
+        const selectedTagClean = String(appState.pngFrameConfig.poeticTag || '')
+          .replace(/^["“”«»']+|["“”«»']+$/g, '')
+          .trim() || 'Errante';
+        const quotedTag = formatPoeticQuotedTag(selectedTagClean);
+
+        document.querySelectorAll('.png-tag-btn').forEach((btn) => {
+          const btnTag = (btn.getAttribute('data-poetic-tag') || '').trim();
+          const isSelected = btnTag === selectedTagClean;
+          btn.setAttribute('aria-pressed', String(isSelected));
+
+          btn.classList.toggle('bg-accent', isSelected);
+          btn.classList.toggle('dark:bg-accent-light', isSelected);
+          btn.classList.toggle('text-white', isSelected);
+          btn.classList.toggle('dark:text-zinc-950', isSelected);
+          btn.classList.toggle('border-accent', isSelected);
+          btn.classList.toggle('dark:border-accent-light', isSelected);
+          btn.classList.toggle('font-medium', isSelected);
+          btn.classList.toggle('shadow-xs', isSelected);
+
+          btn.classList.toggle('bg-paper-subtle', !isSelected);
+          btn.classList.toggle('dark:bg-paper-dark', !isSelected);
+          btn.classList.toggle('text-ink-light', !isSelected);
+          btn.classList.toggle('dark:text-ink-dark', !isSelected);
+        });
+
+        const { title, body } = getPngFrameSourceContent();
+        const metrics = computePngTypographyMetrics(body, title);
+
+        const cardEl = document.getElementById('png-preview-card');
+        const authorEl = document.getElementById('png-preview-author');
+        const tagEl = document.getElementById('png-preview-tag');
+        const titleEl = document.getElementById('png-preview-poem-title');
+        const bodyEl = document.getElementById('png-preview-poem-body');
+        const brandIconEl = document.getElementById('png-preview-brand-icon');
+        const fitNoteEl = document.getElementById('png-frame-fit-note');
+        const darkBtn = document.getElementById('png-theme-dark-btn');
+        const lightBtn = document.getElementById('png-theme-light-btn');
+        const themeThumb = document.getElementById('png-theme-capsule-thumb');
+        const pdfFormatBtn = document.getElementById('export-format-pdf-btn');
+        const pngFormatBtn = document.getElementById('export-format-png-btn');
+        const formatThumb = document.getElementById('export-format-capsule-thumb');
+        const activeFormat = (appState.pngFrameConfig && appState.pngFrameConfig.exportFormat) === 'pdf' ? 'pdf' : 'png';
+        const pagesListContainer = document.getElementById('png-preview-pages-list');
+        const extraPagesContainer = document.getElementById('pdf-preview-extra-pages');
+        const footerLeftEl = document.getElementById('png-preview-footer-left');
+        const footerRightEl = document.getElementById('png-preview-footer-right');
+
+        if (extraPagesContainer) {
+          extraPagesContainer.innerHTML = '';
+        }
         if (pagesListContainer) {
-          if (activeFormat === 'pdf') {
-            pagesListContainer.className = 'w-full min-h-[390px] flex flex-row items-center gap-4 overflow-x-auto snap-x snap-mandatory scroll-smooth px-2 py-2';
-            if (cardEl) {
-              cardEl.classList.remove('hidden');
-              let firstSlide = cardEl.parentElement && cardEl.parentElement.classList.contains('pdf-carousel-slide')
-                ? cardEl.parentElement
-                : null;
-              if (!firstSlide) {
-                firstSlide = document.createElement('div');
-                firstSlide.className = 'pdf-carousel-slide w-full min-w-full shrink-0 snap-center flex justify-center items-center';
-                if (cardEl.parentElement === pagesListContainer) {
-                  pagesListContainer.insertBefore(firstSlide, cardEl);
+          Array.from(pagesListContainer.querySelectorAll('.pdf-carousel-slide')).forEach((el) => el.remove());
+        }
+
+        if (themeThumb) {
+          themeThumb.style.transform = isLight ? 'translateX(100%)' : 'translateX(0%)';
+        }
+        if (darkBtn) {
+          darkBtn.setAttribute('aria-pressed', String(!isLight));
+          darkBtn.classList.toggle('text-white', !isLight);
+          darkBtn.classList.toggle('dark:text-zinc-950', !isLight);
+          darkBtn.classList.toggle('text-ink-muted', isLight);
+          darkBtn.classList.toggle('dark:text-ink-darkMuted', isLight);
+        }
+        if (lightBtn) {
+          lightBtn.setAttribute('aria-pressed', String(isLight));
+          lightBtn.classList.toggle('text-white', isLight);
+          lightBtn.classList.toggle('dark:text-zinc-950', isLight);
+          lightBtn.classList.toggle('text-ink-muted', !isLight);
+          lightBtn.classList.toggle('dark:text-ink-darkMuted', !isLight);
+        }
+
+        if (formatThumb) {
+          formatThumb.style.transform = activeFormat === 'png' ? 'translateX(100%)' : 'translateX(0%)';
+        }
+        if (pdfFormatBtn) {
+          const isPdf = activeFormat === 'pdf';
+          pdfFormatBtn.setAttribute('aria-pressed', String(isPdf));
+          pdfFormatBtn.classList.toggle('text-white', isPdf);
+          pdfFormatBtn.classList.toggle('dark:text-zinc-950', isPdf);
+          pdfFormatBtn.classList.toggle('text-ink-muted', !isPdf);
+          pdfFormatBtn.classList.toggle('dark:text-ink-darkMuted', !isPdf);
+        }
+        if (pngFormatBtn) {
+          const isPng = activeFormat === 'png';
+          pngFormatBtn.setAttribute('aria-pressed', String(isPng));
+          pngFormatBtn.classList.toggle('text-white', isPng);
+          pngFormatBtn.classList.toggle('dark:text-zinc-950', isPng);
+          pngFormatBtn.classList.toggle('text-ink-muted', !isPng);
+          pngFormatBtn.classList.toggle('dark:text-ink-darkMuted', !isPng);
+        }
+
+        if (cardEl) {
+          const aspectClass = activeFormat === 'pdf'
+            ? 'w-[280px] sm:w-[320px] max-w-full min-h-[380px] aspect-[210/297] snap-center'
+            : 'w-full max-w-[420px] min-h-[340px] aspect-[4/5]';
+          cardEl.className = `${aspectClass} rounded-2xl p-6 sm:p-8 flex flex-col justify-between shadow-lg transition-all duration-200 ${
+            isLight
+              ? 'bg-white text-zinc-900 border border-zinc-200'
+              : 'bg-[#171717] text-zinc-100 border border-zinc-800'
+          }`;
+        }
+        if (authorEl) {
+          authorEl.textContent = authorRaw;
+          authorEl.className = `text-sm sm:text-base font-semibold tracking-wide ${isLight ? 'text-zinc-900' : 'text-zinc-100'}`;
+        }
+        if (tagEl) {
+          tagEl.textContent = quotedTag;
+          tagEl.className = `font-serif italic text-xs sm:text-sm font-normal opacity-60 ${isLight ? 'text-zinc-600' : 'text-zinc-400'}`;
+        }
+        if (titleEl) {
+          if (title) {
+            titleEl.textContent = title;
+            titleEl.classList.remove('hidden');
+          } else {
+            titleEl.textContent = '';
+            titleEl.classList.add('hidden');
+          }
+        }
+        if (bodyEl) {
+          const pdfPages = buildPdfPageChunks(body, metrics.useTwoColumns);
+          totalPdfPreviewPages = Array.isArray(pdfPages) && pdfPages.length > 0 ? pdfPages.length : 1;
+          if (currentPdfPreviewPageIndex >= totalPdfPreviewPages) {
+            currentPdfPreviewPageIndex = Math.max(0, totalPdfPreviewPages - 1);
+          }
+
+          const firstPageBody = activeFormat === 'pdf' ? (pdfPages[0] || '') : body;
+          const pdfVerticalSingleCol = activeFormat === 'pdf';
+          const applyTwoCols = !pdfVerticalSingleCol && metrics.useTwoColumns && Boolean(firstPageBody);
+
+          bodyEl.textContent = firstPageBody || 'Seus versos aparecerão aqui...';
+          bodyEl.style.fontSize = `${metrics.previewFontPx}px`;
+          bodyEl.style.lineHeight = applyTwoCols ? '1.5' : '1.65';
+          bodyEl.style.columnCount = applyTwoCols ? '2' : '1';
+          bodyEl.style.columnGap = applyTwoCols ? '1.25rem' : 'normal';
+          bodyEl.className = `font-serif whitespace-pre-wrap break-words ${body ? (isLight ? 'text-zinc-800' : 'text-zinc-100') : (isLight ? 'italic text-zinc-400' : 'italic text-zinc-500')}`;
+
+          if (footerLeftEl) {
+            footerLeftEl.textContent = activeFormat === 'pdf' ? '1' : 'Brecha';
+          }
+          if (footerRightEl) {
+            footerRightEl.classList.toggle('hidden', activeFormat === 'pdf');
+            if (activeFormat !== 'pdf' && brandIconEl) {
+              brandIconEl.src = isLight ? './icon5.png' : './icon9.png';
+            }
+          }
+
+          if (pagesListContainer) {
+            if (activeFormat === 'pdf') {
+              pagesListContainer.className = 'w-full min-h-[390px] flex flex-row items-center gap-4 overflow-x-auto snap-x snap-mandatory scroll-smooth px-2 py-2';
+              if (cardEl) {
+                cardEl.classList.remove('hidden');
+                let firstSlide = cardEl.parentElement && cardEl.parentElement.classList.contains('pdf-carousel-slide')
+                  ? cardEl.parentElement
+                  : null;
+                if (!firstSlide) {
+                  firstSlide = document.createElement('div');
+                  firstSlide.className = 'pdf-carousel-slide w-full min-w-full shrink-0 snap-center flex justify-center items-center';
+                  if (cardEl.parentElement === pagesListContainer) {
+                    pagesListContainer.insertBefore(firstSlide, cardEl);
+                  } else {
+                    pagesListContainer.appendChild(firstSlide);
+                  }
+                  if (cardEl.parentElement !== firstSlide) {
+                    firstSlide.appendChild(cardEl);
+                  }
                 } else {
-                  pagesListContainer.appendChild(firstSlide);
+                  firstSlide.className = 'pdf-carousel-slide w-full min-w-full shrink-0 snap-center flex justify-center items-center';
                 }
-                firstSlide.appendChild(cardEl);
-              } else {
-                firstSlide.className = 'pdf-carousel-slide w-full min-w-full shrink-0 snap-center flex justify-center items-center';
+                firstSlide.classList.remove('hidden');
               }
-              firstSlide.classList.remove('hidden');
-            }
-            if (pdfPages.length > 1) {
-              pdfPages.slice(1).forEach((pageContent, idx) => {
-                const pageNumber = idx + 2;
-                const totalPages = pdfPages.length;
-                const slideWrapper = document.createElement('div');
-                slideWrapper.className = 'pdf-carousel-slide w-full min-w-full shrink-0 snap-center flex justify-center items-center';
+              if (pdfPages.length > 1) {
+                pdfPages.slice(1).forEach((pageContent, idx) => {
+                  const pageNumber = idx + 2;
+                  const slideWrapper = document.createElement('div');
+                  slideWrapper.className = 'pdf-carousel-slide w-full min-w-full shrink-0 snap-center flex justify-center items-center';
 
-                const pageEl = document.createElement('div');
-                pageEl.className = `w-[280px] sm:w-[320px] max-w-full min-h-[380px] aspect-[210/297] rounded-2xl p-6 sm:p-8 flex flex-col justify-between shadow-lg transition-all duration-200 ${
-                  isLight
-                    ? 'bg-white text-zinc-900 border border-zinc-200'
-                    : 'bg-[#171717] text-zinc-100 border border-zinc-800'
-                }`;
+                  const pageEl = document.createElement('div');
+                  pageEl.className = `w-[280px] sm:w-[320px] max-w-full min-h-[380px] aspect-[210/297] rounded-2xl p-6 sm:p-8 flex flex-col justify-between shadow-lg transition-all duration-200 ${
+                    isLight
+                      ? 'bg-white text-zinc-900 border border-zinc-200'
+                      : 'bg-[#171717] text-zinc-100 border border-zinc-800'
+                  }`;
 
-                const pageText = document.createElement('div');
-                pageText.className = `font-serif whitespace-pre-wrap break-words my-auto ${isLight ? 'text-zinc-800' : 'text-zinc-100'}`;
-                pageText.style.fontSize = `${metrics.previewFontPx}px`;
-                pageText.style.lineHeight = '1.65';
-                pageText.style.columnCount = '1';
-                pageText.style.columnGap = 'normal';
-                pageText.textContent = pageContent;
+                  const pageText = document.createElement('div');
+                  pageText.className = `font-serif whitespace-pre-wrap break-words my-auto ${isLight ? 'text-zinc-800' : 'text-zinc-100'}`;
+                  pageText.style.fontSize = `${metrics.previewFontPx}px`;
+                  pageText.style.lineHeight = '1.65';
+                  pageText.style.columnCount = '1';
+                  pageText.style.columnGap = 'normal';
+                  pageText.textContent = pageContent;
 
-                const footerEl = document.createElement('div');
-                footerEl.className = 'pt-3 flex items-center justify-between text-[10px] opacity-65 shrink-0';
-                footerEl.innerHTML = `<span>${pageNumber}</span><span>A4</span>`;
+                  const footerEl = document.createElement('div');
+                  footerEl.className = 'pt-3 flex items-center justify-between text-[10px] opacity-65 shrink-0';
+                  footerEl.innerHTML = `<span>${pageNumber}</span><span>A4</span>`;
 
-                pageEl.appendChild(pageText);
-                pageEl.appendChild(footerEl);
-                slideWrapper.appendChild(pageEl);
-                pagesListContainer.appendChild(slideWrapper);
-              });
-            }
-            goToPdfPreviewPage(currentPdfPreviewPageIndex, false);
-          } else {
-            if (cardEl && cardEl.parentElement && cardEl.parentElement.classList.contains('pdf-carousel-slide')) {
-              const parentSlide = cardEl.parentElement;
-              const grandParent = parentSlide.parentElement;
-              if (grandParent === pagesListContainer) {
-                pagesListContainer.insertBefore(cardEl, parentSlide);
-              } else if (grandParent) {
-                grandParent.insertBefore(cardEl, parentSlide);
-              } else {
-                pagesListContainer.appendChild(cardEl);
+                  pageEl.appendChild(pageText);
+                  pageEl.appendChild(footerEl);
+                  slideWrapper.appendChild(pageEl);
+                  pagesListContainer.appendChild(slideWrapper);
+                });
               }
-              parentSlide.remove();
+              goToPdfPreviewPage(currentPdfPreviewPageIndex, false);
+            } else {
+              if (cardEl && cardEl.parentElement && cardEl.parentElement.classList.contains('pdf-carousel-slide')) {
+                const parentSlide = cardEl.parentElement;
+                const grandParent = parentSlide.parentElement;
+                if (grandParent === pagesListContainer) {
+                  pagesListContainer.insertBefore(cardEl, parentSlide);
+                } else if (grandParent) {
+                  grandParent.insertBefore(cardEl, parentSlide);
+                } else {
+                  pagesListContainer.appendChild(cardEl);
+                }
+                if (parentSlide.parentNode) {
+                  parentSlide.remove();
+                }
+              }
+              pagesListContainer.className = 'w-full min-h-[350px] flex flex-col items-center justify-center py-2 px-1';
+              pagesListContainer.scrollLeft = 0;
+              currentPdfPreviewPageIndex = 0;
             }
-            pagesListContainer.className = 'w-full min-h-[350px] flex flex-col items-center justify-center py-2 px-1';
-            pagesListContainer.scrollLeft = 0;
-            currentPdfPreviewPageIndex = 0;
+          }
+
+          updatePdfCarouselControls();
+
+          if (fitNoteEl) {
+            if (activeFormat === 'pdf') {
+              fitNoteEl.textContent = pdfPages.length > 1
+                ? `Modo PDF (folha A4 vertical): ${pdfPages.length} páginas prontas para arrastar para o lado.`
+                : 'Modo PDF (folha A4 vertical): página 1 de 1 em coluna única na prévia.';
+            } else {
+              fitNoteEl.textContent = metrics.useTwoColumns
+                ? 'Modo PNG (4:5): texto comprido dividido em duas colunas na prévia e no quadro.'
+                : 'Modo PNG (4:5): prévia do quadro pronta para baixar.';
+            }
           }
         }
-
-        updatePdfCarouselControls();
-
-        if (fitNoteEl) {
-          if (activeFormat === 'pdf') {
-            fitNoteEl.textContent = pdfPages.length > 1
-              ? `Modo PDF (folha A4 vertical): ${pdfPages.length} páginas prontas para arrastar para o lado.`
-              : 'Modo PDF (folha A4 vertical): página 1 de 1 em coluna única na prévia.';
-          } else {
-            fitNoteEl.textContent = metrics.useTwoColumns
-              ? 'Modo PNG (4:5): texto comprido dividido em duas colunas na prévia e no quadro.'
-              : 'Modo PNG (4:5): prévia do quadro pronta para baixar.';
-          }
-        }
+      } catch (err) {
+        console.error('Erro ao renderizar prévia do quadro:', err);
       }
     }
 
