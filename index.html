@@ -3165,18 +3165,116 @@
       }
     }
 
-    function showToast(message) {
-      const container = document.getElementById('toast-container');
-      if (!container) return;
-      const toast = document.createElement('div');
-      toast.className = 'px-4 py-2 rounded-full text-xs font-medium bg-ink-light text-white dark:bg-white dark:text-black shadow-lg border border-black/10 dark:border-white/20 animate-rhyme';
-      toast.textContent = message;
-      container.appendChild(toast);
-      setTimeout(() => {
-        toast.style.opacity = '0';
-        toast.style.transition = 'opacity 0.25s ease';
-        setTimeout(() => toast.remove(), 260);
-      }, 2800);
+    function initMobileSidebarSwipeGesture() {
+      const sidebar = document.getElementById('left-sidebar');
+      if (!sidebar) return;
+
+      let startX = 0;
+      let startY = 0;
+      let currentX = 0;
+      let tracking = false;
+      let mode = ''; // 'open' ou 'close'
+      let isDragging = false;
+
+      const resetInlineStyles = () => {
+        sidebar.style.transition = '';
+        sidebar.style.transform = '';
+      };
+
+      document.addEventListener('touchstart', (e) => {
+        if (isDesktopViewport() || !e.touches || e.touches.length !== 1) return;
+
+        const touch = e.touches[0];
+        const isClosed = sidebar.classList.contains('hidden') || sidebar.classList.contains('w-0');
+
+        startX = touch.clientX;
+        startY = touch.clientY;
+        currentX = startX;
+        isDragging = false;
+
+        if (isClosed && startX <= 42) {
+          tracking = true;
+          mode = 'open';
+        } else if (!isClosed && (sidebar.contains(e.target) || startX <= window.innerWidth * 0.85)) {
+          tracking = true;
+          mode = 'close';
+        } else {
+          tracking = false;
+          mode = '';
+        }
+      }, { passive: true });
+
+      document.addEventListener('touchmove', (e) => {
+        if (!tracking || isDesktopViewport() || !e.touches || e.touches.length !== 1) return;
+
+        const touch = e.touches[0];
+        const deltaX = touch.clientX - startX;
+        const deltaY = touch.clientY - startY;
+
+        if (!isDragging) {
+          if (Math.abs(deltaY) > Math.abs(deltaX) && Math.abs(deltaY) > 10) {
+            tracking = false;
+            return;
+          }
+          if (Math.abs(deltaX) < 12) return;
+
+          if (mode === 'open' && deltaX > 0) {
+            isDragging = true;
+            setLeftSidebarOpenState(true);
+            sidebar.style.transition = 'none';
+          } else if (mode === 'close' && deltaX < 0) {
+            isDragging = true;
+            sidebar.style.transition = 'none';
+          } else {
+            return;
+          }
+        }
+
+        currentX = touch.clientX;
+        const width = Math.max(1, sidebar.getBoundingClientRect().width || window.innerWidth);
+
+        if (mode === 'open') {
+          const offset = Math.min(0, -width + Math.max(0, deltaX));
+          sidebar.style.transform = `translateX(${offset}px)`;
+        } else if (mode === 'close') {
+          const offset = Math.max(-width, Math.min(0, deltaX));
+          sidebar.style.transform = `translateX(${offset}px)`;
+        }
+      }, { passive: true });
+
+      const finishGesture = () => {
+        if (!tracking) return;
+        const deltaX = currentX - startX;
+        const wasDragging = isDragging;
+        const activeMode = mode;
+
+        tracking = false;
+        isDragging = false;
+        mode = '';
+
+        if (!wasDragging) return;
+
+        const threshold = Math.min(110, window.innerWidth * 0.25);
+        resetInlineStyles();
+
+        if (activeMode === 'open') {
+          if (deltaX >= threshold) {
+            setLeftSidebarOpenState(true);
+            runLeftSidebarStartupLoadingOnce();
+          } else {
+            setLeftSidebarOpenState(false);
+          }
+        } else if (activeMode === 'close') {
+          if (deltaX <= -threshold) {
+            setLeftSidebarOpenState(false);
+          } else {
+            setLeftSidebarOpenState(true);
+          }
+        }
+      };
+
+      document.addEventListener('touchend', finishGesture, { passive: true });
+      document.addEventListener('touchcancel', finishGesture, { passive: true });
     }
 
     function showConfirmModal(title, body, onConfirm) {
@@ -3202,6 +3300,24 @@
         cleanup();
         if (typeof onConfirm === 'function') onConfirm();
       };
+    }
+
+    function showToast(message, durationMs = 2600) {
+      const container = document.getElementById('toast-container');
+      if (!container || !message) return;
+
+      const toast = document.createElement('div');
+      toast.className = 'px-4 py-2 rounded-full text-xs font-medium bg-zinc-900 text-zinc-100 dark:bg-zinc-100 dark:text-zinc-900 shadow-lg border border-zinc-800/40 dark:border-zinc-300/60 transition-all duration-200 animate-rhyme pointer-events-auto';
+      toast.textContent = String(message);
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(6px)';
+        setTimeout(() => {
+          toast.remove();
+        }, 220);
+      }, durationMs);
     }
 
     function renderPoemsList() {
@@ -5053,6 +5169,74 @@
       }
     }
 
+    function openPlansView() {
+      const plansView = document.getElementById('plans-view');
+      if (!plansView) return;
+      plansView.classList.remove('hidden');
+      setPlansBillingCycle(plansBillingCycle || appState.billingCycle || 'monthly');
+      updatePlansUI();
+    }
+
+    function closePlansView() {
+      const plansView = document.getElementById('plans-view');
+      if (!plansView) return;
+      plansView.classList.add('hidden');
+    }
+
+    function setPlansBillingCycle(cycle) {
+      const normalized = cycle === 'yearly' ? 'yearly' : 'monthly';
+      plansBillingCycle = normalized;
+      appState.billingCycle = normalized;
+
+      const pill = document.getElementById('billing-toggle-pill');
+      const monthlyBtn = document.getElementById('billing-toggle-monthly');
+      const yearlyBtn = document.getElementById('billing-toggle-yearly');
+
+      const isYearly = normalized === 'yearly';
+
+      if (pill) {
+        pill.style.transform = isYearly ? 'translateX(100%)' : 'translateX(0%)';
+      }
+      if (monthlyBtn) {
+        monthlyBtn.setAttribute('aria-pressed', String(!isYearly));
+        monthlyBtn.classList.toggle('text-black', !isYearly);
+        monthlyBtn.classList.toggle('text-ink-muted', isYearly);
+        monthlyBtn.classList.toggle('dark:text-ink-darkMuted', isYearly);
+      }
+      if (yearlyBtn) {
+        yearlyBtn.setAttribute('aria-pressed', String(isYearly));
+        yearlyBtn.classList.toggle('text-black', isYearly);
+        yearlyBtn.classList.toggle('text-ink-muted', !isYearly);
+        yearlyBtn.classList.toggle('dark:text-ink-darkMuted', !isYearly);
+      }
+
+      const freePeriod = document.getElementById('plan-free-period');
+      const proPrice = document.getElementById('plan-pro-price');
+      const proPeriod = document.getElementById('plan-pro-period');
+      const proBadge = document.getElementById('plan-pro-badge');
+      const proTrialNote = document.getElementById('plan-pro-trial-note');
+      const ultraPrice = document.getElementById('plan-sublime-price');
+      const ultraPeriod = document.getElementById('plan-sublime-period');
+      const ultraSavings = document.getElementById('plan-ultra-savings');
+      const ultraSavingsNote = document.getElementById('plan-ultra-savings-note');
+
+      if (freePeriod) freePeriod.textContent = isYearly ? '/ ano' : '/ mês';
+
+      if (proPrice) proPrice.textContent = isYearly ? 'R$ 108,36' : 'R$ 12,90';
+      if (proPeriod) proPeriod.textContent = isYearly ? '/ ano' : '/ mês';
+      if (proBadge) proBadge.classList.toggle('hidden', !isYearly);
+      if (proTrialNote) {
+        proTrialNote.textContent = isYearly
+          ? 'Teste grátis por 7 dias, depois R$ 108,36/ano'
+          : 'Teste grátis por 7 dias, depois 12,90/mês';
+      }
+
+      if (ultraPrice) ultraPrice.textContent = isYearly ? 'R$ 504' : 'R$ 60';
+      if (ultraPeriod) ultraPeriod.textContent = isYearly ? '/ ano' : '/ mês';
+      if (ultraSavings) ultraSavings.classList.toggle('hidden', !isYearly);
+      if (ultraSavingsNote) ultraSavingsNote.classList.toggle('hidden', !isYearly);
+    }
+
     function selectPlan(planKey) {
       if (!PLAN_CONFIG[planKey]) return;
       appState.plan = planKey;
@@ -5421,6 +5605,7 @@
       updateEditorMetricsAndRhymes();
       scheduleDailyGiftArrival();
       initPanelResizeHandle();
+      initMobileSidebarSwipeGesture();
       initDraggableCapsule('png-theme-capsule', 'png-theme-capsule-thumb', (idx) => {
         setPngFrameTheme(idx === 1 ? 'light' : 'dark');
       });
