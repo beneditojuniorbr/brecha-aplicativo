@@ -574,12 +574,23 @@
             <span class="block text-xs font-medium text-ink-light dark:text-ink-dark">
               Tema do quadro
             </span>
-            <div class="grid grid-cols-2 gap-2">
+            <div
+              id="png-theme-capsule"
+              role="group"
+              aria-label="Tema do quadro"
+              class="relative grid grid-cols-2 items-center p-1 rounded-full bg-paper-subtle dark:bg-paper-dark border border-gray-200 dark:border-zinc-800 select-none touch-none cursor-grab active:cursor-grabbing overflow-hidden"
+            >
+              <span
+                id="png-theme-capsule-thumb"
+                aria-hidden="true"
+                class="pointer-events-none absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-full bg-accent dark:bg-accent-light shadow-sm transition-transform duration-200 ease-out translate-x-0"
+              ></span>
               <button
                 id="png-theme-dark-btn"
                 type="button"
                 onclick="setPngFrameTheme('dark')"
-                class="px-3 py-2 rounded-full text-xs font-medium bg-paper-subtle dark:bg-paper-dark border border-gray-200 dark:border-zinc-800 text-ink-light dark:text-ink-dark transition cursor-pointer whitespace-nowrap"
+                aria-pressed="true"
+                class="relative z-10 px-3 py-2 rounded-full text-xs font-medium text-white dark:text-zinc-950 transition-colors cursor-pointer whitespace-nowrap"
               >
                 Escuro
               </button>
@@ -587,9 +598,46 @@
                 id="png-theme-light-btn"
                 type="button"
                 onclick="setPngFrameTheme('light')"
-                class="px-3 py-2 rounded-full text-xs font-medium bg-paper-subtle dark:bg-paper-dark border border-gray-200 dark:border-zinc-800 text-ink-light dark:text-ink-dark transition cursor-pointer whitespace-nowrap"
+                aria-pressed="false"
+                class="relative z-10 px-3 py-2 rounded-full text-xs font-medium text-ink-muted dark:text-ink-darkMuted hover:text-ink-light dark:hover:text-ink-dark transition-colors cursor-pointer whitespace-nowrap"
               >
                 Claro
+              </button>
+            </div>
+          </div>
+
+          <div class="space-y-1.5">
+            <span class="block text-xs font-medium text-ink-light dark:text-ink-dark">
+              Formato
+            </span>
+            <div
+              id="export-format-capsule"
+              role="group"
+              aria-label="Formato de exportação"
+              class="relative grid grid-cols-2 items-center p-1 rounded-full bg-paper-subtle dark:bg-paper-dark border border-gray-200 dark:border-zinc-800 select-none touch-none cursor-grab active:cursor-grabbing overflow-hidden"
+            >
+              <span
+                id="export-format-capsule-thumb"
+                aria-hidden="true"
+                class="pointer-events-none absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-full bg-accent dark:bg-accent-light shadow-sm transition-transform duration-200 ease-out translate-x-full"
+              ></span>
+              <button
+                id="export-format-pdf-btn"
+                type="button"
+                onclick="setExportFormat('pdf')"
+                aria-pressed="false"
+                class="relative z-10 px-3 py-2 rounded-full text-xs font-medium text-ink-muted dark:text-ink-darkMuted hover:text-ink-light dark:hover:text-ink-dark transition-colors cursor-pointer whitespace-nowrap"
+              >
+                PDF
+              </button>
+              <button
+                id="export-format-png-btn"
+                type="button"
+                onclick="setExportFormat('png')"
+                aria-pressed="true"
+                class="relative z-10 px-3 py-2 rounded-full text-xs font-medium text-white dark:text-zinc-950 transition-colors cursor-pointer whitespace-nowrap"
+              >
+                PNG
               </button>
             </div>
           </div>
@@ -627,42 +675,70 @@
         </div>
 
         <!-- Prévia fiel do quadro -->
-        <div class="lg:col-span-7 flex flex-col items-center justify-center bg-neutral-100 dark:bg-paper-dark/80 rounded-2xl p-3 sm:p-5 border border-gray-200/80 dark:border-zinc-800">
-          <div
-            id="png-preview-card"
-            class="w-full max-w-[420px] aspect-[4/5] rounded-2xl p-6 sm:p-8 flex flex-col justify-between shadow-lg transition-colors duration-200 overflow-hidden"
-          >
-            <!-- 1. Cabeçalho do quadro -->
-            <div class="space-y-1 shrink-0">
-              <div id="png-preview-author" class="text-sm sm:text-base font-semibold tracking-wide"></div>
-              <div id="png-preview-tag" class="font-serif italic text-xs sm:text-sm font-normal opacity-60"></div>
+        <div class="lg:col-span-7 flex flex-col items-center justify-start bg-neutral-100 dark:bg-paper-dark/80 rounded-2xl p-3 sm:p-5 border border-gray-200/80 dark:border-zinc-800">
+          <div id="pdf-carousel-toolbar" class="hidden w-full max-w-[420px] items-center justify-between gap-2 mb-2.5 px-1">
+            <button
+              id="pdf-prev-page-btn"
+              type="button"
+              onclick="stepPdfPreviewPage(-1)"
+              aria-label="Página anterior"
+              class="w-8 h-8 rounded-full inline-flex items-center justify-center bg-white dark:bg-paper-darkSubtle border border-gray-200 dark:border-zinc-700 text-xs text-ink-light dark:text-ink-dark hover:border-accent transition cursor-pointer shrink-0"
+            >
+              ‹
+            </button>
+            <div class="flex flex-col items-center min-w-0">
+              <span id="pdf-page-indicator" class="text-[11px] font-medium text-ink-light dark:text-ink-dark tabular-nums">Página 1 de 1</span>
+              <span class="text-[10px] text-ink-muted dark:text-ink-darkMuted">Arraste a página para o lado</span>
             </div>
+            <button
+              id="pdf-next-page-btn"
+              type="button"
+              onclick="stepPdfPreviewPage(1)"
+              aria-label="Próxima página"
+              class="w-8 h-8 rounded-full inline-flex items-center justify-center bg-white dark:bg-paper-darkSubtle border border-gray-200 dark:border-zinc-700 text-xs text-ink-light dark:text-ink-dark hover:border-accent transition cursor-pointer shrink-0"
+            >
+              ›
+            </button>
+          </div>
 
-            <!-- 2. Corpo do texto poético -->
-            <div class="my-4 flex-1 flex flex-col justify-center overflow-hidden">
-              <div
-                id="png-preview-poem-title"
-                class="font-serif text-base sm:text-lg font-medium mb-2.5 leading-snug"
-              ></div>
-              <div
-                id="png-preview-poem-body"
-                class="font-serif whitespace-pre-wrap break-words leading-relaxed"
-              ></div>
-            </div>
+          <div id="png-preview-pages-list" class="w-full flex flex-col items-center gap-4 max-h-[65vh] overflow-y-auto px-1">
+            <div
+              id="png-preview-card"
+              class="w-full max-w-[420px] min-h-[340px] aspect-[4/5] rounded-2xl p-6 sm:p-8 flex flex-col justify-between shadow-lg transition-colors duration-200"
+            >
+              <!-- 1. Cabeçalho do quadro -->
+              <div class="space-y-1 shrink-0">
+                <div id="png-preview-author" class="text-sm sm:text-base font-semibold tracking-wide"></div>
+                <div id="png-preview-tag" class="font-serif italic text-xs sm:text-sm font-normal opacity-60"></div>
+              </div>
 
-            <!-- 3. Assinatura discreta com ícone pequeno do Brecha no fundo -->
-            <div class="pt-3 flex items-center justify-between text-[10px] opacity-65 shrink-0">
-              <span>Brecha</span>
-              <span class="w-7 h-7 inline-flex items-center justify-center shrink-0">
-                <img
-                  id="png-preview-brand-icon"
-                  src="./icon9.png"
-                  alt="Brecha"
-                  class="w-7 h-7 object-contain block"
-                />
-              </span>
+              <!-- 2. Corpo do texto poético -->
+              <div class="my-4 flex-1 flex flex-col justify-center">
+                <div
+                  id="png-preview-poem-title"
+                  class="font-serif text-base sm:text-lg font-medium mb-2.5 leading-snug"
+                ></div>
+                <div
+                  id="png-preview-poem-body"
+                  class="font-serif whitespace-pre-wrap break-words leading-relaxed"
+                ></div>
+              </div>
+
+              <!-- 3. Assinatura discreta com ícone pequeno do Brecha no fundo -->
+              <div class="pt-3 flex items-center justify-between text-[10px] opacity-65 shrink-0">
+                <span id="png-preview-footer-left">Brecha</span>
+                <span id="png-preview-footer-right" class="w-7 h-7 inline-flex items-center justify-center shrink-0">
+                  <img
+                    id="png-preview-brand-icon"
+                    src="./icon9.png"
+                    alt="Brecha"
+                    class="w-7 h-7 object-contain block"
+                  />
+                </span>
+              </div>
             </div>
           </div>
+          <div id="pdf-preview-extra-pages" class="w-full flex flex-col items-center gap-4 mt-4"></div>
         </div>
       </div>
     </div>
@@ -1353,7 +1429,8 @@
       pngFrameConfig: {
         authorName: '',
         poeticTag: 'Errante',
-        frameTheme: null
+        frameTheme: null,
+        exportFormat: 'png'
       },
       wordUsage: {
         count: 0,
@@ -1382,6 +1459,8 @@
     let activePoemMenuId = null;
     let editorAnalysisDebounceTimer = null;
     let editorPersistDebounceTimer = null;
+    let currentPdfPreviewPageIndex = 0;
+    let totalPdfPreviewPages = 1;
     const BRECHA_LATEST_FEATURE_PACK_VERSION = '2026.12.15-brecha-v4';
 
     function syncLatestAppManifestAndCache() {
@@ -3928,25 +4007,49 @@
         return { left: wrappedLines || [], right: [] };
       }
 
-      let splitIdx = Math.ceil(wrappedLines.length / 2);
-      // Prefere quebrar em linha em branco (entre estrofes) próxima ao meio
-      const searchRadius = Math.min(4, Math.floor(wrappedLines.length / 4));
-      for (let offset = 0; offset <= searchRadius; offset++) {
-        if (offset > 0 && splitIdx - offset > 1 && wrappedLines[splitIdx - offset - 1] === '') {
-          splitIdx = splitIdx - offset;
-          break;
+      const idealMid = Math.ceil(wrappedLines.length / 2);
+      const maxSearch = Math.min(6, Math.max(2, Math.floor(wrappedLines.length / 3)));
+      let bestIdx = idealMid;
+      let bestScore = -Infinity;
+
+      // Avalia pontos próximos ao meio dando preferência a:
+      // 1) linha em branco (fronteira natural de estrofe)
+      // 2) verso anterior encerrado com pontuação final (. ! ? : ;)
+      // 3) menor distância do centro geométrico
+      for (let idx = Math.max(1, idealMid - maxSearch); idx <= Math.min(wrappedLines.length - 1, idealMid + maxSearch); idx++) {
+        let score = -Math.abs(idx - idealMid) * 12;
+        const prevLine = String(wrappedLines[idx - 1] || '').trim();
+        const currLine = String(wrappedLines[idx] || '').trim();
+
+        if (prevLine === '' || currLine === '') {
+          score += 65;
+        } else if (/[.!?…:;]$/.test(prevLine)) {
+          score += 34;
+        } else if (/[,—–-]$/.test(prevLine)) {
+          score += 14;
         }
-        if (splitIdx + offset < wrappedLines.length - 1 && wrappedLines[splitIdx + offset - 1] === '') {
-          splitIdx = splitIdx + offset;
-          break;
+
+        // Evita deixar linha órfã muito curta isolada no topo da segunda coluna
+        if (currLine && currLine.length <= 6 && idx < wrappedLines.length - 1) {
+          score -= 18;
+        }
+
+        if (score > bestScore) {
+          bestScore = score;
+          bestIdx = idx;
         }
       }
 
-      const left = wrappedLines.slice(0, splitIdx);
-      const right = wrappedLines.slice(splitIdx);
-      while (right.length > 0 && right[0] === '') {
+      const left = wrappedLines.slice(0, bestIdx);
+      const right = wrappedLines.slice(bestIdx);
+
+      while (left.length > 0 && String(left[left.length - 1]).trim() === '') {
+        left.pop();
+      }
+      while (right.length > 0 && String(right[0]).trim() === '') {
         right.shift();
       }
+
       return { left, right };
     }
 
@@ -3955,34 +4058,264 @@
       const wrappedLines = [];
 
       paragraphs.forEach((para) => {
-        if (!para.length) {
-          wrappedLines.push('');
+        const cleanPara = para.trim();
+        if (!cleanPara) {
+          if (wrappedLines.length > 0 && wrappedLines[wrappedLines.length - 1] !== '') {
+            wrappedLines.push('');
+          }
           return;
         }
-        const words = para.split(/(\s+)/);
+
+        const words = cleanPara.split(/\s+/).filter(Boolean);
         let current = '';
+
         for (let i = 0; i < words.length; i++) {
-          const token = words[i];
-          if (!token) continue;
-          const candidate = current + token;
-          if (ctx.measureText(candidate).width <= maxWidth || current === '') {
+          const word = words[i];
+          const candidate = current ? `${current} ${word}` : word;
+
+          if (ctx.measureText(candidate).width <= maxWidth || !current) {
             current = candidate;
           } else {
-            wrappedLines.push(current.trimEnd());
-            current = token.trimStart();
+            wrappedLines.push(current);
+            current = word;
           }
         }
+
         if (current) {
-          wrappedLines.push(current.trimEnd());
+          wrappedLines.push(current);
         }
       });
 
+      while (wrappedLines.length > 0 && wrappedLines[wrappedLines.length - 1] === '') {
+        wrappedLines.pop();
+      }
+
       return wrappedLines;
+    }
+
+    function buildPdfPageChunks(bodyText, useTwoColumns) {
+      const source = String(bodyText || '').replace(/\r\n/g, '\n');
+      if (!source.trim()) {
+        return ['Seus versos aparecerão aqui...'];
+      }
+
+      // Preserva cada linha não vazia e, se alguma linha/bloco for muito extensa,
+      // subdivide em segmentos completos (respeitando pausas/frases e limites de largura)
+      // sem perder a ordem original nem quebrar palavras ao meio.
+      const rawLines = source.split('\n');
+      const verseBlocks = [];
+      let pendingBlankLine = false;
+
+      const maxSegmentChars = useTwoColumns ? 84 : 52;
+
+      const splitLongLineIntoCompleteSegments = (lineText) => {
+        const clean = lineText.trim();
+        if (!clean) return [];
+        if (clean.length <= maxSegmentChars) {
+          return [clean];
+        }
+
+        const words = clean.split(/\s+/).filter(Boolean);
+        const segments = [];
+        let current = '';
+
+        for (let i = 0; i < words.length; i++) {
+          const word = words[i];
+          const candidate = current ? `${current} ${word}` : word;
+
+          if (candidate.length <= maxSegmentChars || !current) {
+            current = candidate;
+            // Se já atingiu um bom tamanho e terminou em pontuação de pausa/fim, fecha o segmento
+            if (current.length >= Math.floor(maxSegmentChars * 0.65) && /[.!?…;:,—–-]$/.test(word) && i < words.length - 1) {
+              segments.push(current);
+              current = '';
+            }
+          } else {
+            // Tenta recuar para uma pontuação próxima se houver ao menos metade do tamanho esperado
+            if (current.length >= Math.floor(maxSegmentChars * 0.6) && /[.!?…;:,—–-]$/.test(current)) {
+              segments.push(current);
+              current = word;
+            } else {
+              segments.push(current);
+              current = word;
+            }
+          }
+        }
+
+        if (current) {
+          segments.push(current);
+        }
+
+        return segments;
+      };
+
+      rawLines.forEach((rawLine) => {
+        const trimmed = rawLine.trim();
+        if (!trimmed) {
+          if (verseBlocks.length > 0) {
+            pendingBlankLine = true;
+          }
+          return;
+        }
+
+        const segments = splitLongLineIntoCompleteSegments(trimmed);
+        segments.forEach((seg, segIdx) => {
+          verseBlocks.push({
+            text: seg,
+            startsStanza: segIdx === 0 && pendingBlankLine
+          });
+          if (segIdx === 0) {
+            pendingBlankLine = false;
+          }
+        });
+      });
+
+      if (verseBlocks.length === 0) {
+        return ['Seus versos aparecerão aqui...'];
+      }
+
+      const maxVersesPerPage = useTwoColumns ? 20 : 10;
+      const maxCharsPerPage = useTwoColumns ? 520 : 280;
+      const pages = [];
+      let cursor = 0;
+
+      // Gera tantas páginas A4 quantas forem necessárias na ordem exata de criação
+      while (cursor < verseBlocks.length) {
+        let end = cursor;
+        let charAccum = 0;
+
+        while (end < verseBlocks.length && (end - cursor) < maxVersesPerPage) {
+          const vLen = verseBlocks[end].text.length + (verseBlocks[end].startsStanza ? 2 : 1);
+          if (end > cursor && charAccum + vLen > maxCharsPerPage) {
+            break;
+          }
+          charAccum += vLen;
+          end += 1;
+        }
+
+        if (end <= cursor) {
+          end = Math.min(verseBlocks.length, cursor + 1);
+        }
+
+        if (end < verseBlocks.length) {
+          let bestBreak = end;
+          let bestScore = -Infinity;
+          const minBreak = cursor + Math.max(2, Math.floor((end - cursor) * 0.55));
+
+          for (let look = end; look >= minBreak; look--) {
+            const lastVerseInSlice = verseBlocks[look - 1].text;
+            const nextVerse = verseBlocks[look];
+            let score = -(end - look) * 4;
+
+            if (nextVerse && nextVerse.startsStanza) {
+              score += 75;
+            } else if (/[.!?…]$/.test(lastVerseInSlice)) {
+              score += 42;
+            } else if (/[,;:—–-]$/.test(lastVerseInSlice)) {
+              score += 22;
+            } else {
+              score += 10;
+            }
+
+            if (score > bestScore) {
+              bestScore = score;
+              bestBreak = look;
+            }
+          }
+
+          end = bestBreak;
+        }
+
+        const pageLines = [];
+        for (let i = cursor; i < end; i++) {
+          const item = verseBlocks[i];
+          if (i > cursor && item.startsStanza) {
+            pageLines.push('');
+          }
+          pageLines.push(item.text);
+        }
+
+        pages.push(pageLines.join('\n'));
+        cursor = end;
+      }
+
+      return pages.length > 0 ? pages : ['Seus versos aparecerão aqui...'];
+    }
+
+    function updatePdfCarouselControls() {
+      const toolbar = document.getElementById('pdf-carousel-toolbar');
+      const indicator = document.getElementById('pdf-page-indicator');
+      const prevBtn = document.getElementById('pdf-prev-page-btn');
+      const nextBtn = document.getElementById('pdf-next-page-btn');
+      const activeFormat = (appState.pngFrameConfig && appState.pngFrameConfig.exportFormat) === 'pdf' ? 'pdf' : 'png';
+
+      if (!toolbar) return;
+      if (activeFormat !== 'pdf') {
+        toolbar.classList.add('hidden');
+        toolbar.classList.remove('flex');
+        return;
+      }
+
+      toolbar.classList.remove('hidden');
+      toolbar.classList.add('flex');
+
+      const clampedIdx = Math.max(0, Math.min(totalPdfPreviewPages - 1, currentPdfPreviewPageIndex));
+      currentPdfPreviewPageIndex = clampedIdx;
+
+      if (indicator) {
+        indicator.textContent = `Página ${clampedIdx + 1} de ${totalPdfPreviewPages}`;
+      }
+      if (prevBtn) {
+        prevBtn.disabled = clampedIdx <= 0;
+        prevBtn.classList.toggle('opacity-40', clampedIdx <= 0);
+        prevBtn.classList.toggle('cursor-not-allowed', clampedIdx <= 0);
+      }
+      if (nextBtn) {
+        nextBtn.disabled = clampedIdx >= totalPdfPreviewPages - 1;
+        nextBtn.classList.toggle('opacity-40', clampedIdx >= totalPdfPreviewPages - 1);
+        nextBtn.classList.toggle('cursor-not-allowed', clampedIdx >= totalPdfPreviewPages - 1);
+      }
+    }
+
+    function goToPdfPreviewPage(pageIndex, smooth) {
+      const listEl = document.getElementById('png-preview-pages-list');
+      if (!listEl) return;
+      const targetIdx = Math.max(0, Math.min(totalPdfPreviewPages - 1, pageIndex));
+      currentPdfPreviewPageIndex = targetIdx;
+      const targetLeft = targetIdx * listEl.clientWidth;
+      listEl.scrollTo({
+        left: targetLeft,
+        behavior: smooth === false ? 'auto' : 'smooth'
+      });
+      updatePdfCarouselControls();
+    }
+
+    function stepPdfPreviewPage(delta) {
+      goToPdfPreviewPage(currentPdfPreviewPageIndex + delta, true);
+    }
+
+    function initPdfHorizontalCarouselListeners() {
+      const listEl = document.getElementById('png-preview-pages-list');
+      if (!listEl || listEl.dataset.pdfCarouselBound === 'true') return;
+      listEl.dataset.pdfCarouselBound = 'true';
+
+      let scrollSyncTimeout = null;
+      listEl.addEventListener('scroll', () => {
+        const activeFormat = (appState.pngFrameConfig && appState.pngFrameConfig.exportFormat) === 'pdf' ? 'pdf' : 'png';
+        if (activeFormat !== 'pdf' || !listEl.clientWidth) return;
+        if (scrollSyncTimeout) clearTimeout(scrollSyncTimeout);
+        scrollSyncTimeout = setTimeout(() => {
+          const idx = Math.round(listEl.scrollLeft / listEl.clientWidth);
+          currentPdfPreviewPageIndex = Math.max(0, Math.min(totalPdfPreviewPages - 1, idx));
+          updatePdfCarouselControls();
+        }, 60);
+      }, { passive: true });
     }
 
     function renderPngFramePreview() {
       const modal = document.getElementById('png-frame-modal');
       if (!modal) return;
+      initPdfHorizontalCarouselListeners();
 
       if (!appState.pngFrameConfig) {
         appState.pngFrameConfig = { authorName: '', poeticTag: 'Errante', frameTheme: null };
@@ -4037,22 +4370,66 @@
       const fitNoteEl = document.getElementById('png-frame-fit-note');
       const darkBtn = document.getElementById('png-theme-dark-btn');
       const lightBtn = document.getElementById('png-theme-light-btn');
+      const themeThumb = document.getElementById('png-theme-capsule-thumb');
+      const pdfFormatBtn = document.getElementById('export-format-pdf-btn');
+      const pngFormatBtn = document.getElementById('export-format-png-btn');
+      const formatThumb = document.getElementById('export-format-capsule-thumb');
+      const activeFormat = (appState.pngFrameConfig && appState.pngFrameConfig.exportFormat) === 'pdf' ? 'pdf' : 'png';
+      const pagesListContainer = document.getElementById('png-preview-pages-list');
+      const extraPagesContainer = document.getElementById('pdf-preview-extra-pages');
+      const footerLeftEl = document.getElementById('png-preview-footer-left');
+      const footerRightEl = document.getElementById('png-preview-footer-right');
 
-      if (brandIconEl) {
-        brandIconEl.src = isLight ? './icon5.png' : './icon9.png';
+      if (extraPagesContainer) {
+        extraPagesContainer.innerHTML = '';
+      }
+      if (pagesListContainer) {
+        Array.from(pagesListContainer.querySelectorAll('.pdf-carousel-slide')).forEach((el) => el.remove());
       }
 
+      if (themeThumb) {
+        themeThumb.style.transform = isLight ? 'translateX(100%)' : 'translateX(0%)';
+      }
       if (darkBtn) {
-        darkBtn.classList.toggle('border-accent', !isLight);
-        darkBtn.classList.toggle('dark:border-accent-light', !isLight);
+        darkBtn.setAttribute('aria-pressed', String(!isLight));
+        darkBtn.classList.toggle('text-white', !isLight);
+        darkBtn.classList.toggle('dark:text-zinc-950', !isLight);
+        darkBtn.classList.toggle('text-ink-muted', isLight);
+        darkBtn.classList.toggle('dark:text-ink-darkMuted', isLight);
       }
       if (lightBtn) {
-        lightBtn.classList.toggle('border-accent', isLight);
-        lightBtn.classList.toggle('dark:border-accent-light', isLight);
+        lightBtn.setAttribute('aria-pressed', String(isLight));
+        lightBtn.classList.toggle('text-white', isLight);
+        lightBtn.classList.toggle('dark:text-zinc-950', isLight);
+        lightBtn.classList.toggle('text-ink-muted', !isLight);
+        lightBtn.classList.toggle('dark:text-ink-darkMuted', !isLight);
+      }
+
+      if (formatThumb) {
+        formatThumb.style.transform = activeFormat === 'png' ? 'translateX(100%)' : 'translateX(0%)';
+      }
+      if (pdfFormatBtn) {
+        const isPdf = activeFormat === 'pdf';
+        pdfFormatBtn.setAttribute('aria-pressed', String(isPdf));
+        pdfFormatBtn.classList.toggle('text-white', isPdf);
+        pdfFormatBtn.classList.toggle('dark:text-zinc-950', isPdf);
+        pdfFormatBtn.classList.toggle('text-ink-muted', !isPdf);
+        pdfFormatBtn.classList.toggle('dark:text-ink-darkMuted', !isPdf);
+      }
+      if (pngFormatBtn) {
+        const isPng = activeFormat === 'png';
+        pngFormatBtn.setAttribute('aria-pressed', String(isPng));
+        pngFormatBtn.classList.toggle('text-white', isPng);
+        pngFormatBtn.classList.toggle('dark:text-zinc-950', isPng);
+        pngFormatBtn.classList.toggle('text-ink-muted', !isPng);
+        pngFormatBtn.classList.toggle('dark:text-ink-darkMuted', !isPng);
       }
 
       if (cardEl) {
-        cardEl.className = `w-full max-w-[420px] aspect-[4/5] rounded-2xl p-6 sm:p-8 flex flex-col justify-between shadow-lg transition-colors duration-200 overflow-hidden ${
+        const aspectClass = activeFormat === 'pdf'
+          ? 'w-[280px] sm:w-[320px] max-w-full min-h-[380px] aspect-[210/297] snap-center'
+          : 'w-full max-w-[420px] min-h-[340px] aspect-[4/5]';
+        cardEl.className = `${aspectClass} rounded-2xl p-6 sm:p-8 flex flex-col justify-between shadow-lg transition-all duration-200 ${
           isLight
             ? 'bg-white text-zinc-900 border border-zinc-200'
             : 'bg-[#171717] text-zinc-100 border border-zinc-800'
@@ -4076,17 +4453,119 @@
         }
       }
       if (bodyEl) {
-        bodyEl.textContent = body || 'Seus versos aparecerão aqui...';
+        const pdfPages = buildPdfPageChunks(body, metrics.useTwoColumns);
+        totalPdfPreviewPages = pdfPages.length;
+        if (currentPdfPreviewPageIndex >= totalPdfPreviewPages) {
+          currentPdfPreviewPageIndex = Math.max(0, totalPdfPreviewPages - 1);
+        }
+
+        const firstPageBody = activeFormat === 'pdf' ? pdfPages[0] : body;
+        bodyEl.textContent = firstPageBody || 'Seus versos aparecerão aqui...';
         bodyEl.style.fontSize = `${metrics.previewFontPx}px`;
         bodyEl.style.lineHeight = metrics.useTwoColumns ? '1.5' : '1.65';
-        bodyEl.style.columnCount = metrics.useTwoColumns && body ? '2' : '1';
-        bodyEl.style.columnGap = metrics.useTwoColumns && body ? '1.25rem' : 'normal';
+        bodyEl.style.columnCount = metrics.useTwoColumns && firstPageBody ? '2' : '1';
+        bodyEl.style.columnGap = metrics.useTwoColumns && firstPageBody ? '1.25rem' : 'normal';
         bodyEl.className = `font-serif whitespace-pre-wrap break-words ${body ? (isLight ? 'text-zinc-800' : 'text-zinc-100') : (isLight ? 'italic text-zinc-400' : 'italic text-zinc-500')}`;
-      }
-      if (fitNoteEl) {
-        fitNoteEl.textContent = metrics.useTwoColumns
-          ? 'Texto comprido detectado: o quadro foi dividido automaticamente em duas colunas.'
-          : 'O quadro adapta o tamanho da letra automaticamente conforme a extensão dos versos.';
+
+        if (footerLeftEl) {
+          footerLeftEl.textContent = activeFormat === 'pdf' ? `Brecha • Página 1 de ${pdfPages.length}` : 'Brecha';
+        }
+        if (footerRightEl) {
+          footerRightEl.classList.toggle('hidden', activeFormat === 'pdf');
+          if (activeFormat !== 'pdf' && brandIconEl) {
+            brandIconEl.src = isLight ? './icon5.png' : './icon9.png';
+          }
+        }
+
+        if (pagesListContainer) {
+          if (activeFormat === 'pdf') {
+            pagesListContainer.className = 'w-full min-h-[390px] flex flex-row items-center gap-4 overflow-x-auto snap-x snap-mandatory scroll-smooth px-2 py-2';
+            if (cardEl) {
+              cardEl.classList.remove('hidden');
+              let firstSlide = cardEl.parentElement && cardEl.parentElement.classList.contains('pdf-carousel-slide')
+                ? cardEl.parentElement
+                : null;
+              if (!firstSlide) {
+                firstSlide = document.createElement('div');
+                firstSlide.className = 'pdf-carousel-slide w-full min-w-full shrink-0 snap-center flex justify-center items-center';
+                if (cardEl.parentElement === pagesListContainer) {
+                  pagesListContainer.insertBefore(firstSlide, cardEl);
+                } else {
+                  pagesListContainer.appendChild(firstSlide);
+                }
+                firstSlide.appendChild(cardEl);
+              } else {
+                firstSlide.className = 'pdf-carousel-slide w-full min-w-full shrink-0 snap-center flex justify-center items-center';
+              }
+              firstSlide.classList.remove('hidden');
+            }
+            if (pdfPages.length > 1) {
+              pdfPages.slice(1).forEach((pageContent, idx) => {
+                const pageNumber = idx + 2;
+                const totalPages = pdfPages.length;
+                const slideWrapper = document.createElement('div');
+                slideWrapper.className = 'pdf-carousel-slide w-full min-w-full shrink-0 snap-center flex justify-center items-center';
+
+                const pageEl = document.createElement('div');
+                pageEl.className = `w-[280px] sm:w-[320px] max-w-full min-h-[380px] aspect-[210/297] rounded-2xl p-6 sm:p-8 flex flex-col justify-between shadow-lg transition-all duration-200 ${
+                  isLight
+                    ? 'bg-white text-zinc-900 border border-zinc-200'
+                    : 'bg-[#171717] text-zinc-100 border border-zinc-800'
+                }`;
+
+                const pageText = document.createElement('div');
+                pageText.className = `font-serif whitespace-pre-wrap break-words my-auto ${isLight ? 'text-zinc-800' : 'text-zinc-100'}`;
+                pageText.style.fontSize = `${metrics.previewFontPx}px`;
+                pageText.style.lineHeight = metrics.useTwoColumns ? '1.5' : '1.65';
+                pageText.style.columnCount = metrics.useTwoColumns ? '2' : '1';
+                pageText.style.columnGap = metrics.useTwoColumns ? '1.25rem' : 'normal';
+                pageText.textContent = pageContent;
+
+                const footerEl = document.createElement('div');
+                footerEl.className = 'pt-3 flex items-center justify-between text-[10px] opacity-65 shrink-0';
+                footerEl.innerHTML = `<span>Brecha • Página ${pageNumber} de ${totalPages}</span><span>A4</span>`;
+
+                pageEl.appendChild(pageText);
+                pageEl.appendChild(footerEl);
+                slideWrapper.appendChild(pageEl);
+                pagesListContainer.appendChild(slideWrapper);
+              });
+            }
+            goToPdfPreviewPage(currentPdfPreviewPageIndex, false);
+          } else {
+            if (cardEl && cardEl.parentElement && cardEl.parentElement.classList.contains('pdf-carousel-slide')) {
+              const parentSlide = cardEl.parentElement;
+              const grandParent = parentSlide.parentElement;
+              if (grandParent === pagesListContainer) {
+                pagesListContainer.insertBefore(cardEl, parentSlide);
+              } else if (grandParent) {
+                grandParent.insertBefore(cardEl, parentSlide);
+              } else {
+                pagesListContainer.appendChild(cardEl);
+              }
+              parentSlide.remove();
+            }
+            pagesListContainer.className = 'w-full min-h-[350px] flex flex-col items-center justify-center py-2 px-1';
+            pagesListContainer.scrollLeft = 0;
+            currentPdfPreviewPageIndex = 0;
+          }
+        }
+
+        updatePdfCarouselControls();
+
+        if (fitNoteEl) {
+          if (activeFormat === 'pdf') {
+            fitNoteEl.textContent = pdfPages.length > 1
+              ? `Modo PDF (folha A4): ${pdfPages.length} páginas prontas para arrastar para o lado.`
+              : (metrics.useTwoColumns
+                ? 'Modo PDF (folha A4): página 1 de 1 em duas colunas.'
+                : 'Modo PDF (folha A4): página 1 de 1 na prévia.');
+          } else {
+            fitNoteEl.textContent = metrics.useTwoColumns
+              ? 'Modo PNG (4:5): texto comprido dividido em duas colunas na prévia e no quadro.'
+              : 'Modo PNG (4:5): prévia do quadro pronta para baixar.';
+          }
+        }
       }
     }
 
@@ -4137,18 +4616,213 @@
       modal.classList.add('hidden');
       modal.classList.remove('flex');
     }
+
+    function buildPdfBlobFromJpegDataUrl(jpegDataUrl, pageWidthPt, pageHeightPt) {
+      const base64Part = String(jpegDataUrl || '').split(',')[1] || '';
+      const binaryString = atob(base64Part);
+      const jpegBytes = new Uint8Array(binaryString.length);
+      for (let i = 0; i < binaryString.length; i++) {
+        jpegBytes[i] = binaryString.charCodeAt(i);
+      }
+
+      const imgWidthPx = 1240;
+      const imgHeightPx = 1754;
+      const wPt = pageWidthPt || 595.28;
+      const hPt = pageHeightPt || 841.89;
+
+      const encoder = new TextEncoder();
+      const chunks = [];
+      let currentOffset = 0;
+      const offsets = [0];
+
+      const pushText = (str) => {
+        const bytes = encoder.encode(str);
+        chunks.push(bytes);
+        currentOffset += bytes.length;
+      };
+
+      const pushBinary = (bytes) => {
+        chunks.push(bytes);
+        currentOffset += bytes.length;
+      };
+
+      pushText('%PDF-1.4\n');
+
+      offsets.push(currentOffset);
+      pushText('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+
+      offsets.push(currentOffset);
+      pushText('2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n');
+
+      offsets.push(currentOffset);
+      pushText(`3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${wPt.toFixed(2)} ${hPt.toFixed(2)}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>\nendobj\n`);
+
+      offsets.push(currentOffset);
+      pushText(`4 0 obj\n<< /Type /XObject /Subtype /Image /Width ${imgWidthPx} /Height ${imgHeightPx} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpegBytes.length} >>\nstream\n`);
+      pushBinary(jpegBytes);
+      pushText('\nendstream\nendobj\n');
+
+      const contentStream = `q ${wPt.toFixed(2)} 0 0 ${hPt.toFixed(2)} 0 0 cm /Im0 Do Q\n`;
+      const contentBytes = encoder.encode(contentStream);
+      offsets.push(currentOffset);
+      pushText(`5 0 obj\n<< /Length ${contentBytes.length} >>\nstream\n`);
+      pushBinary(contentBytes);
+      pushText('endstream\nendobj\n');
+
+      const xrefStart = currentOffset;
+      pushText(`xref\n0 6\n0000000000 65535 f \n`);
+      for (let i = 1; i <= 5; i++) {
+        pushText(`${String(offsets[i]).padStart(10, '0')} 00000 n \n`);
+      }
+
+      pushText(`trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xrefStart}\n%%EOF`);
+      return new Blob(chunks, { type: 'application/pdf' });
+    }
+
+    function drawPngCanvasAndDownload(ctx, canvas, width, height, padX, padTop, isLight, authorRaw, quotedTag, title, body, metrics, brandImg) {
+      try {
+        ctx.fillStyle = isLight ? '#FFFFFF' : '#171717';
+        ctx.fillRect(0, 0, width, height);
+
+        const exportFormat = (appState.pngFrameConfig && appState.pngFrameConfig.exportFormat) === 'pdf' ? 'pdf' : 'png';
+        const pdfPages = buildPdfPageChunks(body, metrics.useTwoColumns);
+        const bodyForExport = exportFormat === 'pdf' ? pdfPages[0] : body;
+
+        let cursorY = padTop;
+
+        // Cabeçalho com nome do autor e título poético em aspas
+        ctx.fillStyle = isLight ? '#18181B' : '#F5F5F5';
+        ctx.font = '600 36px Inter, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'top';
+        ctx.fillText(authorRaw, padX, cursorY);
+        cursorY += 46;
+
+        ctx.fillStyle = isLight ? 'rgba(82, 82, 91, 0.65)' : 'rgba(161, 161, 170, 0.65)';
+        ctx.font = 'italic 28px Lora, Georgia, serif';
+        ctx.fillText(quotedTag, padX, cursorY);
+        cursorY += 74;
+
+        const footerY = height - (exportFormat === 'pdf' ? 115 : 105);
+        const contentMaxHeight = Math.max(240, footerY - cursorY - 36);
+        const contentWidth = width - padX * 2;
+
+        if (title) {
+          ctx.fillStyle = isLight ? '#18181B' : '#F5F5F5';
+          ctx.font = '500 40px Lora, Georgia, serif';
+          ctx.fillText(title, padX, cursorY);
+          cursorY += 62;
+        }
+
+        const fontSize = metrics.canvasFontPx;
+        const lineHeight = Math.round(fontSize * (metrics.useTwoColumns ? 1.52 : 1.65));
+        ctx.font = `400 ${fontSize}px Lora, Georgia, serif`;
+        ctx.fillStyle = bodyForExport
+          ? (isLight ? '#27272A' : '#F4F4F5')
+          : (isLight ? '#A1A1AA' : '#71717A');
+
+        const textToRender = bodyForExport || 'Seus versos aparecerão aqui...';
+
+        if (metrics.useTwoColumns && bodyForExport) {
+          const colGap = 64;
+          const colWidth = Math.floor((contentWidth - colGap) / 2);
+          const wrappedAll = wrapCanvasParagraph(ctx, textToRender, colWidth);
+          const { left, right } = splitWrappedLinesIntoTwoColumns(wrappedAll);
+          const availableColHeight = Math.max(120, footerY - cursorY - 24);
+          const maxLinesPerCol = Math.max(1, Math.floor(availableColHeight / lineHeight));
+
+          left.slice(0, maxLinesPerCol).forEach((line, i) => {
+            if (line) {
+              ctx.fillText(line, padX, cursorY + i * lineHeight);
+            }
+          });
+
+          const rightX = padX + colWidth + colGap;
+          right.slice(0, maxLinesPerCol).forEach((line, i) => {
+            if (line) {
+              ctx.fillText(line, rightX, cursorY + i * lineHeight);
+            }
+          });
+        } else {
+          const wrappedLines = wrapCanvasParagraph(ctx, textToRender, contentWidth);
+          const maxSingleLines = Math.max(1, Math.floor(Math.min(contentMaxHeight, footerY - cursorY - 24) / lineHeight));
+          wrappedLines.slice(0, maxSingleLines).forEach((line, i) => {
+            if (line) {
+              ctx.fillText(line, padX, cursorY + i * lineHeight);
+            }
+          });
+        }
+
+        // Rodapé do quadro
+        ctx.fillStyle = isLight ? 'rgba(82, 82, 91, 0.7)' : 'rgba(161, 161, 170, 0.7)';
+        ctx.font = '400 24px Inter, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        const leftFooterText = exportFormat === 'pdf'
+          ? `Brecha • Página 1 de ${pdfPages.length}`
+          : 'Brecha';
+        ctx.fillText(leftFooterText, padX, footerY);
+
+        if (exportFormat === 'pdf') {
+          ctx.textAlign = 'right';
+          ctx.fillText('A4', width - padX, footerY);
+        } else if (brandImg && brandImg.complete && brandImg.naturalWidth > 0) {
+          const iconSize = 56;
+          ctx.drawImage(brandImg, width - padX - iconSize, footerY - iconSize / 2, iconSize, iconSize);
+        }
+
+        const safeBaseName = (title || 'quadro-brecha')
+          .toLowerCase()
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-+|-+$/g, '') || 'quadro-brecha';
+
+        const triggerDownloadBlob = (blob, filename) => {
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = filename;
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1500);
+        };
+
+        if (exportFormat === 'pdf') {
+          const jpegUrl = canvas.toDataURL('image/jpeg', 0.92);
+          const pdfBlob = buildPdfBlobFromJpegDataUrl(jpegUrl, 595.28, 841.89);
+          triggerDownloadBlob(pdfBlob, `${safeBaseName}.pdf`);
+          showToast('PDF baixado com sucesso');
+        } else {
+          canvas.toBlob((blob) => {
+            if (!blob) {
+              showToast('Não foi possível exportar o PNG.');
+              return;
+            }
+            triggerDownloadBlob(blob, `${safeBaseName}.png`);
+            showToast('PNG baixado com sucesso');
+          }, 'image/png');
+        }
+      } catch (err) {
+        console.error('Erro ao renderizar exportação:', err);
+        showToast('Erro ao gerar o arquivo de exportação.');
+      }
+    }
+
     function executePngFrameGeneration() {
       const { title, body } = getPngFrameSourceContent();
       const authorRaw = (appState.pngFrameConfig && appState.pngFrameConfig.authorName ? appState.pngFrameConfig.authorName : '').trim() || 'Autor';
       const quotedTag = formatPoeticQuotedTag(appState.pngFrameConfig && appState.pngFrameConfig.poeticTag);
       const activeTheme = (appState.pngFrameConfig && appState.pngFrameConfig.frameTheme) || appState.theme || 'dark';
       const isLight = activeTheme === 'light';
+      const exportFormat = (appState.pngFrameConfig && appState.pngFrameConfig.exportFormat) === 'pdf' ? 'pdf' : 'png';
       const metrics = computePngTypographyMetrics(body, title);
 
-      const width = 1200;
-      const height = 1500;
-      const padX = 110;
-      const padTop = 115;
+      const width = exportFormat === 'pdf' ? 1240 : 1200;
+      const height = exportFormat === 'pdf' ? 1754 : 1500;
+      const padX = exportFormat === 'pdf' ? 115 : 110;
+      const padTop = exportFormat === 'pdf' ? 125 : 115;
 
       const canvas = document.createElement('canvas');
       canvas.width = width;
@@ -4248,129 +4922,25 @@
 
     function setPngFrameTheme(theme) {
       if (!appState.pngFrameConfig) {
-        appState.pngFrameConfig = { authorName: '', poeticTag: 'Errante', frameTheme: null };
+        appState.pngFrameConfig = { authorName: '', poeticTag: 'Errante', frameTheme: null, exportFormat: 'png' };
       }
       appState.pngFrameConfig.frameTheme = theme === 'light' ? 'light' : 'dark';
       saveState();
       renderPngFramePreview();
     }
 
-    function drawPngCanvasAndDownload(ctx, canvas, width, height, padX, padTop, isLight, authorRaw, quotedTag, title, body, metrics, brandImg) {
-      const bgColor = isLight ? '#FFFFFF' : '#171717';
-      const primaryColor = isLight ? '#18181B' : '#F5F5F5';
-      const bodyColor = isLight ? '#27272A' : '#F4F4F5';
-      const mutedColor = isLight ? 'rgba(82, 82, 91, 0.65)' : 'rgba(161, 161, 170, 0.65)';
-      const footerColor = isLight ? 'rgba(113, 113, 122, 0.7)' : 'rgba(161, 161, 170, 0.65)';
-
-      ctx.fillStyle = bgColor;
-      ctx.fillRect(0, 0, width, height);
-
-      // 1. Cabeçalho do quadro (Autor + Título poético entre aspas)
-      ctx.fillStyle = primaryColor;
-      ctx.font = '600 40px Inter, sans-serif';
-      ctx.fillText(authorRaw, padX, padTop + 36);
-
-      ctx.fillStyle = mutedColor;
-      ctx.font = 'italic 400 32px Lora, Georgia, serif';
-      ctx.fillText(quotedTag, padX, padTop + 86);
-
-      // 2. Corpo do poema centralizado verticalmente na área útil (1 ou 2 colunas)
-      const contentTop = 310;
-      const contentBottom = height - 180;
-      const maxTextWidth = width - padX * 2;
-      const bodyFontSize = metrics.canvasFontPx;
-      const lineHeight = Math.round(bodyFontSize * (metrics.useTwoColumns ? 1.52 : 1.62));
-      const titleBlockHeight = title ? 72 : 0;
-
-      ctx.font = `400 ${bodyFontSize}px Lora, Georgia, serif`;
-
-      if (metrics.useTwoColumns) {
-        const columnGap = 64;
-        const colWidth = Math.floor((maxTextWidth - columnGap) / 2);
-        const wrappedBodyLines = wrapCanvasParagraph(ctx, body || '...', colWidth);
-        const maxLinesPerCol = Math.max(1, Math.floor((contentBottom - contentTop - titleBlockHeight) / lineHeight));
-        const maxTotalLines = maxLinesPerCol * 2;
-
-        const clippedLines = wrappedBodyLines.slice(0, maxTotalLines);
-        if (wrappedBodyLines.length > maxTotalLines && clippedLines.length > 0) {
-          clippedLines[clippedLines.length - 1] = `${clippedLines[clippedLines.length - 1].replace(/\s+$/, '')}…`;
-        }
-
-        const { left: leftLines, right: rightLines } = splitWrappedLinesIntoTwoColumns(clippedLines);
-        const tallestColLines = Math.max(leftLines.length, rightLines.length);
-        const totalBlockHeight = titleBlockHeight + tallestColLines * lineHeight;
-        let cursorY = Math.max(contentTop, Math.round(contentTop + (contentBottom - contentTop - totalBlockHeight) / 2));
-
-        if (title) {
-          ctx.fillStyle = primaryColor;
-          ctx.font = '500 42px Lora, Georgia, serif';
-          ctx.fillText(title, padX, cursorY);
-          cursorY += titleBlockHeight;
-        }
-
-        ctx.fillStyle = bodyColor;
-        ctx.font = `400 ${bodyFontSize}px Lora, Georgia, serif`;
-        const rightColX = padX + colWidth + columnGap;
-
-        leftLines.forEach((line, idx) => {
-          ctx.fillText(line, padX, cursorY + idx * lineHeight);
-        });
-        rightLines.forEach((line, idx) => {
-          ctx.fillText(line, rightColX, cursorY + idx * lineHeight);
-        });
-      } else {
-        const wrappedBodyLines = wrapCanvasParagraph(ctx, body || '...', maxTextWidth);
-        const maxAvailableLines = Math.max(1, Math.floor((contentBottom - contentTop - titleBlockHeight) / lineHeight));
-        const visibleLines = wrappedBodyLines.slice(0, maxAvailableLines);
-        if (wrappedBodyLines.length > maxAvailableLines && visibleLines.length > 0) {
-          visibleLines[visibleLines.length - 1] = `${visibleLines[visibleLines.length - 1].replace(/\s+$/, '')}…`;
-        }
-
-        const totalBlockHeight = titleBlockHeight + visibleLines.length * lineHeight;
-        let cursorY = Math.max(contentTop, Math.round(contentTop + (contentBottom - contentTop - totalBlockHeight) / 2));
-
-        if (title) {
-          ctx.fillStyle = primaryColor;
-          ctx.font = '500 44px Lora, Georgia, serif';
-          ctx.fillText(title, padX, cursorY);
-          cursorY += titleBlockHeight;
-        }
-
-        ctx.fillStyle = bodyColor;
-        ctx.font = `400 ${bodyFontSize}px Lora, Georgia, serif`;
-        visibleLines.forEach((line) => {
-          ctx.fillText(line, padX, cursorY);
-          cursorY += lineHeight;
-        });
+    function setExportFormat(format) {
+      if (!appState.pngFrameConfig) {
+        appState.pngFrameConfig = { authorName: '', poeticTag: 'Errante', frameTheme: null, exportFormat: 'png' };
       }
-
-      // 3. Assinatura discreta no rodapé com ícone pequeno do Brecha no fundo
-      const footerLineY = height - 118;
-      const footerTextY = footerLineY + 24;
-      ctx.fillStyle = footerColor;
-      ctx.font = '400 24px Inter, sans-serif';
-      ctx.fillText('Brecha', padX, footerTextY);
-
-      if (brandImg && brandImg.complete && brandImg.naturalWidth > 0) {
-        const iconSize = 64;
-        ctx.save();
-        ctx.globalAlpha = 0.65;
-        ctx.drawImage(brandImg, width - padX - iconSize, footerTextY - 20, iconSize, iconSize);
-        ctx.restore();
-      }
-
-      try {
-        const dataUrl = canvas.toDataURL('image/png');
-        const link = document.createElement('a');
-        const safeSlug = (title || 'poema-brecha').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'poema-brecha';
-        link.download = `${safeSlug}.png`;
-        link.href = dataUrl;
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
-        showToast('Quadro PNG baixado');
-      } catch (e) {
-        showToast('Não foi possível exportar o PNG');
+      appState.pngFrameConfig.exportFormat = format === 'pdf' ? 'pdf' : 'png';
+      saveState();
+      renderPngFramePreview();
+      if (appState.pngFrameConfig.exportFormat === 'pdf') {
+        const previewCard = document.getElementById('png-preview-card');
+        if (previewCard) {
+          previewCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
       }
     }
 
@@ -4504,6 +5074,54 @@
       } catch (e) {}
     }
 
+    function checkFirstVisitTerms() {
+      try {
+        if (localStorage.getItem(TERMS_ACCEPTED_KEY) === 'true') return;
+      } catch (e) {}
+
+      const modal = document.getElementById('terms-modal');
+      if (!modal) return;
+      termsAgreedChecked = false;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function toggleAgreeTerms() {
+      termsAgreedChecked = !termsAgreedChecked;
+      const btn = document.getElementById('agree-terms-circle-btn');
+      const indicator = document.getElementById('agree-terms-indicator');
+      const dot = document.getElementById('agree-terms-dot');
+      const confirmBtn = document.getElementById('confirm-terms-btn');
+
+      if (btn) btn.setAttribute('aria-pressed', String(termsAgreedChecked));
+      if (indicator) {
+        indicator.classList.toggle('bg-accent', termsAgreedChecked);
+        indicator.classList.toggle('bg-accent/15', !termsAgreedChecked);
+      }
+      if (dot) {
+        dot.classList.toggle('scale-100', termsAgreedChecked);
+        dot.classList.toggle('scale-0', !termsAgreedChecked);
+      }
+      if (confirmBtn) {
+        confirmBtn.disabled = !termsAgreedChecked;
+        confirmBtn.classList.toggle('opacity-45', !termsAgreedChecked);
+        confirmBtn.classList.toggle('cursor-not-allowed', !termsAgreedChecked);
+        confirmBtn.classList.toggle('cursor-pointer', termsAgreedChecked);
+      }
+    }
+
+    function confirmTermsAcceptance() {
+      if (!termsAgreedChecked) return;
+      try {
+        localStorage.setItem(TERMS_ACCEPTED_KEY, 'true');
+      } catch (e) {}
+      const modal = document.getElementById('terms-modal');
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+    }
+
     function updateBrechaLatestVersion() {
       if (isUpdatingBrechaVersion) return;
       isUpdatingBrechaVersion = true;
@@ -4543,66 +5161,80 @@
             return;
           }
 
-          isUpdatingBrechaVersion = false;
           if (spIcon) spIcon.classList.add('hidden');
           if (dlIcon) dlIcon.classList.remove('hidden');
-          if (notifDot) notifDot.classList.add('hidden');
-
-          showToast(result && result.fetched
-            ? 'Aplicativo já está na versão mais recente do index no GitHub'
-            : 'Versão local atualizada com sucesso');
+          isUpdatingBrechaVersion = false;
+          showToast('Você já está na versão mais recente do Brecha.');
         }, waitMs);
+      }).catch(() => {
+        if (spIcon) spIcon.classList.add('hidden');
+        if (dlIcon) dlIcon.classList.remove('hidden');
+        isUpdatingBrechaVersion = false;
+        showToast('Não foi possível verificar atualizações agora.');
       });
     }
 
-    function toggleAgreeTerms() {
-      termsAgreedChecked = !termsAgreedChecked;
-      const circleBtn = document.getElementById('agree-terms-circle-btn');
-      const indicator = document.getElementById('agree-terms-indicator');
-      const dot = document.getElementById('agree-terms-dot');
-      const confirmBtn = document.getElementById('confirm-terms-btn');
+    function initDraggableCapsule(containerId, thumbId, onSelectIndex) {
+      const container = document.getElementById(containerId);
+      const thumb = document.getElementById(thumbId);
+      if (!container || !thumb) return;
 
-      if (circleBtn) circleBtn.setAttribute('aria-pressed', String(termsAgreedChecked));
-      if (indicator) {
-        indicator.classList.toggle('bg-accent', termsAgreedChecked);
-        indicator.classList.toggle('bg-accent/15', !termsAgreedChecked);
-      }
-      if (dot) {
-        dot.classList.toggle('scale-100', termsAgreedChecked);
-        dot.classList.toggle('scale-0', !termsAgreedChecked);
-      }
-      if (confirmBtn) {
-        confirmBtn.disabled = !termsAgreedChecked;
-        confirmBtn.classList.toggle('opacity-45', !termsAgreedChecked);
-        confirmBtn.classList.toggle('cursor-not-allowed', !termsAgreedChecked);
-        confirmBtn.classList.toggle('cursor-pointer', termsAgreedChecked);
-      }
-    }
+      let dragging = false;
+      let startX = 0;
+      let hasMoved = false;
 
-    function confirmTermsAcceptance() {
-      if (!termsAgreedChecked) return;
-      try {
-        localStorage.setItem(TERMS_ACCEPTED_KEY, '1');
-      } catch (e) {}
-      const termsModal = document.getElementById('terms-modal');
-      if (termsModal) {
-        termsModal.classList.add('hidden');
-        termsModal.classList.remove('flex');
-      }
-    }
+      const getClientX = (evt) => {
+        if (evt.touches && evt.touches[0]) return evt.touches[0].clientX;
+        if (evt.changedTouches && evt.changedTouches[0]) return evt.changedTouches[0].clientX;
+        return typeof evt.clientX === 'number' ? evt.clientX : 0;
+      };
 
-    function checkFirstVisitTerms() {
-      let accepted = false;
-      try {
-        accepted = localStorage.getItem(TERMS_ACCEPTED_KEY) === '1';
-      } catch (e) {}
-      if (!accepted) {
-        const termsModal = document.getElementById('terms-modal');
-        if (termsModal) {
-          termsModal.classList.remove('hidden');
-          termsModal.classList.add('flex');
+      const updateThumbFromX = (clientX) => {
+        const rect = container.getBoundingClientRect();
+        if (!rect.width) return 0;
+        const half = rect.width / 2;
+        const raw = Math.max(0, Math.min(half, clientX - rect.left - half / 2));
+        const pct = (raw / half) * 100;
+        thumb.style.transition = 'none';
+        thumb.style.transform = `translateX(${pct}%)`;
+        return pct >= 50 ? 1 : 0;
+      };
+
+      const startDrag = (evt) => {
+        dragging = true;
+        hasMoved = false;
+        startX = getClientX(evt);
+      };
+
+      const moveDrag = (evt) => {
+        if (!dragging) return;
+        const cx = getClientX(evt);
+        if (Math.abs(cx - startX) > 6) {
+          hasMoved = true;
         }
-      }
+        if (hasMoved) {
+          updateThumbFromX(cx);
+        }
+      };
+
+      const endDrag = (evt) => {
+        if (!dragging) return;
+        dragging = false;
+        thumb.style.transition = '';
+        if (hasMoved) {
+          const cx = getClientX(evt);
+          const idx = updateThumbFromX(cx);
+          onSelectIndex(idx);
+        }
+      };
+
+      container.addEventListener('mousedown', startDrag);
+      window.addEventListener('mousemove', moveDrag);
+      window.addEventListener('mouseup', endDrag);
+
+      container.addEventListener('touchstart', startDrag, { passive: true });
+      window.addEventListener('touchmove', moveDrag, { passive: true });
+      window.addEventListener('touchend', endDrag, { passive: true });
     }
 
     function initPanelResizeHandle() {
@@ -4768,6 +5400,12 @@
       updateEditorMetricsAndRhymes();
       scheduleDailyGiftArrival();
       initPanelResizeHandle();
+      initDraggableCapsule('png-theme-capsule', 'png-theme-capsule-thumb', (idx) => {
+        setPngFrameTheme(idx === 1 ? 'light' : 'dark');
+      });
+      initDraggableCapsule('export-format-capsule', 'export-format-capsule-thumb', (idx) => {
+        setExportFormat(idx === 1 ? 'png' : 'pdf');
+      });
 
       const splash = document.getElementById('splash-screen');
       if (splash) {
