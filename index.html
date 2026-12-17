@@ -4323,8 +4323,8 @@
       try {
         initPdfHorizontalCarouselListeners();
 
-        if (!appState.pngFrameConfig) {
-          appState.pngFrameConfig = { authorName: '', poeticTag: 'Errante', frameTheme: null, exportFormat: 'png' };
+        if (!appState.pngFrameConfig || typeof appState.pngFrameConfig !== 'object') {
+          appState.pngFrameConfig = { authorName: '', poeticTag: 'Errante', frameTheme: 'dark', exportFormat: 'png' };
         }
 
         const hasProAccess = appState.plan === 'pro' || appState.plan === 'ultra' || isDailyTrialActive();
@@ -4336,7 +4336,7 @@
           btn.classList.toggle('opacity-65', !hasProAccess);
         });
 
-        const activeTheme = appState.pngFrameConfig.frameTheme || appState.theme || 'dark';
+        const activeTheme = appState.pngFrameConfig.frameTheme === 'light' ? 'light' : 'dark';
         const isLight = activeTheme === 'light';
         const authorRaw = (appState.pngFrameConfig.authorName || '').trim() || 'Autor';
         const selectedTagClean = String(appState.pngFrameConfig.poeticTag || '')
@@ -4367,7 +4367,23 @@
         const { title, body } = getPngFrameSourceContent();
         const metrics = computePngTypographyMetrics(body, title);
 
-        const cardEl = document.getElementById('png-preview-card');
+        const pagesListContainer = document.getElementById('png-preview-pages-list');
+        const extraPagesContainer = document.getElementById('pdf-preview-extra-pages');
+        const activeFormat = appState.pngFrameConfig.exportFormat === 'pdf' ? 'pdf' : 'png';
+
+        if (!pagesListContainer) return;
+
+        // Garante que o card original esteja diretamente dentro de pagesListContainer antes de qualquer reconstrução
+        let cardEl = document.getElementById('png-preview-card');
+        if (cardEl && cardEl.parentElement && cardEl.parentElement !== pagesListContainer) {
+          pagesListContainer.appendChild(cardEl);
+        }
+
+        if (extraPagesContainer) {
+          extraPagesContainer.innerHTML = '';
+        }
+        Array.from(pagesListContainer.querySelectorAll('.pdf-carousel-slide')).forEach((el) => el.remove());
+
         const authorEl = document.getElementById('png-preview-author');
         const tagEl = document.getElementById('png-preview-tag');
         const titleEl = document.getElementById('png-preview-poem-title');
@@ -4380,18 +4396,8 @@
         const pdfFormatBtn = document.getElementById('export-format-pdf-btn');
         const pngFormatBtn = document.getElementById('export-format-png-btn');
         const formatThumb = document.getElementById('export-format-capsule-thumb');
-        const activeFormat = (appState.pngFrameConfig && appState.pngFrameConfig.exportFormat) === 'pdf' ? 'pdf' : 'png';
-        const pagesListContainer = document.getElementById('png-preview-pages-list');
-        const extraPagesContainer = document.getElementById('pdf-preview-extra-pages');
         const footerLeftEl = document.getElementById('png-preview-footer-left');
         const footerRightEl = document.getElementById('png-preview-footer-right');
-
-        if (extraPagesContainer) {
-          extraPagesContainer.innerHTML = '';
-        }
-        if (pagesListContainer) {
-          Array.from(pagesListContainer.querySelectorAll('.pdf-carousel-slide')).forEach((el) => el.remove());
-        }
 
         if (themeThumb) {
           themeThumb.style.transform = isLight ? 'translateX(100%)' : 'translateX(0%)';
@@ -4431,15 +4437,17 @@
           pngFormatBtn.classList.toggle('dark:text-ink-darkMuted', !isPng);
         }
 
+        const surfaceClasses = isLight
+          ? 'bg-white text-zinc-900 border border-zinc-200'
+          : 'bg-[#171717] text-zinc-100 border border-zinc-800';
+
         if (cardEl) {
           const aspectClass = activeFormat === 'pdf'
             ? 'w-[280px] sm:w-[320px] max-w-full min-h-[380px] aspect-[210/297] snap-center'
             : 'w-full max-w-[420px] min-h-[340px] aspect-[4/5]';
-          cardEl.className = `${aspectClass} rounded-2xl p-6 sm:p-8 flex flex-col justify-between shadow-lg transition-all duration-200 ${
-            isLight
-              ? 'bg-white text-zinc-900 border border-zinc-200'
-              : 'bg-[#171717] text-zinc-100 border border-zinc-800'
-          }`;
+          cardEl.className = `${aspectClass} rounded-2xl p-6 sm:p-8 flex flex-col justify-between shadow-lg transition-colors duration-200 ${surfaceClasses}`;
+          cardEl.style.backgroundColor = isLight ? '#FFFFFF' : '#171717';
+          cardEl.style.color = isLight ? '#18181B' : '#F5F5F5';
         }
         if (authorEl) {
           authorEl.textContent = authorRaw;
@@ -4452,19 +4460,21 @@
         if (titleEl) {
           if (title) {
             titleEl.textContent = title;
+            titleEl.className = `font-serif text-base sm:text-lg font-medium mb-2.5 leading-snug ${isLight ? 'text-zinc-900' : 'text-zinc-100'}`;
             titleEl.classList.remove('hidden');
           } else {
             titleEl.textContent = '';
             titleEl.classList.add('hidden');
           }
         }
-        if (bodyEl) {
-          const pdfPages = buildPdfPageChunks(body, metrics.useTwoColumns);
-          totalPdfPreviewPages = Array.isArray(pdfPages) && pdfPages.length > 0 ? pdfPages.length : 1;
-          if (currentPdfPreviewPageIndex >= totalPdfPreviewPages) {
-            currentPdfPreviewPageIndex = Math.max(0, totalPdfPreviewPages - 1);
-          }
 
+        const pdfPages = buildPdfPageChunks(body, metrics.useTwoColumns);
+        totalPdfPreviewPages = Array.isArray(pdfPages) && pdfPages.length > 0 ? pdfPages.length : 1;
+        if (currentPdfPreviewPageIndex >= totalPdfPreviewPages) {
+          currentPdfPreviewPageIndex = Math.max(0, totalPdfPreviewPages - 1);
+        }
+
+        if (bodyEl) {
           const firstPageBody = activeFormat === 'pdf' ? (pdfPages[0] || '') : body;
           const pdfVerticalSingleCol = activeFormat === 'pdf';
           const applyTwoCols = !pdfVerticalSingleCol && metrics.useTwoColumns && Boolean(firstPageBody);
@@ -4475,106 +4485,74 @@
           bodyEl.style.columnCount = applyTwoCols ? '2' : '1';
           bodyEl.style.columnGap = applyTwoCols ? '1.25rem' : 'normal';
           bodyEl.className = `font-serif whitespace-pre-wrap break-words ${body ? (isLight ? 'text-zinc-800' : 'text-zinc-100') : (isLight ? 'italic text-zinc-400' : 'italic text-zinc-500')}`;
+        }
 
-          if (footerLeftEl) {
-            footerLeftEl.textContent = activeFormat === 'pdf' ? '1' : 'Brecha';
+        if (footerLeftEl) {
+          footerLeftEl.textContent = activeFormat === 'pdf' ? '1' : 'Brecha';
+          footerLeftEl.className = isLight ? 'text-zinc-700' : 'text-zinc-300';
+        }
+        if (footerRightEl) {
+          footerRightEl.classList.toggle('hidden', activeFormat === 'pdf');
+          if (activeFormat !== 'pdf' && brandIconEl) {
+            brandIconEl.src = isLight ? './icon5.png' : './icon9.png';
           }
-          if (footerRightEl) {
-            footerRightEl.classList.toggle('hidden', activeFormat === 'pdf');
-            if (activeFormat !== 'pdf' && brandIconEl) {
-              brandIconEl.src = isLight ? './icon5.png' : './icon9.png';
-            }
+        }
+
+        if (activeFormat === 'pdf') {
+          pagesListContainer.className = 'w-full min-h-[390px] flex flex-row items-center gap-4 overflow-x-auto snap-x snap-mandatory scroll-smooth px-2 py-2';
+          if (cardEl) {
+            const firstSlide = document.createElement('div');
+            firstSlide.className = 'pdf-carousel-slide w-full min-w-full shrink-0 snap-center flex justify-center items-center';
+            pagesListContainer.appendChild(firstSlide);
+            firstSlide.appendChild(cardEl);
           }
+          if (pdfPages.length > 1) {
+            pdfPages.slice(1).forEach((pageContent, idx) => {
+              const pageNumber = idx + 2;
+              const slideWrapper = document.createElement('div');
+              slideWrapper.className = 'pdf-carousel-slide w-full min-w-full shrink-0 snap-center flex justify-center items-center';
 
-          if (pagesListContainer) {
-            if (activeFormat === 'pdf') {
-              pagesListContainer.className = 'w-full min-h-[390px] flex flex-row items-center gap-4 overflow-x-auto snap-x snap-mandatory scroll-smooth px-2 py-2';
-              if (cardEl) {
-                cardEl.classList.remove('hidden');
-                let firstSlide = cardEl.parentElement && cardEl.parentElement.classList.contains('pdf-carousel-slide')
-                  ? cardEl.parentElement
-                  : null;
-                if (!firstSlide) {
-                  firstSlide = document.createElement('div');
-                  firstSlide.className = 'pdf-carousel-slide w-full min-w-full shrink-0 snap-center flex justify-center items-center';
-                  if (cardEl.parentElement === pagesListContainer) {
-                    pagesListContainer.insertBefore(firstSlide, cardEl);
-                  } else {
-                    pagesListContainer.appendChild(firstSlide);
-                  }
-                  if (cardEl.parentElement !== firstSlide) {
-                    firstSlide.appendChild(cardEl);
-                  }
-                } else {
-                  firstSlide.className = 'pdf-carousel-slide w-full min-w-full shrink-0 snap-center flex justify-center items-center';
-                }
-                firstSlide.classList.remove('hidden');
-              }
-              if (pdfPages.length > 1) {
-                pdfPages.slice(1).forEach((pageContent, idx) => {
-                  const pageNumber = idx + 2;
-                  const slideWrapper = document.createElement('div');
-                  slideWrapper.className = 'pdf-carousel-slide w-full min-w-full shrink-0 snap-center flex justify-center items-center';
+              const pageEl = document.createElement('div');
+              pageEl.className = `w-[280px] sm:w-[320px] max-w-full min-h-[380px] aspect-[210/297] rounded-2xl p-6 sm:p-8 flex flex-col justify-between shadow-lg transition-colors duration-200 ${surfaceClasses}`;
+              pageEl.style.backgroundColor = isLight ? '#FFFFFF' : '#171717';
+              pageEl.style.color = isLight ? '#18181B' : '#F5F5F5';
 
-                  const pageEl = document.createElement('div');
-                  pageEl.className = `w-[280px] sm:w-[320px] max-w-full min-h-[380px] aspect-[210/297] rounded-2xl p-6 sm:p-8 flex flex-col justify-between shadow-lg transition-all duration-200 ${
-                    isLight
-                      ? 'bg-white text-zinc-900 border border-zinc-200'
-                      : 'bg-[#171717] text-zinc-100 border border-zinc-800'
-                  }`;
+              const pageText = document.createElement('div');
+              pageText.className = `font-serif whitespace-pre-wrap break-words my-auto ${isLight ? 'text-zinc-800' : 'text-zinc-100'}`;
+              pageText.style.fontSize = `${metrics.previewFontPx}px`;
+              pageText.style.lineHeight = '1.65';
+              pageText.style.columnCount = '1';
+              pageText.style.columnGap = 'normal';
+              pageText.textContent = pageContent;
 
-                  const pageText = document.createElement('div');
-                  pageText.className = `font-serif whitespace-pre-wrap break-words my-auto ${isLight ? 'text-zinc-800' : 'text-zinc-100'}`;
-                  pageText.style.fontSize = `${metrics.previewFontPx}px`;
-                  pageText.style.lineHeight = '1.65';
-                  pageText.style.columnCount = '1';
-                  pageText.style.columnGap = 'normal';
-                  pageText.textContent = pageContent;
+              const footerEl = document.createElement('div');
+              footerEl.className = `pt-3 flex items-center justify-between text-[10px] opacity-65 shrink-0 ${isLight ? 'text-zinc-700' : 'text-zinc-300'}`;
+              footerEl.innerHTML = `<span>${pageNumber}</span><span>A4</span>`;
 
-                  const footerEl = document.createElement('div');
-                  footerEl.className = 'pt-3 flex items-center justify-between text-[10px] opacity-65 shrink-0';
-                  footerEl.innerHTML = `<span>${pageNumber}</span><span>A4</span>`;
-
-                  pageEl.appendChild(pageText);
-                  pageEl.appendChild(footerEl);
-                  slideWrapper.appendChild(pageEl);
-                  pagesListContainer.appendChild(slideWrapper);
-                });
-              }
-              goToPdfPreviewPage(currentPdfPreviewPageIndex, false);
-            } else {
-              if (cardEl && cardEl.parentElement && cardEl.parentElement.classList.contains('pdf-carousel-slide')) {
-                const parentSlide = cardEl.parentElement;
-                const grandParent = parentSlide.parentElement;
-                if (grandParent === pagesListContainer) {
-                  pagesListContainer.insertBefore(cardEl, parentSlide);
-                } else if (grandParent) {
-                  grandParent.insertBefore(cardEl, parentSlide);
-                } else {
-                  pagesListContainer.appendChild(cardEl);
-                }
-                if (parentSlide.parentNode) {
-                  parentSlide.remove();
-                }
-              }
-              pagesListContainer.className = 'w-full min-h-[350px] flex flex-col items-center justify-center py-2 px-1';
-              pagesListContainer.scrollLeft = 0;
-              currentPdfPreviewPageIndex = 0;
-            }
+              pageEl.appendChild(pageText);
+              pageEl.appendChild(footerEl);
+              slideWrapper.appendChild(pageEl);
+              pagesListContainer.appendChild(slideWrapper);
+            });
           }
+          goToPdfPreviewPage(currentPdfPreviewPageIndex, false);
+        } else {
+          pagesListContainer.className = 'w-full min-h-[350px] flex flex-col items-center justify-center py-2 px-1';
+          pagesListContainer.scrollLeft = 0;
+          currentPdfPreviewPageIndex = 0;
+        }
 
-          updatePdfCarouselControls();
+        updatePdfCarouselControls();
 
-          if (fitNoteEl) {
-            if (activeFormat === 'pdf') {
-              fitNoteEl.textContent = pdfPages.length > 1
-                ? `Modo PDF (folha A4 vertical): ${pdfPages.length} páginas prontas para arrastar para o lado.`
-                : 'Modo PDF (folha A4 vertical): página 1 de 1 em coluna única na prévia.';
-            } else {
-              fitNoteEl.textContent = metrics.useTwoColumns
-                ? 'Modo PNG (4:5): texto comprido dividido em duas colunas na prévia e no quadro.'
-                : 'Modo PNG (4:5): prévia do quadro pronta para baixar.';
-            }
+        if (fitNoteEl) {
+          if (activeFormat === 'pdf') {
+            fitNoteEl.textContent = pdfPages.length > 1
+              ? `Modo PDF (folha A4 vertical): ${pdfPages.length} páginas prontas para arrastar para o lado.`
+              : 'Modo PDF (folha A4 vertical): página 1 de 1 em coluna única na prévia.';
+          } else {
+            fitNoteEl.textContent = metrics.useTwoColumns
+              ? 'Modo PNG (4:5): texto comprido dividido em duas colunas na prévia e no quadro.'
+              : 'Modo PNG (4:5): prévia do quadro pronta para baixar.';
           }
         }
       } catch (err) {
@@ -4935,26 +4913,15 @@
     }
 
     function setPngFrameTheme(theme) {
-      if (!appState.pngFrameConfig) {
-        appState.pngFrameConfig = { authorName: '', poeticTag: 'Errante', frameTheme: null, exportFormat: 'png' };
-      }
-      appState.pngFrameConfig.frameTheme = theme === 'light' ? 'light' : 'dark';
-      saveState();
-      renderPngFramePreview();
-    }
-
-    function setExportFormat(format) {
-      if (!appState.pngFrameConfig) {
-        appState.pngFrameConfig = { authorName: '', poeticTag: 'Errante', frameTheme: null, exportFormat: 'png' };
-      }
-      appState.pngFrameConfig.exportFormat = format === 'pdf' ? 'pdf' : 'png';
-      saveState();
-      renderPngFramePreview();
-      if (appState.pngFrameConfig.exportFormat === 'pdf') {
-        const previewCard = document.getElementById('png-preview-card');
-        if (previewCard) {
-          previewCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      try {
+        if (!appState.pngFrameConfig || typeof appState.pngFrameConfig !== 'object') {
+          appState.pngFrameConfig = { authorName: '', poeticTag: 'Errante', frameTheme: 'dark', exportFormat: 'png' };
         }
+        appState.pngFrameConfig.frameTheme = theme === 'light' ? 'light' : 'dark';
+        saveState();
+        renderPngFramePreview();
+      } catch (err) {
+        console.error('Erro ao alterar tema do quadro na exportação:', err);
       }
     }
 
