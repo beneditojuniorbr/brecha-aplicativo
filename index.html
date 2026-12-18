@@ -1243,7 +1243,9 @@
             <button
               id="undo-poem-edit-btn"
               type="button"
+              tabindex="-1"
               onpointerdown="event.preventDefault(); event.stopPropagation()"
+              ontouchstart="event.preventDefault(); event.stopPropagation()"
               onclick="undoPoemEdit()"
               disabled
               title="Desfazer (Ctrl+Z)"
@@ -1257,7 +1259,9 @@
             <button
               id="redo-poem-edit-btn"
               type="button"
+              tabindex="-1"
               onpointerdown="event.preventDefault(); event.stopPropagation()"
+              ontouchstart="event.preventDefault(); event.stopPropagation()"
               onclick="redoPoemEdit()"
               disabled
               title="Refazer (Ctrl+Y)"
@@ -1275,7 +1279,7 @@
             type="button"
             aria-label="Arrastar divisória para redimensionar"
             title="Clique e arraste para cima ou para baixo para redimensionar"
-            class="pointer-events-auto group relative z-10 px-4 py-1.5 rounded-full bg-white dark:bg-paper-dark border-4 border-neutral-200/80 dark:border-zinc-700 hover:border-accent dark:hover:border-accent-light shadow-sm flex items-center justify-center cursor-row-resize touch-none transition-transform active:scale-105"
+            class="pointer-events-auto group absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-10 px-4 py-1.5 rounded-full bg-white dark:bg-paper-dark border-4 border-neutral-200/80 dark:border-zinc-700 hover:border-accent dark:hover:border-accent-light shadow-sm flex items-center justify-center cursor-row-resize touch-none transition-transform active:scale-105"
           >
             <svg class="w-4 h-4 text-neutral-400 dark:text-zinc-400 group-hover:text-accent dark:group-hover:text-accent-light transition-colors pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M7 15l5 5 5-5M7 9l5-5 5 5" />
@@ -2955,6 +2959,52 @@
       }
     }
 
+    function handleTitleInput() {
+      const titleInput = document.getElementById('poem-title-input');
+      const current = getCurrentPoem();
+      if (current && titleInput) {
+        current.title = titleInput.value;
+        current.updatedAt = Date.now();
+        recordPoemEditSnapshot();
+        renderPoemsList();
+        if (editorPersistDebounceTimer) clearTimeout(editorPersistDebounceTimer);
+        editorPersistDebounceTimer = setTimeout(() => {
+          saveState();
+        }, 250);
+      }
+    }
+
+    function handleEditorInput() {
+      const editor = document.getElementById('poem-editor');
+      const current = getCurrentPoem();
+      if (!editor) return;
+
+      const text = editor.value || '';
+      const newWordTotal = countWords(text);
+      const prevWordTotal = Number(appState.wordUsage.lastWordTotal || 0);
+      if (newWordTotal > prevWordTotal) {
+        const delta = newWordTotal - prevWordTotal;
+        appState.wordUsage.count = Number(appState.wordUsage.count || 0) + delta;
+        if (!appState.wordUsage.windowStart) {
+          appState.wordUsage.windowStart = Date.now();
+        }
+      }
+      appState.wordUsage.lastWordTotal = newWordTotal;
+
+      if (current) {
+        current.content = text;
+        current.updatedAt = Date.now();
+      }
+
+      recordPoemEditSnapshot();
+      updateEditorMetricsAndRhymes();
+
+      if (editorPersistDebounceTimer) clearTimeout(editorPersistDebounceTimer);
+      editorPersistDebounceTimer = setTimeout(() => {
+        saveState();
+      }, 250);
+    }
+
     function updateEditorMetricsAndRhymes() {
       const editor = document.getElementById('poem-editor');
       const verseCountEl = document.getElementById('verse-count');
@@ -3147,30 +3197,28 @@
           titleInput.value = snap.title || '';
         }
         if (editor) {
+          const isEditorFocused = document.activeElement === editor;
           editor.value = snap.content || '';
           const maxLen = editor.value.length;
           const start = Math.max(0, Math.min(maxLen, snap.selectionStart || 0));
           const end = Math.max(0, Math.min(maxLen, snap.selectionEnd || start));
-          try {
-            editor.focus({ preventScroll: true });
-          } catch (e) {
-            editor.focus();
+          if (isEditorFocused) {
+            try {
+              editor.setSelectionRange(start, end);
+            } catch (e) {}
           }
-          try {
-            editor.setSelectionRange(start, end);
-          } catch (e) {}
         }
 
-        const poem = getCurrentPoem();
-        if (poem) {
-          poem.title = snap.title || '';
-          poem.content = snap.content || '';
-          poem.updatedAt = Date.now();
+        const current = getCurrentPoem();
+        if (current) {
+          current.title = snap.title || '';
+          current.content = snap.content || '';
+          current.updatedAt = Date.now();
+          appState.wordUsage.lastWordTotal = countWords(current.content);
         }
 
-        appState.wordUsage.lastWordTotal = countWords(snap.content || '');
         lastRecordedSnapshot = snap;
-        lastRecordedSnapshotKey = `${appState.currentPoemId || ''}::${snap.title || ''}::${snap.content || ''}`;
+        lastRecordedSnapshotKey = `${snap.poemId || ''}::${snap.title || ''}::${snap.content || ''}`;
         saveState();
         renderPoemsList();
         updateEditorMetricsAndRhymes();
@@ -3181,15 +3229,13 @@
     }
 
     function undoPoemEdit() {
-      // Garante que a última edição pendente antes do toque no celular seja registrada
-      recordPoemEditSnapshot();
       if (poemUndoStack.length <= 1) return;
       const currentSnap = poemUndoStack.pop();
       if (currentSnap) {
         poemRedoStack.push(currentSnap);
       }
-      const previousSnap = poemUndoStack[poemUndoStack.length - 1];
-      applyPoemHistorySnapshot(previousSnap);
+      const prevSnap = poemUndoStack[poemUndoStack.length - 1];
+      applyPoemHistorySnapshot(prevSnap);
     }
 
     function redoPoemEdit() {
@@ -3201,406 +3247,21 @@
       }
     }
 
-    function setSuggestionsPriorityOrder(order) {
-      appState.suggestionsOrder = order === 'synonyms' ? 'synonyms' : 'rhymes';
-      saveState();
-      updateSuggestionsOrderMenuUI();
-      closeSuggestionsOrderMenu();
-      renderRhymesForWord(getActiveWordAtCursor());
-    }
-
-    function toggleSuggestionsPriorityOrder() {
-      const nextOrder = appState.suggestionsOrder === 'synonyms' ? 'rhymes' : 'synonyms';
-      setSuggestionsPriorityOrder(nextOrder);
-    }
-
-    function closeSuggestionsOrderMenu() {
-      const popover = document.getElementById('suggestions-order-popover');
-      const btn = document.getElementById('suggestions-order-menu-btn');
-      if (popover) {
-        popover.classList.add('hidden');
-      }
-      if (btn) {
-        btn.setAttribute('aria-expanded', 'false');
-      }
-    }
-
-    function toggleSuggestionsOrderMenu(event) {
-      if (event) {
-        event.stopPropagation();
-      }
-      const popover = document.getElementById('suggestions-order-popover');
-      const btn = document.getElementById('suggestions-order-menu-btn');
-      if (!popover) return;
-
-      const isHidden = popover.classList.contains('hidden');
-      if (!isHidden) {
-        closeSuggestionsOrderMenu();
-        return;
-      }
-
-      closeSpellSuggestionPopover();
-      closePoemItemMenu();
-      closeGiftDrawer();
-      updateSuggestionsOrderMenuUI();
-
-      popover.classList.remove('hidden');
-      if (btn) {
-        btn.setAttribute('aria-expanded', 'true');
-      }
-    }
-
-    function scheduleEditorAnalysis() {
-      if (editorAnalysisDebounceTimer) {
-        clearTimeout(editorAnalysisDebounceTimer);
-      }
-      editorAnalysisDebounceTimer = setTimeout(() => {
-        editorAnalysisDebounceTimer = null;
-        updateEditorMetricsAndRhymes();
-      }, 220);
-    }
-
-    function scheduleEditorPersistence() {
-      if (editorPersistDebounceTimer) {
-        clearTimeout(editorPersistDebounceTimer);
-      }
-      editorPersistDebounceTimer = setTimeout(() => {
-        editorPersistDebounceTimer = null;
-        saveState();
-        renderPoemsList();
-      }, 420);
-    }
-
-    function handleEditorInput() {
-      const editor = document.getElementById('poem-editor');
-      const overlay = document.getElementById('poem-spell-overlay');
-      if (!editor) return;
-
-      if (overlay) {
-        overlay.scrollTop = editor.scrollTop;
-        overlay.scrollLeft = editor.scrollLeft;
-      }
-
-      let poem = getCurrentPoem();
-      const newText = editor.value;
-
-      if (!poem && newText.length > 0) {
-        const created = {
-          id: 'poem_' + Date.now(),
-          title: (document.getElementById('poem-title-input')?.value) || '',
-          content: newText,
-          updatedAt: Date.now()
-        };
-        appState.poems.unshift(created);
-        appState.currentPoemId = created.id;
-        poem = created;
-      }
-
-      const newTotal = countWords(newText);
-      const prevTotal = appState.wordUsage.lastWordTotal || 0;
-      const delta = Math.max(0, newTotal - prevTotal);
-
-      if (delta > 0) {
-        const effectivePlanKey = isDailyTrialActive() ? 'pro' : (appState.plan || 'free');
-        const planCfg = PLAN_CONFIG[effectivePlanKey] || PLAN_CONFIG.free;
-        appState.wordUsage.count = Math.min(planCfg.wordLimit, (appState.wordUsage.count || 0) + delta);
-        if (!appState.wordUsage.windowStart) {
-          appState.wordUsage.windowStart = Date.now();
-        }
-      }
-      appState.wordUsage.lastWordTotal = newTotal;
-
-      if (poem) {
-        poem.content = newText;
-        poem.updatedAt = Date.now();
-      }
-
-      recordPoemEditSnapshot();
-      scheduleEditorPersistence();
-      scheduleEditorAnalysis();
-    }
-
-    function handleTitleInput() {
-      const titleInput = document.getElementById('poem-title-input');
-      if (!titleInput) return;
-      let poem = getCurrentPoem();
-      if (!poem && titleInput.value.length > 0) {
-        const created = {
-          id: 'poem_' + Date.now(),
-          title: titleInput.value,
-          content: (document.getElementById('poem-editor')?.value) || '',
-          updatedAt: Date.now()
-        };
-        appState.poems.unshift(created);
-        appState.currentPoemId = created.id;
-        poem = created;
-      }
-      if (poem) {
-        poem.title = titleInput.value;
-        poem.updatedAt = Date.now();
-        recordPoemEditSnapshot();
-        saveState();
-        renderPoemsList();
-      }
-    }
-
-    function handleRailHourglassClick() {
-      openHourglassView();
-    }
-
-    function closeWordLimitPopover() {
-      const popover = document.getElementById('word-limit-popover');
-      if (popover) popover.classList.add('hidden');
-    }
-
-    function openBrechaAdModal() {
-      closeWordLimitPopover();
-      const modal = document.getElementById('brecha-ad-modal');
-      const badge = document.getElementById('ad-countdown-badge');
-      const bar = document.getElementById('ad-progress-bar');
-      const claimBtn = document.getElementById('ad-claim-btn');
-      if (!modal) return;
-
-      const card = AD_CARDS_POOL[Math.floor(Math.random() * AD_CARDS_POOL.length)];
-      document.getElementById('ad-card-tag').textContent = card.tag;
-      document.getElementById('ad-card-title').textContent = card.title;
-      document.getElementById('ad-card-subtitle').textContent = card.subtitle;
-      document.getElementById('ad-card-price').textContent = card.price;
-      document.getElementById('ad-card-period').textContent = card.period;
-
-      let remaining = 9;
-      badge.textContent = `${remaining}s`;
-      bar.style.width = '0%';
-      claimBtn.disabled = true;
-      claimBtn.textContent = `Aguarde ${remaining}s...`;
-      claimBtn.classList.add('opacity-45', 'cursor-not-allowed');
-
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-
-      if (adIntervalId) clearInterval(adIntervalId);
-      adIntervalId = setInterval(() => {
-        remaining -= 1;
-        const progress = Math.min(100, Math.round(((9 - remaining) / 9) * 100));
-        bar.style.width = `${progress}%`;
-        if (remaining > 0) {
-          badge.textContent = `${remaining}s`;
-          claimBtn.textContent = `Aguarde ${remaining}s...`;
-        } else {
-          clearInterval(adIntervalId);
-          adIntervalId = null;
-          badge.textContent = 'Pronto';
-          claimBtn.disabled = false;
-          claimBtn.textContent = 'Refrescar palavras agora';
-          claimBtn.classList.remove('opacity-45', 'cursor-not-allowed');
-        }
-      }, 1000);
-    }
-
-    function claimMoreWordsAfterAd() {
-      if (adIntervalId) {
-        clearInterval(adIntervalId);
-        adIntervalId = null;
-      }
-      const modal = document.getElementById('brecha-ad-modal');
-      if (modal) {
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
-      }
-      appState.wordUsage.count = 0;
-      appState.wordUsage.windowStart = null;
-      saveState();
-      updateWordUsageUI();
-      showToast('Limite de palavras refrescado!');
-    }
-
-    function goToPlansFromAd() {
-      if (adIntervalId) {
-        clearInterval(adIntervalId);
-        adIntervalId = null;
-      }
-      const modal = document.getElementById('brecha-ad-modal');
-      if (modal) {
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
-      }
-      openPlansView();
-    }
-
-    function closeWordDetailModal() {
-      const modal = document.getElementById('word-detail-modal');
-      if (modal) {
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
-      }
-    }
-
-    function copyCurrentPoem() {
-      const poem = getCurrentPoem();
-      if (!poem) return;
-      const fullText = [poem.title, poem.content].filter(Boolean).join('\n\n').trim();
-      if (!fullText) {
-        showToast('A folha está vazia.');
-        return;
-      }
-      const temp = document.createElement('textarea');
-      temp.value = fullText;
-      document.body.appendChild(temp);
-      temp.select();
-      try {
-        document.execCommand('copy');
-        showToast('Poema copiado');
-      } catch (e) {
-        showToast('Não foi possível copiar');
-      }
-      temp.remove();
-    }
-
-    function downloadCurrentPoem() {
-      const poem = getCurrentPoem();
-      if (!poem) return;
-      const fullText = [poem.title, poem.content].filter(Boolean).join('\n\n').trim();
-      if (!fullText) {
-        showToast('Escreva algo antes de baixar.');
-        return;
-      }
-      const safeName = (poem.title || 'poema-brecha').toLowerCase().replace(/[^a-z0-9]+/g, '-');
-      const blob = new Blob([fullText], { type: 'text/plain;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `${safeName}.txt`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      URL.revokeObjectURL(url);
-      showToast('Poema baixado (.txt)');
-    }
-
-    function formatPoeticQuotedTag(rawTag) {
-      const clean = String(rawTag || '')
-        .replace(/^["“”«»']+|["“”«»']+$/g, '')
-        .trim();
-      return `"${clean || 'Errante'}"`;
-    }
-
-    function getPngFrameSourceContent() {
-      const poem = getCurrentPoem();
-      const titleInput = document.getElementById('poem-title-input');
-      const editor = document.getElementById('poem-editor');
-
-      const title = (editor && titleInput ? titleInput.value : (poem && poem.title) || '').trim();
-      const body = (editor ? editor.value : (poem && poem.content) || '').replace(/\r\n/g, '\n');
-
-      return { title, body };
-    }
-
-    function computePngTypographyMetrics(bodyText, titleText) {
-      const lines = (bodyText || '').split('\n');
-      const longestLineLen = lines.reduce((max, l) => Math.max(max, l.length), 0);
-      const totalChars = (bodyText || '').length + (titleText ? titleText.length * 2 : 0);
-      const lineCount = Math.max(1, lines.length);
-
-      const useTwoColumns = lineCount > 14 || totalChars > 360;
-
-      let previewFontPx = 16;
-      let canvasFontPx = 42;
-      let truncatedNote = false;
-
-      if (useTwoColumns) {
-        if (totalChars > 950 || lineCount > 36 || longestLineLen > 38) {
-          previewFontPx = 9.5;
-          canvasFontPx = 22;
-          truncatedNote = true;
-        } else if (totalChars > 620 || lineCount > 24 || longestLineLen > 30) {
-          previewFontPx = 10.5;
-          canvasFontPx = 25;
-        } else {
-          previewFontPx = 11.5;
-          canvasFontPx = 28;
-        }
-      } else if (totalChars > 280 || lineCount > 11 || longestLineLen > 40) {
-        previewFontPx = 13;
-        canvasFontPx = 33;
-      } else if (totalChars > 150 || lineCount > 7) {
-        previewFontPx = 14.5;
-        canvasFontPx = 37;
-      }
-
-      return {
-        useTwoColumns,
-        previewFontPx,
-        canvasFontPx,
-        truncatedNote
-      };
-    }
-
-    function splitWrappedLinesIntoTwoColumns(wrappedLines) {
-      if (!Array.isArray(wrappedLines) || wrappedLines.length <= 1) {
-        return { left: wrappedLines || [], right: [] };
-      }
-
-      const idealMid = Math.ceil(wrappedLines.length / 2);
-      const maxSearch = Math.min(6, Math.max(2, Math.floor(wrappedLines.length / 3)));
-      let bestIdx = idealMid;
-      let bestScore = -Infinity;
-
-      // Avalia pontos próximos ao meio dando preferência a:
-      // 1) linha em branco (fronteira natural de estrofe)
-      // 2) verso anterior encerrado com pontuação final (. ! ? : ;)
-      // 3) menor distância do centro geométrico
-      for (let idx = Math.max(1, idealMid - maxSearch); idx <= Math.min(wrappedLines.length - 1, idealMid + maxSearch); idx++) {
-        let score = -Math.abs(idx - idealMid) * 12;
-        const prevLine = String(wrappedLines[idx - 1] || '').trim();
-        const currLine = String(wrappedLines[idx] || '').trim();
-
-        if (prevLine === '' || currLine === '') {
-          score += 65;
-        } else if (/[.!?…:;]$/.test(prevLine)) {
-          score += 34;
-        } else if (/[,—–-]$/.test(prevLine)) {
-          score += 14;
-        }
-
-        // Evita deixar linha órfã muito curta isolada no topo da segunda coluna
-        if (currLine && currLine.length <= 6 && idx < wrappedLines.length - 1) {
-          score -= 18;
-        }
-
-        if (score > bestScore) {
-          bestScore = score;
-          bestIdx = idx;
-        }
-      }
-
-      const left = wrappedLines.slice(0, bestIdx);
-      const right = wrappedLines.slice(bestIdx);
-
-      while (left.length > 0 && String(left[left.length - 1]).trim() === '') {
-        left.pop();
-      }
-      while (right.length > 0 && String(right[0]).trim() === '') {
-        right.shift();
-      }
-
-      return { left, right };
-    }
-
     function wrapCanvasParagraph(ctx, text, maxWidth) {
-      const paragraphs = String(text || '').split('\n');
+      const safeMaxWidth = Math.max(40, Number(maxWidth) || 300);
+      const paragraphs = String(text || '').replace(/\r\n/g, '\n').split('\n');
       const wrappedLines = [];
-      const safeMaxWidth = Math.max(40, Number(maxWidth) || 200);
 
       const breakOversizedToken = (token) => {
         const parts = [];
         let chunk = '';
-        for (let chIdx = 0; chIdx < token.length; chIdx++) {
-          const candidate = chunk + token[chIdx];
-          if (ctx.measureText(candidate).width <= safeMaxWidth || !chunk) {
-            chunk = candidate;
-          } else {
+        for (const ch of token) {
+          const candidate = chunk + ch;
+          if (ctx.measureText(candidate).width > safeMaxWidth && chunk) {
             parts.push(chunk);
-            chunk = token[chIdx];
+            chunk = ch;
+          } else {
+            chunk = candidate;
           }
         }
         if (chunk) parts.push(chunk);
@@ -5069,16 +4730,26 @@
         syncViewportHeightForKeyboard();
       });
 
-      initMobileSidebarSwipeGesture();
-      initPanelResizeHandle();
-      syncViewportHeightForKeyboard();
-
       const undoBtn = document.getElementById('undo-poem-edit-btn');
       const redoBtn = document.getElementById('redo-poem-edit-btn');
       const bindMobileTap = (btn, handler) => {
-        if (!btn || btn.dataset.mobileTapBound === 'true') return;
-        btn.dataset.mobileTapBound = 'true';
+        if (!btn) return;
         let touched = false;
+        btn.addEventListener('pointerdown', (e) => {
+          if (btn.disabled) return;
+          e.preventDefault();
+          e.stopPropagation();
+        });
+        btn.addEventListener('mousedown', (e) => {
+          if (btn.disabled) return;
+          e.preventDefault();
+          e.stopPropagation();
+        });
+        btn.addEventListener('touchstart', (e) => {
+          if (btn.disabled) return;
+          e.preventDefault();
+          e.stopPropagation();
+        }, { passive: false });
         btn.addEventListener('touchend', (e) => {
           if (btn.disabled) return;
           touched = true;
