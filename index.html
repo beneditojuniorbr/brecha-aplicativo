@@ -1080,38 +1080,6 @@
 
       <!-- BOTÃO DE TEMA + BOTÃO ATUALIZAR NO CANTO SUPERIOR DIREITO -->
       <div class="fixed top-2.5 sm:top-2 right-3 z-40 flex items-center gap-2 sm:gap-2 pointer-events-auto">
-        <!-- Botões de desfazer / refazer afastados para a esquerda do botão de presente -->
-        <div id="top-undo-redo-group" class="flex items-center gap-1 sm:gap-1.5 mr-4 sm:mr-6 touch-manipulation">
-          <button
-            id="undo-poem-edit-btn"
-            type="button"
-            onpointerdown="event.preventDefault()"
-            onclick="undoPoemEdit()"
-            disabled
-            title="Desfazer (Ctrl+Z)"
-            aria-label="Desfazer alteração"
-            class="w-11 h-11 sm:w-9 sm:h-9 rounded-full inline-flex items-center justify-center text-ink-muted dark:text-ink-darkMuted hover:bg-neutral-100 dark:hover:bg-zinc-800 hover:text-ink-light dark:hover:text-ink-dark disabled:opacity-35 disabled:pointer-events-none transition cursor-pointer touch-manipulation"
-          >
-            <svg class="w-6 h-6 sm:w-5 sm:h-5" fill="none" stroke="currentColor" stroke-width="4" viewBox="0 0 24 24" aria-hidden="true">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M19 12H5m0 0l5-5m-5 5l5 5" />
-            </svg>
-          </button>
-          <button
-            id="redo-poem-edit-btn"
-            type="button"
-            onpointerdown="event.preventDefault()"
-            onclick="redoPoemEdit()"
-            disabled
-            title="Refazer (Ctrl+Y)"
-            aria-label="Refazer alteração"
-            class="w-11 h-11 sm:w-9 sm:h-9 rounded-full inline-flex items-center justify-center text-ink-muted dark:text-ink-darkMuted hover:bg-neutral-100 dark:hover:bg-zinc-800 hover:text-ink-light dark:text-ink-dark disabled:opacity-35 disabled:pointer-events-none transition cursor-pointer touch-manipulation"
-          >
-            <svg class="w-6 h-6 sm:w-5 sm:h-5" fill="none" stroke="currentColor" stroke-width="4" viewBox="0 0 24 24" aria-hidden="true">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m0 0l-5-5m5 5l-5 5" />
-            </svg>
-          </button>
-        </div>
-
         <!-- Botão de Presentes -->
         <div class="relative flex flex-col items-center justify-center">
           <button
@@ -1261,16 +1229,53 @@
           id="panel-resize-handle"
           role="separator"
           aria-orientation="horizontal"
-          aria-label="Arraste para redimensionar a área de escrita e o painel de rimas"
-          title="Clique e arraste para cima ou para baixo para redimensionar"
-          class="relative z-40 h-5 -my-2.5 w-full flex items-center justify-center cursor-row-resize select-none touch-none group/divider"
+          aria-label="Divisória entre a área de escrita e o painel de rimas"
+          class="relative z-40 h-5 -my-2.5 w-full flex items-center justify-center select-none pointer-events-none group/divider"
         >
+          <!-- Setas de desfazer / refazer fixas logo acima do botão central de redimensionamento -->
+          <div
+            id="top-undo-redo-group"
+            onpointerdown="event.stopPropagation()"
+            onmousedown="event.stopPropagation()"
+            ontouchstart="event.stopPropagation()"
+            class="pointer-events-auto relative z-50 bottom-[calc(100%+9px)] left-1/2 -translate-x-1/2 absolute flex items-center gap-1 sm:gap-1.5 touch-manipulation"
+          >
+            <button
+              id="undo-poem-edit-btn"
+              type="button"
+              onpointerdown="event.preventDefault(); event.stopPropagation()"
+              onclick="undoPoemEdit()"
+              disabled
+              title="Desfazer (Ctrl+Z)"
+              aria-label="Desfazer alteração"
+              class="w-10 h-10 rounded-full inline-flex items-center justify-center text-ink-muted dark:text-ink-darkMuted hover:bg-neutral-100/60 dark:hover:bg-zinc-800/60 hover:text-ink-light dark:hover:text-ink-dark disabled:opacity-35 disabled:pointer-events-none transition cursor-pointer touch-manipulation"
+            >
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="4" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 12H5m0 0l5-5m-5 5l5 5" />
+              </svg>
+            </button>
+            <button
+              id="redo-poem-edit-btn"
+              type="button"
+              onpointerdown="event.preventDefault(); event.stopPropagation()"
+              onclick="redoPoemEdit()"
+              disabled
+              title="Refazer (Ctrl+Y)"
+              aria-label="Refazer alteração"
+              class="w-10 h-10 rounded-full inline-flex items-center justify-center text-ink-muted dark:text-ink-darkMuted hover:bg-neutral-100/60 dark:hover:bg-zinc-800/60 hover:text-ink-light dark:hover:text-ink-dark disabled:opacity-35 disabled:pointer-events-none transition cursor-pointer touch-manipulation"
+            >
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="4" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m0 0l-5-5m5 5l-5 5" />
+              </svg>
+            </button>
+          </div>
           <span class="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 h-[3px] bg-neutral-100 dark:bg-zinc-800 group-hover/divider:bg-accent/60 dark:group-hover/divider:bg-accent-light/60 transition-colors"></span>
           <button
             id="panel-resize-grip"
             type="button"
             aria-label="Arrastar divisória para redimensionar"
-            class="group relative z-10 px-4 py-1.5 rounded-full bg-white dark:bg-paper-dark border-4 border-neutral-200/80 dark:border-zinc-700 hover:border-accent dark:hover:border-accent-light shadow-sm flex items-center justify-center cursor-row-resize touch-none transition-transform active:scale-105"
+            title="Clique e arraste para cima ou para baixo para redimensionar"
+            class="pointer-events-auto group relative z-10 px-4 py-1.5 rounded-full bg-white dark:bg-paper-dark border-4 border-neutral-200/80 dark:border-zinc-700 hover:border-accent dark:hover:border-accent-light shadow-sm flex items-center justify-center cursor-row-resize touch-none transition-transform active:scale-105"
           >
             <svg class="w-4 h-4 text-neutral-400 dark:text-zinc-400 group-hover:text-accent dark:group-hover:text-accent-light transition-colors pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M7 15l5 5 5-5M7 9l5-5 5 5" />
@@ -4874,6 +4879,9 @@
       };
 
       const startDrag = (e) => {
+        if (e.target && e.target.closest && e.target.closest('#top-undo-redo-group')) {
+          return;
+        }
         if (e.cancelable) e.preventDefault();
         dragging = true;
         activePointerId = typeof e.pointerId === 'number' ? e.pointerId : null;
@@ -4904,9 +4912,20 @@
         document.body.style.webkitUserSelect = '';
       };
 
-      handle.addEventListener('pointerdown', startDrag, { passive: false });
       if (grip) {
         grip.addEventListener('pointerdown', startDrag, { passive: false });
+        grip.addEventListener('mousedown', (e) => {
+          e.preventDefault();
+          dragging = true;
+          document.body.style.userSelect = 'none';
+        });
+        grip.addEventListener('touchstart', (e) => {
+          if (e.touches && e.touches[0]) {
+            if (e.cancelable) e.preventDefault();
+            dragging = true;
+            scheduleHeightApply(e.touches[0].clientY);
+          }
+        }, { passive: false });
       }
       window.addEventListener('pointermove', (e) => {
         if (!dragging) return;
@@ -4917,24 +4936,12 @@
       window.addEventListener('pointerup', stopDrag);
       window.addEventListener('pointercancel', stopDrag);
 
-      handle.addEventListener('mousedown', (e) => {
-        e.preventDefault();
-        dragging = true;
-        document.body.style.userSelect = 'none';
-      });
       window.addEventListener('mousemove', (e) => {
         if (!dragging || activePointerId !== null) return;
         scheduleHeightApply(e.clientY);
       });
       window.addEventListener('mouseup', stopDrag);
 
-      handle.addEventListener('touchstart', (e) => {
-        if (e.touches && e.touches[0]) {
-          if (e.cancelable) e.preventDefault();
-          dragging = true;
-          scheduleHeightApply(e.touches[0].clientY);
-        }
-      }, { passive: false });
       window.addEventListener('touchmove', (e) => {
         if (dragging && e.touches && e.touches[0]) {
           if (e.cancelable) e.preventDefault();
@@ -5147,8 +5154,8 @@
         const editor = document.getElementById('poem-editor');
         const target = e.target;
         const isInsideEditor = Boolean(editor && (target === editor || editor.contains(target)));
-        const resizeHandle = document.getElementById('panel-resize-handle');
-        const isInsideResizeHandle = Boolean(resizeHandle && (target === resizeHandle || resizeHandle.contains(target)));
+        const resizeGrip = document.getElementById('panel-resize-grip');
+        const isInsideResizeHandle = Boolean(resizeGrip && (target === resizeGrip || resizeGrip.contains(target)));
         const hasLongText = Boolean(editor && editor.scrollHeight > editor.clientHeight + 8);
 
         if (isInsideResizeHandle) {
