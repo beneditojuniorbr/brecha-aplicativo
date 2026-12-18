@@ -1113,7 +1113,7 @@
           </button>
           <span
             id="gift-icon-countdown"
-            class="absolute top-full left-1/2 -translate-x-1/2 mt-1 text-[10px] font-medium tabular-nums leading-none text-accent dark:text-accent-light whitespace-nowrap select-none pointer-events-none"
+            class="absolute top-full left-1/2 -translate-x-1/2 mt-1 text-[10px] font-medium tabular-nums leading-none text-ink-muted dark:text-ink-darkMuted whitespace-nowrap select-none pointer-events-none"
           >00:39</span>
 
           <!-- Caixa deslizante para baixo com presentes recebidos e histórico -->
@@ -2790,28 +2790,123 @@
     }
 
     const RHYME_BANK = {
-      saudade: ['verdade', 'cidade', 'liberdade', 'vontade', 'idade', 'claridade', 'imenso', 'tarde'],
-      mar: ['olhar', 'andar', 'cantar', 'sonar', 'voar', 'luar', 'ficar', 'amar'],
-      noite: ['açoite', 'foice', 'deste', 'fonte', 'horizonte', 'monte', 'corte', 'forte'],
-      silencio: ['pressentimento', 'vento', 'lamento', 'momento', 'pensamento', 'sentimento', 'tempo'],
-      amor: ['dor', 'flor', 'calor', 'favor', 'furor', 'ardor', 'clamor', 'esplendor']
+      saudade: ['verdade', 'cidade', 'liberdade', 'vontade', 'idade', 'claridade', 'imunidade', 'vaidade', 'piedade', 'metade', 'tempestade', 'bondade', 'eternidade', 'humanidade', 'serenidade', 'realidade', 'solenidade', 'amizade'],
+      mar: ['olhar', 'andar', 'cantar', 'sonhar', 'voar', 'luar', 'ficar', 'amar', 'calar', 'chorar', 'lembrar', 'chegar', 'partir', 'pulsar', 'brilhar', 'esperar', 'encontrar', 'transformar', 'vagar', 'descansar'],
+      noite: ['açoite', 'foice', 'coice', 'pernoite'],
+      silencio: ['pressentimento', 'vento', 'lamento', 'momento', 'pensamento', 'sentimento', 'tempo', 'alento', 'tormento', 'juramento', 'firmamento', 'encanto'],
+      amor: ['dor', 'flor', 'calor', 'favor', 'furor', 'ardor', 'clamor', 'esplendor', 'valor', 'sabor', 'cor', 'vapor', 'pudor', 'temor', 'senhor', 'cantor', 'pintor', 'rumor', 'vigor'],
+      coracao: ['paixão', 'solidão', 'canção', 'mão', 'chão', 'razão', 'emoção', 'ilusão', 'perdão', 'estação', 'imensidão', 'escuridão', 'oração', 'visão', 'direção', 'união', 'promissão', 'saudação'],
+      vida: ['ferida', 'partida', 'querida', 'esquecida', 'prometida', 'saída', 'medida', 'guarida', 'corrida', 'perdida', 'erguida', 'colorida'],
+      alma: ['calma', 'palma', 'embalma', 'acalma'],
+      tempo: ['vento', 'momento', 'pensamento', 'sentimento', 'lamento', 'alento', 'tormento', 'dentro', 'centro', 'encontro'],
+      luz: ['cruz', 'conduz', 'reluz', 'seduz', 'produz', 'traduz', 'reduz'],
+      ceu: ['véu', 'meu', 'teu', 'seu', 'breu', 'troféu', 'eus', 'aconteceu', 'morreu', 'nasceu', 'escondeu', 'prometeu'],
+      sol: ['farol', 'arrebol', 'girassol', 'lençol', 'anzol', 'cachecol', 'espanhol'],
+      lua: ['rua', 'nua', 'sua', 'tua', 'continua', 'flutua', 'acentua', 'garua'],
+      rio: ['frio', 'vazio', 'desvio', 'fio', 'desavio', 'navio', 'estio', 'sombreio', 'bravio'],
+      vento: ['tempo', 'momento', 'pensamento', 'sentimento', 'lamento', 'alento', 'tormento', 'juramento', 'pressentimento', 'firmamento'],
+      olhos: ['escolhos', 'molhos', 'abrolhos', 'ferrolhos'],
+      voz: ['nós', 'vós', 'atravós', 'algoz', 'veloz', 'feroz', 'atroz']
     };
 
     const SYNONYM_BANK = {
-      saudade: ['lembrança', 'ausência', 'nostalgia', 'falta', 'evocação'],
-      mar: ['oceano', 'vagas', 'abismo', 'imenso', 'maresia'],
-      noite: ['madrugada', 'penumbra', 'ocaso', 'treva', 'vigília'],
-      silencio: ['calma', 'quietude', 'mutismo', 'pausa', 'sossego'],
-      amor: ['afeição', 'ternura', 'paixão', 'enlevo', 'carinho']
+      saudade: ['lembrança', 'ausência', 'nostalgia', 'falta', 'evocação', 'remorso doce', 'anelo', 'espera', 'melancolia'],
+      mar: ['oceano', 'vagas', 'abismo', 'imenso', 'maresia', 'onda', 'maré', 'águas', 'horizonte'],
+      noite: ['madrugada', 'penumbra', 'ocaso', 'treva', 'vigília', 'sombra', 'escuro', 'sereno'],
+      silencio: ['calma', 'quietude', 'mutismo', 'pausa', 'sossego', 'repouso', 'paz', 'mudez', 'serenidade'],
+      amor: ['afeição', 'ternura', 'paixão', 'enlevo', 'carinho', 'devoção', 'desejo', 'laço', 'adoração'],
+      coracao: ['peito', 'alma', 'sentimento', 'centro', 'ânimo', 'emoção', 'essência', 'pulso'],
+      vida: ['existência', 'jornada', 'respiro', 'caminho', 'tempo', 'vivência', 'história', 'sopros'],
+      alma: ['espírito', 'essência', 'âmago', 'ser', 'psique', 'íntimo', 'consciência'],
+      tempo: ['instante', 'era', 'duração', 'ciclo', 'época', 'momento', 'estação', 'hora'],
+      luz: ['claridade', 'brilho', 'fulgor', 'clarão', 'resplendor', 'fagulha', 'alba', 'sol'],
+      ceu: ['firmamento', 'azul', 'éter', 'altura', 'infinito', 'horizonte', 'cosmos'],
+      sol: ['astro', 'clarão', 'manhã', 'ouro', 'calor', 'brilho', 'dia'],
+      lua: ['luar', 'prata', 'astro', 'crescente', 'minguante', 'farol noturno'],
+      rio: ['corrente', 'curso', 'riacho', 'torrente', 'águas', 'fluxo', 'leito'],
+      vento: ['brisa', 'aragem', 'sopro', 'ventania', 'corrente', 'rajada', 'viração'],
+      voz: ['som', 'canto', 'eco', 'tom', 'murmúrio', 'grito', 'fala']
     };
 
+    function normalizeForRhyme(word) {
+      return String(word || '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z]/g, '');
+    }
+
+    function getAllKnownPoeticWords() {
+      const set = new Set();
+      Object.values(RHYME_BANK).forEach((arr) => arr.forEach((w) => set.add(w)));
+      Object.keys(RHYME_BANK).forEach((k) => set.add(k));
+      Object.values(SYNONYM_BANK).forEach((arr) => arr.forEach((w) => set.add(w)));
+      return Array.from(set);
+    }
+
     function getRhymesForWord(word) {
-      const clean = String(word || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-      if (RHYME_BANK[clean]) return RHYME_BANK[clean];
-      const suffix = clean.slice(-2);
-      const pool = Object.values(RHYME_BANK).flat();
-      const matched = pool.filter(w => w.endsWith(suffix) && w !== clean);
-      return matched.length ? matched : ['andar', 'olhar', 'tempo', 'verso', 'luz', 'cais'];
+      const clean = normalizeForRhyme(word);
+      if (!clean) return [];
+
+      const results = [];
+      const seen = new Set([clean]);
+      const addUnique = (candidate) => {
+        const norm = normalizeForRhyme(candidate);
+        if (!norm || seen.has(norm)) return;
+        seen.add(norm);
+        results.push(candidate);
+      };
+
+      // 1. Se a palavra está diretamente no banco, usa todas as suas rimas
+      if (RHYME_BANK[clean]) {
+        RHYME_BANK[clean].forEach(addUnique);
+      }
+
+      // 2. Se a palavra aparece dentro de algum grupo de rimas, traz as irmãs desse grupo
+      Object.entries(RHYME_BANK).forEach(([key, group]) => {
+        const inGroup = group.some((item) => normalizeForRhyme(item) === clean);
+        if (inGroup) {
+          addUnique(key);
+          group.forEach(addUnique);
+        }
+      });
+
+      // 3. Correspondência real por terminação fonética (3 letras -> 2 letras) no vocabulário inteiro
+      const allWords = getAllKnownPoeticWords();
+      if (clean.length >= 3) {
+        const suffix3 = clean.slice(-3);
+        allWords.forEach((candidate) => {
+          const norm = normalizeForRhyme(candidate);
+          if (norm.length >= 3 && norm.endsWith(suffix3)) {
+            addUnique(candidate);
+          }
+        });
+      }
+      if (clean.length >= 2) {
+        const suffix2 = clean.slice(-2);
+        allWords.forEach((candidate) => {
+          const norm = normalizeForRhyme(candidate);
+          if (norm.length >= 2 && norm.endsWith(suffix2)) {
+            addUnique(candidate);
+          }
+        });
+      }
+
+      return results;
+    }
+
+    function getSynonymsForWord(word) {
+      const clean = normalizeForRhyme(word);
+      if (!clean) return [];
+      if (SYNONYM_BANK[clean]) return [...SYNONYM_BANK[clean]];
+      // Se a palavra for um dos sinônimos listados, devolve a chave e os demais do grupo
+      for (const [key, list] of Object.entries(SYNONYM_BANK)) {
+        if (list.some((item) => normalizeForRhyme(item) === clean)) {
+          const merged = [key, ...list.filter((item) => normalizeForRhyme(item) !== clean)];
+          return merged;
+        }
+      }
+      return [];
     }
 
     function getSynonymsForWord(word) {
@@ -2904,9 +2999,12 @@
       }
 
       const planKey = isDailyTrialActive() ? 'pro' : (appState.plan || 'free');
-      const maxRhymes = (PLAN_CONFIG[planKey] || PLAN_CONFIG.free).maxRhymes;
-      const rhymes = getRhymesForWord(word).slice(0, maxRhymes);
-      const synonyms = getSynonymsForWord(word).slice(0, 8);
+      const isProOrUltra = planKey === 'pro' || planKey === 'ultra';
+      const maxRhymes = isProOrUltra ? Infinity : (PLAN_CONFIG[planKey] || PLAN_CONFIG.free).maxRhymes;
+      const allRhymes = getRhymesForWord(word);
+      const allSynonyms = getSynonymsForWord(word);
+      const rhymes = isProOrUltra ? allRhymes : allRhymes.slice(0, maxRhymes);
+      const synonyms = isProOrUltra ? allSynonyms : allSynonyms.slice(0, 6);
       const primaryList = appState.suggestionsOrder === 'synonyms' ? synonyms : rhymes;
       const secondaryList = appState.suggestionsOrder === 'synonyms' ? rhymes : synonyms;
 
