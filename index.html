@@ -346,6 +346,21 @@
       word-wrap: break-word;
       word-break: normal;
     }
+
+    /* Animação da caixa de presentes deslizando para baixo */
+    @keyframes giftDrawerSlideDown {
+      from {
+        opacity: 0;
+        transform: translateY(-10px) scale(0.98);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+    .gift-drawer-open {
+      animation: giftDrawerSlideDown 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
   </style>
 </head>
 <body class="bg-paper-light text-ink-light dark:bg-paper-dark dark:text-ink-dark h-screen w-screen overflow-hidden flex flex-col select-none">
@@ -905,6 +920,19 @@
         </svg>
       </button>
 
+      <!-- Baixar -->
+      <button
+        type="button"
+        onclick="openPngFrameModal()"
+        title="Baixar"
+        aria-label="Baixar"
+        class="w-11 h-11 sm:w-9 sm:h-9 rounded-full flex items-center justify-center text-ink-muted dark:text-ink-darkMuted hover:bg-neutral-100 dark:hover:bg-zinc-800 hover:text-accent dark:hover:text-accent-light transition cursor-pointer"
+      >
+        <svg class="w-5 h-5 sm:w-4 sm:h-4" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 20h14" />
+        </svg>
+      </button>
+
       <!-- Lixeira (Excluir folha atual) -->
       <button
         type="button"
@@ -1075,25 +1103,65 @@
 
       <!-- BOTÃO DE TEMA + BOTÃO ATUALIZAR NO CANTO SUPERIOR DIREITO -->
       <div class="fixed top-2.5 sm:top-2 right-3 z-20 flex items-center gap-2.5 sm:gap-2">
-        <!-- Botão de Baixar (ícone de duas imagens uma em cima da outra) -->
-        <button
-          id="top-right-download-png-btn"
-          type="button"
-          onclick="openPngFrameModal()"
-          title="Baixar"
-          aria-label="Baixar"
-          class="p-2.5 sm:p-2 rounded-full bg-white/95 dark:bg-paper-dark/90 border border-neutral-200/80 dark:border-zinc-800 text-ink-muted dark:text-ink-darkMuted hover:text-accent dark:hover:text-accent-light hover:border-accent/50 shadow-xs transition cursor-pointer"
-        >
-          <svg class="w-5 h-5 sm:w-4 sm:h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
-            <!-- Imagem de trás (em cima/deslocada) -->
-            <path stroke-linecap="round" stroke-linejoin="round" d="M7 4h11a2 2 0 012 2v10a2 2 0 01-2 2h-1" />
-            <!-- Imagem da frente -->
-            <rect x="4" y="7" width="13" height="13" rx="2" stroke-linecap="round" stroke-linejoin="round" />
-            <!-- Sol e montanhas na imagem da frente -->
-            <circle cx="8.2" cy="11.2" r="1.1" fill="currentColor" stroke="none" />
-            <path stroke-linecap="round" stroke-linejoin="round" d="M5.5 17.5l3.3-3.3a1 1 0 011.4 0l2.3 2.3 1.4-1.4a1 1 0 011.4 0l1.2 1.2" />
-          </svg>
-        </button>
+        <!-- Botão de Presentes -->
+        <div class="relative flex flex-col items-center">
+          <button
+            id="top-right-gift-btn"
+            type="button"
+            onclick="toggleGiftDrawer()"
+            title="Presentes"
+            aria-label="Presentes"
+            aria-expanded="false"
+            class="relative p-2.5 sm:p-2 rounded-full bg-white/95 dark:bg-paper-dark/90 border border-neutral-200/80 dark:border-zinc-800 text-ink-muted dark:text-ink-darkMuted hover:text-accent dark:hover:text-accent-light hover:border-accent/50 shadow-xs transition cursor-pointer"
+          >
+            <svg class="w-5 h-5 sm:w-4 sm:h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M20 12v8a2 2 0 01-2 2H6a2 2 0 01-2-2v-8m16 0H4m16 0V8a1 1 0 00-1-1H5a1 1 0 00-1 1v4m8-5v15m0-15c-1.5 0-3-1-3-2.5S10.2 2 11.2 2C12 2 12 4.5 12 7zm0 0c1.5 0 3-1 3-2.5S13.8 2 12.8 2C12 2 12 4.5 12 7z" />
+            </svg>
+            <span id="top-right-gift-badge" class="hidden absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-accent dark:bg-accent-light ring-2 ring-white dark:ring-paper-dark"></span>
+          </button>
+          <span
+            id="gift-icon-countdown"
+            class="mt-0.5 text-[10px] font-medium tabular-nums leading-none text-accent dark:text-accent-light select-none pointer-events-none"
+          >00:39</span>
+
+          <!-- Caixa deslizante para baixo com presentes recebidos e histórico -->
+          <div
+            id="gift-drawer-popover"
+            role="region"
+            aria-label="Presentes"
+            class="hidden fixed sm:absolute right-3 sm:right-0 top-14 sm:top-11 w-[calc(100vw-1.5rem)] sm:w-80 max-w-sm rounded-2xl bg-paper-light/95 dark:bg-paper-darkSubtle/95 backdrop-blur-md border border-gray-200 dark:border-zinc-800 shadow-2xl p-4 space-y-3 z-50"
+          >
+            <div class="flex items-center justify-between gap-2 pb-2 border-b border-gray-200 dark:border-zinc-800">
+              <div class="flex items-center gap-2 min-w-0">
+                <svg class="w-4 h-4 text-accent dark:text-accent-light shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M20 12v8a2 2 0 01-2 2H6a2 2 0 01-2-2v-8m16 0H4m16 0V8a1 1 0 00-1-1H5a1 1 0 00-1 1v4m8-5v15" />
+                </svg>
+                <span class="text-xs font-semibold text-ink-light dark:text-ink-dark">Presentes</span>
+              </div>
+              <button
+                type="button"
+                onclick="closeGiftDrawer()"
+                aria-label="Fechar presentes"
+                class="w-6 h-6 rounded-full flex items-center justify-center text-xs text-ink-muted dark:text-ink-darkMuted hover:bg-neutral-100 dark:hover:bg-zinc-800 hover:text-ink-light dark:hover:text-ink-dark transition cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
+
+            <p id="gift-received-message" class="text-xs font-medium text-accent dark:text-accent-light">Você recebeu um presente</p>
+
+            <!-- Lista de presentes na ordem de recebimento -->
+            <div id="gift-received-list" class="space-y-3 max-h-60 overflow-y-auto pr-0.5"></div>
+
+            <!-- Histórico de presentes recebidos com cor transparente -->
+            <div id="gift-history-section" class="pt-2 border-t border-gray-200/70 dark:border-zinc-800/70 space-y-1.5">
+              <span class="text-[10px] font-medium uppercase tracking-wider text-ink-muted/80 dark:text-ink-darkMuted/80">
+                Histórico de presentes
+              </span>
+              <div id="gift-history-list" class="space-y-1.5 max-h-40 overflow-y-auto pr-0.5"></div>
+            </div>
+          </div>
+        </div>
 
         <button onclick="toggleTheme()" class="p-2.5 sm:p-2 rounded-full bg-white/95 dark:bg-paper-dark/90 border border-neutral-200/80 dark:border-zinc-800 text-ink-muted dark:text-ink-darkMuted hover:text-ink-light dark:hover:text-ink-dark shadow-xs transition cursor-pointer" title="Alternar tema claro/escuro">
           <svg class="theme-icon-moon w-5 h-5 sm:w-4 sm:h-4" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
@@ -1502,7 +1570,8 @@
         durationMs: 60 * 60 * 1000,
         giftBoxHasNews: false,
         giftBoxUnlocked: false
-      }
+      },
+      receivedGifts: []
     };
 
     let plansBillingCycle = 'monthly';
@@ -1524,152 +1593,333 @@
     let isApplyingUndoRedo = false;
     let lastRecordedSnapshotKey = '';
     const BRECHA_LATEST_FEATURE_PACK_VERSION = '2026.12.15-brecha-v4';
+    const GIFT_ARRIVAL_SECONDS = 39;
+    const GIFT_COOLDOWN_24H_MS = 24 * 60 * 60 * 1000;
+    let giftArrivalTimerId = null;
+    let giftArrivalDeadlineMs = null;
+    let giftDrawerTimerId = null;
 
-    function syncLatestAppManifestAndCache() {
-      return new Promise((resolve) => {
-        const clearAllAppCaches = () => {
-          try {
-            if ('caches' in window && typeof caches.keys === 'function') {
-              caches.keys().then((keys) => {
-                keys.forEach((key) => {
-                  caches.delete(key).catch(() => {});
-                });
-              }).catch(() => {});
-            }
-          } catch (e) {}
+    function getLocalDayKey(timestampMs) {
+      const d = new Date(timestampMs || Date.now());
+      const year = d.getFullYear();
+      const month = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${year}-${month}-${day}`;
+    }
 
-          try {
-            if ('serviceWorker' in navigator && navigator.serviceWorker.getRegistrations) {
-              navigator.serviceWorker.getRegistrations().then((regs) => {
-                regs.forEach((reg) => {
-                  if (reg && typeof reg.update === 'function') {
-                    reg.update().catch(() => {});
-                  }
-                });
-              }).catch(() => {});
-            }
-          } catch (e) {}
+    function ensureDefaultReceivedGifts() {
+      if (!Array.isArray(appState.receivedGifts)) {
+        appState.receivedGifts = [];
+      }
+      if (!appState.dailyProTrial || typeof appState.dailyProTrial !== 'object') {
+        appState.dailyProTrial = {
+          lastClaimDayKey: null,
+          lastAutoShownDayKey: null,
+          expiresAt: null,
+          durationMs: 60 * 60 * 1000,
+          giftBoxHasNews: false,
+          giftBoxUnlocked: false,
+          arrivalDeadlineMs: null,
+          next24hAvailableAt: null
         };
+      }
+    }
 
-        clearAllAppCaches();
+    function syncReceivedGiftsStatus() {
+      ensureDefaultReceivedGifts();
+      const now = Date.now();
+      let changed = false;
 
-        const rawHref = String(window.location.href || '');
-        const baseHref = rawHref.split('#')[0];
-        let cleanBase = baseHref;
-
-        if (baseHref.startsWith('blob:') || baseHref.startsWith('data:') || baseHref.startsWith('about:')) {
-          cleanBase = '';
-        } else if (!baseHref.endsWith('.html')) {
-          try {
-            cleanBase = new URL('./index.html', baseHref).href;
-          } catch (e) {
-            cleanBase = baseHref;
-          }
+      appState.receivedGifts.forEach((gift) => {
+        if (!gift || typeof gift !== 'object') return;
+        if (gift.status === 'active' && gift.expiresAt && now >= gift.expiresAt) {
+          gift.status = 'history';
+          changed = true;
         }
-
-        if (!cleanBase) {
-          try {
-            localStorage.setItem(BRECHA_APP_VERSION_KEY, BRECHA_LATEST_FEATURE_PACK_VERSION);
-          } catch (e) {}
-          resolve({ fetched: false, hasNewIndex: false, cacheBustedUrl: '' });
-          return;
-        }
-
-        const cacheBustedUrl = `${cleanBase}${cleanBase.includes('?') ? '&' : '?'}_github_index_ts=${Date.now()}&_nocache=1`;
-
-        const currentFingerprint = computeAppContentFingerprint(document.documentElement.outerHTML);
-
-        fetch(cacheBustedUrl, {
-          cache: 'reload',
-          headers: {
-            'Cache-Control': 'no-cache, no-store, must-revalidate',
-            'Pragma': 'no-cache'
-          }
-        })
-          .then((res) => (res && res.ok ? res.text() : ''))
-          .then((remoteHtml) => {
-            if (remoteHtml && remoteHtml.length > 500) {
-              const remoteFingerprint = computeAppContentFingerprint(remoteHtml);
-              try {
-                localStorage.setItem(BRECHA_APP_VERSION_KEY, `${BRECHA_LATEST_FEATURE_PACK_VERSION}:${remoteFingerprint}`);
-              } catch (e) {}
-
-              const isNewerIndex = remoteFingerprint !== currentFingerprint;
-              resolve({ fetched: true, hasNewIndex: isNewerIndex, cacheBustedUrl });
-              return;
-            }
-            resolve({ fetched: false, hasNewIndex: false, cacheBustedUrl });
-          })
-          .catch(() => resolve({ fetched: false, hasNewIndex: false, cacheBustedUrl }));
       });
-    }
 
-    function applyBrechaLatestUpdatesPack() {
-      // 1. Garante que o título poético em aspas tenha um dos títulos gratuitos válidos (ou Pro se já assinado)
-      const freeTags = ['Errante', 'Nostálgico', 'Insone', 'Silencioso', 'Intenso', 'Mãos frias', 'Apaixonado', 'Profundo', 'Elegante'];
-      const proTags = ['Verso vivo', 'Soberano', 'Lúcido', 'Eterno', 'Pena de ouro'];
-      const hasPro = appState.plan === 'pro' || appState.plan === 'ultra' || isDailyTrialActive();
-      const allowedTags = hasPro ? [...freeTags, ...proTags] : freeTags;
-
-      if (!appState.pngFrameConfig || typeof appState.pngFrameConfig !== 'object') {
-        appState.pngFrameConfig = { authorName: '', poeticTag: 'Errante', frameTheme: null };
-      } else {
-        const cleanTag = String(appState.pngFrameConfig.poeticTag || '')
-          .replace(/^["“”«»']+|["“”«»']+$/g, '')
-          .trim();
-        if (!cleanTag || cleanTag === 'Alma antiga' || (!hasPro && proTags.includes(cleanTag))) {
-          appState.pngFrameConfig.poeticTag = allowedTags.includes(cleanTag) ? cleanTag : 'Errante';
-        }
+      if (appState.dailyProTrial.expiresAt && now >= appState.dailyProTrial.expiresAt) {
+        appState.dailyProTrial.expiresAt = null;
+        changed = true;
       }
 
-      // 2. Garante ordem de sugestões válida e texto do rodapé do quadro PNG como "Brecha"
-      if (appState.suggestionsOrder !== 'synonyms' && appState.suggestionsOrder !== 'rhymes') {
-        appState.suggestionsOrder = 'rhymes';
+      if (changed) {
+        saveState();
       }
-
-      const pngFooterSpan = document.querySelector('#png-preview-card > div:last-child span');
-      if (pngFooterSpan) {
-        pngFooterSpan.textContent = 'Brecha';
-      }
-
-      const disclaimerEl = document.querySelector('#rhymes-panel-section p.pt-2');
-      if (disclaimerEl) {
-        disclaimerEl.textContent = 'O Brecha pode errar ao sugerir palavras';
-      }
-
-      // 3. Garante que cada folha do caderno tenha propriedades de favoritar e não lida inicializadas
-      if (Array.isArray(appState.poems)) {
-        appState.poems = appState.poems.map((poem) => ({
-          ...poem,
-          favorite: Boolean(poem && poem.favorite),
-          unread: Boolean(poem && poem.unread)
-        }));
-      }
-
-      // 4. Reaplica UI e métricas (incluindo sufixo "s" nas sílabas, caixa de presente vazia e prévia PNG)
-      updateDailyGiftUI();
-      updateSuggestionsOrderMenuUI();
-      renderPoemsList();
-      updateEditorMetricsAndRhymes();
-      renderPngFramePreview();
-      saveState();
-    }
-
-    function computeAppContentFingerprint(content) {
-      const str = String(content || '');
-      let hash = 5381;
-      for (let i = 0; i < str.length; i++) {
-        hash = ((hash << 5) + hash) ^ str.charCodeAt(i);
-      }
-      return `${str.length}_${(hash >>> 0).toString(16)}`;
     }
 
     function isDailyTrialActive() {
-      return false;
+      syncReceivedGiftsStatus();
+      const now = Date.now();
+      const trialExpiresAt = Number(appState.dailyProTrial?.expiresAt || 0);
+      if (trialExpiresAt > now) {
+        return true;
+      }
+      return appState.receivedGifts.some(
+        (g) => g && g.status === 'active' && Number(g.expiresAt || 0) > now
+      );
+    }
+
+    function formatCountdownMmSs(remainingMs) {
+      const totalSec = Math.max(0, Math.ceil(remainingMs / 1000));
+      const mins = Math.floor(totalSec / 60);
+      const secs = totalSec % 60;
+      return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    }
+
+    function updateGiftIconCountdownUI() {
+      const countdownEl = document.getElementById('gift-icon-countdown');
+      const badgeEl = document.getElementById('top-right-gift-badge');
+      if (!countdownEl) return;
+
+      syncReceivedGiftsStatus();
+      const now = Date.now();
+
+      const activeGift = appState.receivedGifts.find(
+        (g) => g && g.status === 'active' && Number(g.expiresAt || 0) > now
+      );
+      const availableGift = appState.receivedGifts.find((g) => g && g.status === 'available');
+
+      if (activeGift) {
+        countdownEl.textContent = formatCountdownMmSs(Number(activeGift.expiresAt) - now);
+        countdownEl.classList.remove('hidden');
+        if (badgeEl) badgeEl.classList.add('hidden');
+        return;
+      }
+
+      if (availableGift) {
+        countdownEl.textContent = '';
+        countdownEl.classList.add('hidden');
+        if (badgeEl) badgeEl.classList.remove('hidden');
+        return;
+      }
+
+      if (giftArrivalDeadlineMs && giftArrivalDeadlineMs > now) {
+        countdownEl.textContent = formatCountdownMmSs(giftArrivalDeadlineMs - now);
+        countdownEl.classList.remove('hidden');
+        if (badgeEl) badgeEl.classList.add('hidden');
+        return;
+      }
+
+      countdownEl.textContent = '';
+      countdownEl.classList.add('hidden');
+      if (badgeEl) badgeEl.classList.add('hidden');
+    }
+
+    function grantDailyProGiftNow() {
+      ensureDefaultReceivedGifts();
+      const now = Date.now();
+      const todayKey = getLocalDayKey(now);
+      const alreadyExistsToday = appState.receivedGifts.some(
+        (g) => g && g.id === 'gift_brecha_pro_1h' && getLocalDayKey(g.receivedAt || 0) === todayKey
+      );
+
+      if (!alreadyExistsToday && appState.dailyProTrial.lastClaimDayKey !== todayKey) {
+        appState.receivedGifts.push({
+          id: 'gift_brecha_pro_1h',
+          title: 'Brecha Pro por 1 hora grátis',
+          durationMs: 60 * 60 * 1000,
+          receivedAt: now,
+          status: 'available',
+          activatedAt: null,
+          expiresAt: null
+        });
+        appState.dailyProTrial.giftBoxHasNews = true;
+        saveState();
+        updateGiftIconCountdownUI();
+        showToast('Você recebeu um presente: Brecha Pro por 1 hora grátis!');
+      }
+    }
+
+    function renderGiftDrawer() {
+      ensureDefaultReceivedGifts();
+      syncReceivedGiftsStatus();
+
+      const listEl = document.getElementById('gift-received-list');
+      const historyEl = document.getElementById('gift-history-list');
+      const msgEl = document.getElementById('gift-received-message');
+      if (!listEl || !historyEl) return;
+
+      const now = Date.now();
+      const ordered = [...appState.receivedGifts].sort((a, b) => (a.receivedAt || 0) - (b.receivedAt || 0));
+      const activeOrAvailable = ordered.filter((g) => g.status === 'active' || g.status === 'available');
+      const historyItems = ordered.filter((g) => g.status === 'history');
+
+      if (msgEl) {
+        msgEl.textContent = activeOrAvailable.some((g) => g.status === 'available')
+          ? 'Você recebeu um presente'
+          : 'Seus presentes';
+      }
+
+      listEl.innerHTML = '';
+      if (activeOrAvailable.length === 0) {
+        const empty = document.createElement('p');
+        empty.className = 'text-xs text-ink-muted dark:text-ink-darkMuted';
+        empty.textContent = giftArrivalDeadlineMs && giftArrivalDeadlineMs > now
+          ? `Próximo presente em ${formatCountdownMmSs(giftArrivalDeadlineMs - now)}.`
+          : 'Nenhum presente pendente no momento.';
+        listEl.appendChild(empty);
+      } else {
+        activeOrAvailable.forEach((gift) => {
+          const row = document.createElement('div');
+          row.className = 'flex items-center justify-between gap-2 text-xs';
+
+          const textWrap = document.createElement('div');
+          textWrap.className = 'min-w-0';
+          const title = document.createElement('div');
+          title.className = 'font-medium text-ink-light dark:text-ink-dark truncate';
+          title.textContent = gift.title;
+          textWrap.appendChild(title);
+
+          if (gift.status === 'active' && gift.expiresAt) {
+            const sub = document.createElement('div');
+            sub.className = 'text-[11px] text-accent dark:text-accent-light tabular-nums';
+            sub.textContent = `Ativo • resta ${formatCountdownMmSs(gift.expiresAt - now)}`;
+            textWrap.appendChild(sub);
+          }
+
+          row.appendChild(textWrap);
+
+          if (gift.status === 'available') {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'px-3 py-1 rounded-full text-[11px] font-medium bg-accent text-white hover:opacity-90 transition cursor-pointer shrink-0';
+            btn.textContent = 'Ativar';
+            btn.onclick = () => activateReceivedGift(gift.id);
+            row.appendChild(btn);
+          }
+
+          listEl.appendChild(row);
+        });
+      }
+
+      historyEl.innerHTML = '';
+      if (historyItems.length === 0) {
+        const emptyHist = document.createElement('p');
+        emptyHist.className = 'text-[11px] text-ink-muted/70 dark:text-ink-darkMuted/70 bg-transparent';
+        emptyHist.textContent = 'Nenhum presente no histórico ainda.';
+        historyEl.appendChild(emptyHist);
+      } else {
+        historyItems.forEach((gift) => {
+          const item = document.createElement('div');
+          item.className = 'text-[11px] text-ink-muted dark:text-ink-darkMuted bg-transparent py-0.5';
+          item.textContent = `${gift.title} • concluído`;
+          historyEl.appendChild(item);
+        });
+      }
+    }
+
+    function activateReceivedGift(giftId) {
+      syncReceivedGiftsStatus();
+      const gift = appState.receivedGifts.find((g) => g.id === giftId);
+      if (!gift || gift.status !== 'available') return;
+
+      const now = Date.now();
+      const durationMs = gift.durationMs || (60 * 60 * 1000);
+      gift.status = 'active';
+      gift.activatedAt = now;
+      gift.expiresAt = now + durationMs;
+      gift.cooldown24hUntil = now + durationMs + GIFT_COOLDOWN_24H_MS;
+
+      if (gift.id === 'gift_brecha_pro_1h') {
+        appState.dailyProTrial.expiresAt = gift.expiresAt;
+        appState.dailyProTrial.durationMs = durationMs;
+        appState.dailyProTrial.lastClaimDayKey = getLocalDayKey(now);
+        appState.dailyProTrial.next24hAvailableAt = gift.cooldown24hUntil;
+      }
+
+      saveState();
+      renderGiftDrawer();
+      updateGiftIconCountdownUI();
+      updateWordUsageUI();
+      updatePlansUI();
+      renderRhymesForWord(getActiveWordAtCursor());
+      showToast(`${gift.title} ativado!`);
+    }
+
+    function toggleGiftDrawer() {
+      const drawer = document.getElementById('gift-drawer-popover');
+      const btn = document.getElementById('top-right-gift-btn');
+      if (!drawer) return;
+
+      const isOpen = !drawer.classList.contains('hidden');
+      if (isOpen) {
+        closeGiftDrawer();
+        return;
+      }
+
+      renderGiftDrawer();
+      drawer.classList.remove('hidden');
+      drawer.classList.remove('gift-drawer-open');
+      void drawer.offsetWidth;
+      drawer.classList.add('gift-drawer-open');
+      if (btn) btn.setAttribute('aria-expanded', 'true');
+
+      if (giftDrawerTimerId) clearInterval(giftDrawerTimerId);
+      giftDrawerTimerId = setInterval(() => {
+        if (!drawer.classList.contains('hidden')) {
+          renderGiftDrawer();
+        }
+      }, 1000);
+    }
+
+    function closeGiftDrawer() {
+      const drawer = document.getElementById('gift-drawer-popover');
+      const btn = document.getElementById('top-right-gift-btn');
+      if (drawer) {
+        drawer.classList.add('hidden');
+        drawer.classList.remove('gift-drawer-open');
+      }
+      if (btn) btn.setAttribute('aria-expanded', 'false');
+      if (giftDrawerTimerId) {
+        clearInterval(giftDrawerTimerId);
+        giftDrawerTimerId = null;
+      }
     }
 
     function scheduleDailyGiftArrival() {
-      updateDailyGiftUI();
+      ensureDefaultReceivedGifts();
+      syncReceivedGiftsStatus();
+
+      const now = Date.now();
+      const todayKey = getLocalDayKey(now);
+      const alreadyClaimedToday = appState.dailyProTrial.lastClaimDayKey === todayKey;
+      const alreadyHasGiftToday = appState.receivedGifts.some(
+        (g) => g.id === 'gift_brecha_pro_1h' && getLocalDayKey(g.receivedAt || 0) === todayKey
+      );
+
+      if (giftArrivalTimerId) {
+        clearInterval(giftArrivalTimerId);
+        giftArrivalTimerId = null;
+      }
+
+      if (!alreadyClaimedToday && !alreadyHasGiftToday) {
+        const savedDeadline = Number(appState.dailyProTrial.arrivalDeadlineMs || 0);
+        if (savedDeadline > now && savedDeadline - now <= GIFT_ARRIVAL_SECONDS * 1000) {
+          giftArrivalDeadlineMs = savedDeadline;
+        } else {
+          giftArrivalDeadlineMs = now + GIFT_ARRIVAL_SECONDS * 1000;
+          appState.dailyProTrial.arrivalDeadlineMs = giftArrivalDeadlineMs;
+          saveState();
+        }
+      } else {
+        giftArrivalDeadlineMs = null;
+      }
+
+      updateGiftIconCountdownUI();
+      renderGiftDrawer();
+
+      giftArrivalTimerId = setInterval(() => {
+        const currentNow = Date.now();
+        if (giftArrivalDeadlineMs && currentNow >= giftArrivalDeadlineMs) {
+          giftArrivalDeadlineMs = null;
+          appState.dailyProTrial.arrivalDeadlineMs = null;
+          grantDailyProGiftNow();
+          renderGiftDrawer();
+        }
+        updateGiftIconCountdownUI();
+        updateDailyGiftUI();
+      }, 1000);
     }
 
     function toggleDailyGiftModal() {
@@ -5670,6 +5920,11 @@
         const orderBtn = document.getElementById('suggestions-order-menu-btn');
         if (orderPopover && !orderPopover.classList.contains('hidden') && !orderPopover.contains(e.target) && (!orderBtn || !orderBtn.contains(e.target))) {
           closeSuggestionsOrderMenu();
+        }
+        const giftDrawer = document.getElementById('gift-drawer-popover');
+        const giftBtn = document.getElementById('top-right-gift-btn');
+        if (giftDrawer && !giftDrawer.classList.contains('hidden') && !giftDrawer.contains(e.target) && (!giftBtn || !giftBtn.contains(e.target))) {
+          closeGiftDrawer();
         }
       });
 
