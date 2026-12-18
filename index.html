@@ -2559,13 +2559,62 @@
 
     async function syncLatestAppManifestAndCache() {
       try {
+        const computeFingerprint = (str) => {
+          const text = String(str || '');
+          let hash = 2166136261;
+          for (let i = 0; i < text.length; i++) {
+            hash ^= text.charCodeAt(i);
+            hash = Math.imul(hash, 16777619);
+          }
+          return `${text.length}:${(hash >>> 0).toString(16)}`;
+        };
+
         const res = await fetch('./index.html?t=' + Date.now(), { cache: 'no-store' });
         if (!res.ok) return { hasNewIndex: false };
         const htmlText = await res.text();
+        const headerTag = [
+          res.headers.get('etag') || '',
+          res.headers.get('last-modified') || ''
+        ].join('|');
+
+        let manifestFingerprint = '';
+        try {
+          const mRes = await fetch('./manifest.json?t=' + Date.now(), { cache: 'no-store' });
+          if (mRes.ok) {
+            const mText = await mRes.text();
+            manifestFingerprint = computeFingerprint(mText);
+          }
+        } catch (e) {}
+
+        const nextSnapshot = `${computeFingerprint(htmlText)}|${headerTag}|m:${manifestFingerprint}`;
         const prevSnapshot = localStorage.getItem(BRECHA_APP_VERSION_KEY);
-        const nextSnapshot = String(htmlText.length) + ':' + (htmlText.slice(0, 120));
         localStorage.setItem(BRECHA_APP_VERSION_KEY, nextSnapshot);
-        return { hasNewIndex: Boolean(prevSnapshot && prevSnapshot !== nextSnapshot) };
+
+        let hasCacheOrWorkerUpdate = false;
+        try {
+          if ('serviceWorker' in navigator) {
+            const reg = await navigator.serviceWorker.getRegistration();
+            if (reg) {
+              await reg.update();
+              if (reg.waiting || reg.installing) {
+                hasCacheOrWorkerUpdate = true;
+              }
+            }
+          }
+        } catch (e) {}
+
+        try {
+          if ('caches' in window) {
+            const cacheKeys = await caches.keys();
+            for (const key of cacheKeys) {
+              await caches.delete(key);
+              hasCacheOrWorkerUpdate = true;
+            }
+          }
+        } catch (e) {}
+
+        const hasChanged = Boolean(prevSnapshot && prevSnapshot !== nextSnapshot) || hasCacheOrWorkerUpdate;
+        return { hasNewIndex: hasChanged };
       } catch (e) {
         return { hasNewIndex: false };
       }
@@ -4589,7 +4638,7 @@
           syncBrechaSidebarNotificationDot();
 
           if (result && result.hasNewIndex) {
-            showToast('Novo index encontrado no GitHub! Atualizando aplicativo...');
+            showToast('Nova versão encontrada! Atualizando o Brecha...');
             setTimeout(() => {
               try {
                 const targetUrl = new URL(window.location.href);
@@ -4825,15 +4874,13 @@
         }
 
         if (mobileBar) {
-          const showMobileBar = window.innerWidth < 768 && (keyboardOpen || isTypingFieldFocused);
-          mobileBar.classList.toggle('hidden', !showMobileBar);
-          mobileBar.style.bottom = `${Math.max(0, bottomOffsetPx)}px`;
+          mobileBar.classList.add('hidden');
+          mobileBar.style.bottom = '0px';
           mobileBar.style.right = '8px';
         }
 
         if (topGroup) {
-          const hideTopOnMobileKeyboard = window.innerWidth < 768 && (keyboardOpen || isTypingFieldFocused);
-          topGroup.classList.toggle('hidden', hideTopOnMobileKeyboard);
+          topGroup.classList.remove('hidden');
         }
 
         if (!hasLongText) {
