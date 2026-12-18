@@ -1752,6 +1752,7 @@
     let poemRedoStack = [];
     let isApplyingUndoRedo = false;
     let lastRecordedSnapshotKey = '';
+    let lastRecordedSnapshot = null;
     const BRECHA_LATEST_FEATURE_PACK_VERSION = '2026.12.15-brecha-v4';
     const GIFT_ARRIVAL_SECONDS = 39;
     const GIFT_COOLDOWN_24H_MS = 24 * 60 * 60 * 1000;
@@ -2174,7 +2175,7 @@
       appState.poems.forEach((poem) => {
         const isActive = poem.id === appState.currentPoemId;
         const row = document.createElement('div');
-        row.className = `group flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs cursor-pointer transition ${
+        row.className = `group flex items-center justify-between gap-2 px-4 py-2 rounded-full text-xs cursor-pointer transition ${
           isActive
             ? 'bg-white dark:bg-paper-dark text-ink-light dark:text-ink-dark font-medium shadow-xs'
             : 'text-ink-muted dark:text-ink-darkMuted hover:bg-white/60 dark:hover:bg-paper-dark/60'
@@ -2998,8 +2999,83 @@
       const snap = captureCurrentPoemSnapshot();
       poemUndoStack = [snap];
       poemRedoStack = [];
+      lastRecordedSnapshot = snap;
       lastRecordedSnapshotKey = `${snap.poemId || ''}::${snap.title}::${snap.content}`;
       updateUndoRedoButtonsUI();
+    }
+
+    function expandToLetterByLetterSnapshots(prevSnap, nextSnap) {
+      if (!prevSnap || !nextSnap || prevSnap.poemId !== nextSnap.poemId) {
+        return [nextSnap];
+      }
+
+      const steps = [];
+      if (prevSnap.title !== nextSnap.title) {
+        steps.push({
+          ...nextSnap,
+          content: prevSnap.content
+        });
+      }
+
+      const prevContent = String(prevSnap.content || '');
+      const nextContent = String(nextSnap.content || '');
+
+      if (prevContent === nextContent) {
+        return steps.length > 0 ? steps : [nextSnap];
+      }
+
+      // Encontra prefixo e sufixo comuns para expandir inserções/remoções letra por letra
+      let prefixLen = 0;
+      const minLen = Math.min(prevContent.length, nextContent.length);
+      while (prefixLen < minLen && prevContent[prefixLen] === nextContent[prefixLen]) {
+        prefixLen++;
+      }
+
+      let suffixLen = 0;
+      while (
+        suffixLen < (minLen - prefixLen) &&
+        prevContent[prevContent.length - 1 - suffixLen] === nextContent[nextContent.length - 1 - suffixLen]
+      ) {
+        suffixLen++;
+      }
+
+      const prevMid = prevContent.slice(prefixLen, prevContent.length - suffixLen);
+      const nextMid = nextContent.slice(prefixLen, nextContent.length - suffixLen);
+      const suffixStr = suffixLen > 0 ? prevContent.slice(prevContent.length - suffixLen) : '';
+      let working = prevContent;
+
+      // Remove caracteres excedentes um a um
+      for (let i = prevMid.length - 1; i >= nextMid.length; i--) {
+        working = working.slice(0, prefixLen + i) + suffixStr;
+        steps.push({
+          poemId: nextSnap.poemId,
+          title: nextSnap.title,
+          content: working,
+          selectionStart: prefixLen + i,
+          selectionEnd: prefixLen + i
+        });
+      }
+
+      // Insere caracteres novos um a um
+      const commonCount = Math.min(prevMid.length, nextMid.length);
+      for (let i = commonCount; i < nextMid.length; i++) {
+        working = nextContent.slice(0, prefixLen + i + 1) + suffixStr;
+        steps.push({
+          poemId: nextSnap.poemId,
+          title: nextSnap.title,
+          content: working,
+          selectionStart: prefixLen + i + 1,
+          selectionEnd: prefixLen + i + 1
+        });
+      }
+
+      // Se houve substituição no meio (ex.: autocorreção/colagem), garante o estado final exato
+      const lastStep = steps[steps.length - 1];
+      if (!lastStep || lastStep.content !== nextContent || lastStep.title !== nextSnap.title) {
+        steps.push(nextSnap);
+      }
+
+      return steps;
     }
 
     function recordPoemEditSnapshot() {
@@ -3011,11 +3087,18 @@
         return;
       }
 
-      poemUndoStack.push(snap);
-      if (poemUndoStack.length > 120) {
-        poemUndoStack.shift();
-      }
+      const baseSnap = lastRecordedSnapshot || poemUndoStack[poemUndoStack.length - 1] || snap;
+      const letterSteps = expandToLetterByLetterSnapshots(baseSnap, snap);
+
+      letterSteps.forEach((stepSnap) => {
+        poemUndoStack.push(stepSnap);
+        if (poemUndoStack.length > 1000) {
+          poemUndoStack.shift();
+        }
+      });
+
       poemRedoStack = [];
+      lastRecordedSnapshot = snap;
       lastRecordedSnapshotKey = key;
       updateUndoRedoButtonsUI();
     }
@@ -3079,6 +3162,7 @@
         }
 
         appState.wordUsage.lastWordTotal = countWords(snap.content || '');
+        lastRecordedSnapshot = snap;
         lastRecordedSnapshotKey = `${appState.currentPoemId || ''}::${snap.title || ''}::${snap.content || ''}`;
         saveState();
         renderPoemsList();
