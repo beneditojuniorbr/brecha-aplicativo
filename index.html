@@ -1770,6 +1770,171 @@
     let giftArrivalDeadlineMs = null;
     let giftDrawerTimerId = null;
 
+    // Controle de histórico para o botão "Voltar" do celular navegar entre abas/camadas sem fechar o app
+    const BRECHA_BACK_GUARD_KEY = '__brecha_back_guard__';
+    let appRouteStack = ['editor'];
+    let isHandlingPopStateBack = false;
+    let isSyncingHistoryState = false;
+    let backNavigationInitialized = false;
+
+    function getCurrentAppRoute() {
+      const plansView = document.getElementById('plans-view');
+      if (plansView && !plansView.classList.contains('hidden')) return 'plans';
+
+      const hourglassView = document.getElementById('hourglass-view');
+      if (hourglassView && !hourglassView.classList.contains('hidden')) return 'hourglass';
+
+      const pngModal = document.getElementById('png-frame-modal');
+      if (pngModal && !pngModal.classList.contains('hidden')) return 'export';
+
+      const wordDetailModal = document.getElementById('word-detail-modal');
+      if (wordDetailModal && !wordDetailModal.classList.contains('hidden')) return 'word-detail';
+
+      const adModal = document.getElementById('brecha-ad-modal');
+      if (adModal && !adModal.classList.contains('hidden')) return 'ad';
+
+      const customModal = document.getElementById('custom-modal');
+      if (customModal && !customModal.classList.contains('hidden')) return 'confirm-modal';
+
+      const limitModal = document.getElementById('limit-modal');
+      if (limitModal && !limitModal.classList.contains('hidden')) return 'limit-modal';
+
+      const giftDrawer = document.getElementById('gift-drawer-popover');
+      if (giftDrawer && !giftDrawer.classList.contains('hidden')) return 'gifts';
+
+      const spellPop = document.getElementById('spell-suggestion-popover');
+      if (spellPop && !spellPop.classList.contains('hidden')) return 'spell-popover';
+
+      const poemMenu = document.getElementById('poem-item-menu-popover');
+      if (poemMenu && !poemMenu.classList.contains('hidden')) return 'poem-menu';
+
+      const orderPop = document.getElementById('suggestions-order-popover');
+      if (orderPop && !orderPop.classList.contains('hidden')) return 'order-popover';
+
+      const sidebar = document.getElementById('left-sidebar');
+      if (sidebar && !sidebar.classList.contains('hidden')) return 'sidebar';
+
+      return 'editor';
+    }
+
+    function pushAppRouteHistory(route) {
+      if (!backNavigationInitialized || isHandlingPopStateBack || isSyncingHistoryState) return;
+      const topRoute = appRouteStack[appRouteStack.length - 1];
+      if (topRoute === route) return;
+
+      appRouteStack.push(route);
+      try {
+        window.history.pushState({ [BRECHA_BACK_GUARD_KEY]: true, route, depth: appRouteStack.length }, '', window.location.href);
+      } catch (e) {}
+    }
+
+    function closeTopAppRouteLayer() {
+      const route = getCurrentAppRoute();
+      if (route === 'confirm-modal') {
+        const cancelBtn = document.getElementById('modal-cancel');
+        if (cancelBtn) cancelBtn.click();
+        return true;
+      }
+      if (route === 'limit-modal') {
+        closeLimitModal();
+        return true;
+      }
+      if (route === 'word-detail') {
+        closeWordDetailModal();
+        return true;
+      }
+      if (route === 'ad') {
+        const adModal = document.getElementById('brecha-ad-modal');
+        if (adModal) {
+          adModal.classList.add('hidden');
+          adModal.classList.remove('flex');
+        }
+        return true;
+      }
+      if (route === 'export') {
+        closePngFrameModal();
+        return true;
+      }
+      if (route === 'plans') {
+        closePlansView();
+        return true;
+      }
+      if (route === 'hourglass') {
+        closeHourglassView();
+        return true;
+      }
+      if (route === 'gifts') {
+        closeGiftDrawer();
+        return true;
+      }
+      if (route === 'spell-popover') {
+        closeSpellSuggestionPopover();
+        return true;
+      }
+      if (route === 'poem-menu') {
+        closePoemItemMenu();
+        return true;
+      }
+      if (route === 'order-popover') {
+        closeSuggestionsOrderMenu();
+        return true;
+      }
+      if (route === 'sidebar') {
+        setLeftSidebarOpenState(false);
+        return true;
+      }
+      return false;
+    }
+
+    function initMobileBackNavigation() {
+      if (backNavigationInitialized) return;
+      backNavigationInitialized = true;
+
+      const initialRoute = getCurrentAppRoute();
+      appRouteStack = ['root', initialRoute];
+
+      try {
+        isSyncingHistoryState = true;
+        window.history.replaceState({ [BRECHA_BACK_GUARD_KEY]: true, route: 'root', depth: 1 }, '', window.location.href);
+        window.history.pushState({ [BRECHA_BACK_GUARD_KEY]: true, route: initialRoute, depth: 2 }, '', window.location.href);
+      } catch (e) {} finally {
+        isSyncingHistoryState = false;
+      }
+
+      window.addEventListener('popstate', () => {
+        if (isSyncingHistoryState) return;
+        isHandlingPopStateBack = true;
+
+        try {
+          const closedLayer = closeTopAppRouteLayer();
+          if (appRouteStack.length > 2) {
+            appRouteStack.pop();
+          }
+
+          if (!closedLayer && getCurrentAppRoute() === 'editor') {
+            // Mantém o usuário na aba principal sem sair do aplicativo
+            showToast('Você já está na tela principal do Brecha.');
+          }
+
+          // Reinsere uma entrada de guarda para que o próximo toque em "Voltar" não feche o app
+          try {
+            isSyncingHistoryState = true;
+            const currentRoute = getCurrentAppRoute();
+            appRouteStack = ['root', currentRoute];
+            window.history.pushState({ [BRECHA_BACK_GUARD_KEY]: true, route: currentRoute, depth: 2 }, '', window.location.href);
+          } catch (e) {} finally {
+            setTimeout(() => {
+              isSyncingHistoryState = false;
+            }, 40);
+          }
+        } finally {
+          setTimeout(() => {
+            isHandlingPopStateBack = false;
+          }, 80);
+        }
+      });
+    }
+
     function getLocalDayKey(timestampMs) {
       const d = new Date(Number(timestampMs || Date.now()));
       const year = d.getFullYear();
@@ -2004,6 +2169,7 @@
         }
         if (shell) shell.classList.remove('mobile-sidebar-open');
       }
+      pushAppRouteHistory(isOpen ? 'sidebar' : 'editor');
     }
 
     function toggleLeftSidebar() {
@@ -2580,6 +2746,9 @@
         clearInterval(giftDrawerTimerId);
         giftDrawerTimerId = null;
       }
+      if (getCurrentAppRoute() === 'editor') {
+        pushAppRouteHistory('editor');
+      }
     }
 
     function toggleGiftDrawer() {
@@ -2600,6 +2769,7 @@
       renderGiftDrawer();
       drawer.classList.remove('hidden');
       drawer.classList.add('gift-drawer-open');
+      pushAppRouteHistory('gifts');
       if (btn) btn.setAttribute('aria-expanded', 'true');
 
       if (giftDrawerTimerId) clearInterval(giftDrawerTimerId);
@@ -2982,6 +3152,14 @@
       updateWordUsageUI();
       updateHourglassViewUI();
       view.classList.remove('hidden');
+      pushAppRouteHistory('hourglass');
+    }
+
+    function closeHourglassView() {
+      const view = document.getElementById('hourglass-view');
+      if (!view) return;
+      view.classList.add('hidden');
+      pushAppRouteHistory(getCurrentAppRoute());
     }
 
     function closeHourglassView() {
@@ -3906,6 +4084,7 @@
       renderPngFramePreview();
       modal.classList.remove('hidden');
       modal.classList.add('flex');
+      pushAppRouteHistory('export');
     }
 
     function resetPngDownloadProgressUI() {
@@ -3934,6 +4113,7 @@
       resetPngDownloadProgressUI();
       modal.classList.add('hidden');
       modal.classList.remove('flex');
+      pushAppRouteHistory(getCurrentAppRoute());
     }
 
     function buildPdfBlobFromJpegDataUrl(jpegDataUrl, pageWidthPt, pageHeightPt) {
@@ -4412,6 +4592,14 @@
       plansView.classList.remove('hidden');
       setPlansBillingCycle(plansBillingCycle || appState.billingCycle || 'monthly');
       updatePlansUI();
+      pushAppRouteHistory('plans');
+    }
+
+    function closePlansView() {
+      const plansView = document.getElementById('plans-view');
+      if (!plansView) return;
+      plansView.classList.add('hidden');
+      pushAppRouteHistory(getCurrentAppRoute());
     }
 
     function closePlansView() {
@@ -4960,6 +5148,7 @@
       bindMobileTap(redoBtn, redoPoemEdit);
 
       initPanelResizeHandle();
+      initMobileBackNavigation();
 
       window.addEventListener('focusin', () => setTimeout(syncViewportHeightForKeyboard, 50));
       window.addEventListener('focusout', () => setTimeout(syncViewportHeightForKeyboard, 140));
