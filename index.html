@@ -1188,7 +1188,7 @@
               <input
                 id="poem-title-input"
                 type="text"
-                placeholder="Título do poema"
+                placeholder="Escreva aqui"
                 class="w-full bg-transparent font-serif text-xl sm:text-2xl font-medium text-ink-light dark:text-ink-dark placeholder:text-ink-muted/45 dark:placeholder:text-ink-darkMuted/45 focus:outline-none select-text"
               />
               <div class="flex items-center gap-2 shrink-0 text-[11px] text-ink-muted dark:text-ink-darkMuted">
@@ -1595,6 +1595,7 @@
     const BRECHA_LATEST_FEATURE_PACK_VERSION = '2026.12.15-brecha-v4';
     const GIFT_ARRIVAL_SECONDS = 39;
     const GIFT_COOLDOWN_24H_MS = 24 * 60 * 60 * 1000;
+    const GIFT_NEXT_12H_MS = 12 * 60 * 60 * 1000;
     let giftArrivalTimerId = null;
     let giftArrivalDeadlineMs = null;
     let giftDrawerTimerId = null;
@@ -1662,9 +1663,57 @@
 
     function formatCountdownMmSs(remainingMs) {
       const totalSec = Math.max(0, Math.ceil(remainingMs / 1000));
-      const mins = Math.floor(totalSec / 60);
+      const hours = Math.floor(totalSec / 3600);
+      const mins = Math.floor((totalSec % 3600) / 60);
       const secs = totalSec % 60;
+      if (hours > 0) {
+        return `${String(hours).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+      }
       return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    }
+
+    function getNext12hGiftDeadlineMs(now = Date.now()) {
+      ensureDefaultReceivedGifts();
+      const firstGift = appState.receivedGifts.find(
+        (g) => g && g.id === 'gift_brecha_pro_1h' && (g.activatedAt || g.status === 'history')
+      );
+      if (!firstGift) return null;
+
+      const hasSecondGift = appState.receivedGifts.some((g) => g && g.id === 'gift_brecha_pro_12h_bonus');
+      if (hasSecondGift) return null;
+
+      const baseTime = Number(firstGift.activatedAt || firstGift.receivedAt || now);
+      const deadline = Number(appState.dailyProTrial.next12hGiftAt || (baseTime + GIFT_NEXT_12H_MS));
+      if (!appState.dailyProTrial.next12hGiftAt) {
+        appState.dailyProTrial.next12hGiftAt = deadline;
+      }
+      return deadline > now ? deadline : deadline;
+    }
+
+    function grantSecondGiftAfter12hIfReady() {
+      ensureDefaultReceivedGifts();
+      const now = Date.now();
+      const hasSecondGift = appState.receivedGifts.some((g) => g && g.id === 'gift_brecha_pro_12h_bonus');
+      if (hasSecondGift) return false;
+
+      const deadline = getNext12hGiftDeadlineMs(now);
+      if (!deadline || now < deadline) return false;
+
+      appState.receivedGifts.push({
+        id: 'gift_brecha_pro_12h_bonus',
+        title: 'Brecha Pro por 1 hora grátis (bônus 12h)',
+        durationMs: 60 * 60 * 1000,
+        receivedAt: now,
+        status: 'available',
+        activatedAt: null,
+        expiresAt: null
+      });
+      appState.dailyProTrial.giftBoxHasNews = true;
+      appState.dailyProTrial.next12hGiftAt = null;
+      saveState();
+      updateGiftIconCountdownUI();
+      showToast('Você recebeu mais um presente após 12h de uso!');
+      return true;
     }
 
     function updateGiftIconCountdownUI() {
@@ -1673,17 +1722,19 @@
       if (!countdownEl) return;
 
       syncReceivedGiftsStatus();
+      grantSecondGiftAfter12hIfReady();
       const now = Date.now();
 
       const activeGift = appState.receivedGifts.find(
         (g) => g && g.status === 'active' && Number(g.expiresAt || 0) > now
       );
       const availableGift = appState.receivedGifts.find((g) => g && g.status === 'available');
+      const next12hDeadline = getNext12hGiftDeadlineMs(now);
 
       if (activeGift) {
         countdownEl.textContent = formatCountdownMmSs(Number(activeGift.expiresAt) - now);
         countdownEl.classList.remove('hidden');
-        if (badgeEl) badgeEl.classList.add('hidden');
+        if (badgeEl) badgeEl.classList.toggle('hidden', !availableGift);
         return;
       }
 
@@ -1691,6 +1742,13 @@
         countdownEl.textContent = '';
         countdownEl.classList.add('hidden');
         if (badgeEl) badgeEl.classList.remove('hidden');
+        return;
+      }
+
+      if (next12hDeadline && next12hDeadline > now) {
+        countdownEl.textContent = formatCountdownMmSs(next12hDeadline - now);
+        countdownEl.classList.remove('hidden');
+        if (badgeEl) badgeEl.classList.add('hidden');
         return;
       }
 
@@ -1755,9 +1813,14 @@
       if (activeOrAvailable.length === 0) {
         const empty = document.createElement('p');
         empty.className = 'text-xs text-ink-muted dark:text-ink-darkMuted';
-        empty.textContent = giftArrivalDeadlineMs && giftArrivalDeadlineMs > now
-          ? `Próximo presente em ${formatCountdownMmSs(giftArrivalDeadlineMs - now)}.`
-          : 'Nenhum presente pendente no momento.';
+        const next12hDeadline = getNext12hGiftDeadlineMs(now);
+        if (next12hDeadline && next12hDeadline > now) {
+          empty.textContent = `Próximo presente em 12h: ${formatCountdownMmSs(next12hDeadline - now)}.`;
+        } else if (giftArrivalDeadlineMs && giftArrivalDeadlineMs > now) {
+          empty.textContent = `Próximo presente em ${formatCountdownMmSs(giftArrivalDeadlineMs - now)}.`;
+        } else {
+          empty.textContent = 'Nenhum presente pendente no momento.';
+        }
         listEl.appendChild(empty);
       } else {
         activeOrAvailable.forEach((gift) => {
@@ -1826,6 +1889,7 @@
         appState.dailyProTrial.durationMs = durationMs;
         appState.dailyProTrial.lastClaimDayKey = getLocalDayKey(now);
         appState.dailyProTrial.next24hAvailableAt = gift.cooldown24hUntil;
+        appState.dailyProTrial.next12hGiftAt = now + GIFT_NEXT_12H_MS;
       }
 
       saveState();
@@ -1915,6 +1979,9 @@
           giftArrivalDeadlineMs = null;
           appState.dailyProTrial.arrivalDeadlineMs = null;
           grantDailyProGiftNow();
+          renderGiftDrawer();
+        }
+        if (grantSecondGiftAfter12hIfReady()) {
           renderGiftDrawer();
         }
         updateGiftIconCountdownUI();
@@ -4229,6 +4296,42 @@
     function toggleSuggestionsPriorityOrder() {
       const nextOrder = appState.suggestionsOrder === 'synonyms' ? 'rhymes' : 'synonyms';
       setSuggestionsPriorityOrder(nextOrder);
+    }
+
+    function closeSuggestionsOrderMenu() {
+      const popover = document.getElementById('suggestions-order-popover');
+      const btn = document.getElementById('suggestions-order-menu-btn');
+      if (popover) {
+        popover.classList.add('hidden');
+      }
+      if (btn) {
+        btn.setAttribute('aria-expanded', 'false');
+      }
+    }
+
+    function toggleSuggestionsOrderMenu(event) {
+      if (event) {
+        event.stopPropagation();
+      }
+      const popover = document.getElementById('suggestions-order-popover');
+      const btn = document.getElementById('suggestions-order-menu-btn');
+      if (!popover) return;
+
+      const isHidden = popover.classList.contains('hidden');
+      if (!isHidden) {
+        closeSuggestionsOrderMenu();
+        return;
+      }
+
+      closeSpellSuggestionPopover();
+      closePoemItemMenu();
+      closeGiftDrawer();
+      updateSuggestionsOrderMenuUI();
+
+      popover.classList.remove('hidden');
+      if (btn) {
+        btn.setAttribute('aria-expanded', 'true');
+      }
     }
 
     function scheduleEditorAnalysis() {
