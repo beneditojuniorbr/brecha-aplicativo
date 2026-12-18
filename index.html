@@ -572,8 +572,8 @@
   </div>
 
   <!-- MODAL DE EXPORTAÇÃO DE QUADRO POÉTICO EM PNG -->
-  <div id="png-frame-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 backdrop-blur-sm p-3 sm:p-6 overflow-y-auto">
-    <div class="bg-paper-light dark:bg-paper-darkSubtle border border-gray-200 dark:border-zinc-800 rounded-2xl max-w-4xl w-full p-4 sm:p-6 shadow-2xl space-y-5 my-auto max-h-[92vh] overflow-y-auto">
+  <div id="png-frame-modal" class="fixed inset-0 z-50 hidden items-start sm:items-center justify-center bg-black/60 backdrop-blur-sm p-3 sm:p-6 overflow-y-auto overscroll-contain touch-pan-y">
+    <div class="bg-paper-light dark:bg-paper-darkSubtle border border-gray-200 dark:border-zinc-800 rounded-2xl max-w-4xl w-full p-4 sm:p-6 shadow-2xl space-y-5 my-auto max-h-[92vh] overflow-y-auto overscroll-contain touch-pan-y">
       <div class="flex items-center justify-between gap-3 pb-3 border-b border-gray-200 dark:border-zinc-800">
         <div>
           <h3 class="font-serif text-lg sm:text-xl font-medium text-ink-light dark:text-ink-dark">Exportar quadro em PNG</h3>
@@ -5000,14 +5000,24 @@
           return;
         }
         const editor = document.getElementById('poem-editor');
+        const pngModal = document.getElementById('png-frame-modal');
         const target = e.target;
         const isInsideEditor = Boolean(editor && (target === editor || editor.contains(target)));
+        const isInsidePngModal = Boolean(
+          pngModal &&
+          !pngModal.classList.contains('hidden') &&
+          (target === pngModal || pngModal.contains(target))
+        );
         const resizeGrip = document.getElementById('panel-resize-grip');
         const isInsideResizeHandle = Boolean(resizeGrip && (target === resizeGrip || resizeGrip.contains(target)));
         const hasLongText = Boolean(editor && editor.scrollHeight > editor.clientHeight + 8);
 
         if (isInsideResizeHandle) {
           e.preventDefault();
+          return;
+        }
+
+        if (isInsidePngModal) {
           return;
         }
 
