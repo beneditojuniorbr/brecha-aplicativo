@@ -1079,17 +1079,18 @@
       </header>
 
       <!-- BOTÃO DE TEMA + BOTÃO ATUALIZAR NO CANTO SUPERIOR DIREITO -->
-      <div class="fixed top-2.5 sm:top-2 right-3 z-20 flex items-center gap-2 sm:gap-2">
+      <div class="fixed top-2.5 sm:top-2 right-3 z-40 flex items-center gap-2 sm:gap-2 pointer-events-auto">
         <!-- Botões de desfazer / refazer afastados para a esquerda do botão de presente -->
-        <div id="top-undo-redo-group" class="flex items-center gap-1 sm:gap-1.5 mr-4 sm:mr-6">
+        <div id="top-undo-redo-group" class="flex items-center gap-1 sm:gap-1.5 mr-4 sm:mr-6 touch-manipulation">
           <button
             id="undo-poem-edit-btn"
             type="button"
+            onpointerdown="event.preventDefault()"
             onclick="undoPoemEdit()"
             disabled
             title="Desfazer (Ctrl+Z)"
             aria-label="Desfazer alteração"
-            class="w-11 h-11 sm:w-9 sm:h-9 rounded-full inline-flex items-center justify-center text-ink-muted dark:text-ink-darkMuted hover:bg-neutral-100 dark:hover:bg-zinc-800 hover:text-ink-light dark:hover:text-ink-dark disabled:opacity-35 disabled:pointer-events-none transition cursor-pointer"
+            class="w-11 h-11 sm:w-9 sm:h-9 rounded-full inline-flex items-center justify-center text-ink-muted dark:text-ink-darkMuted hover:bg-neutral-100 dark:hover:bg-zinc-800 hover:text-ink-light dark:hover:text-ink-dark disabled:opacity-35 disabled:pointer-events-none transition cursor-pointer touch-manipulation"
           >
             <svg class="w-6 h-6 sm:w-5 sm:h-5" fill="none" stroke="currentColor" stroke-width="4" viewBox="0 0 24 24" aria-hidden="true">
               <path stroke-linecap="round" stroke-linejoin="round" d="M19 12H5m0 0l5-5m-5 5l5 5" />
@@ -1098,11 +1099,12 @@
           <button
             id="redo-poem-edit-btn"
             type="button"
+            onpointerdown="event.preventDefault()"
             onclick="redoPoemEdit()"
             disabled
             title="Refazer (Ctrl+Y)"
             aria-label="Refazer alteração"
-            class="w-11 h-11 sm:w-9 sm:h-9 rounded-full inline-flex items-center justify-center text-ink-muted dark:text-ink-darkMuted hover:bg-neutral-100 dark:hover:bg-zinc-800 hover:text-ink-light dark:text-ink-dark disabled:opacity-35 disabled:pointer-events-none transition cursor-pointer"
+            class="w-11 h-11 sm:w-9 sm:h-9 rounded-full inline-flex items-center justify-center text-ink-muted dark:text-ink-darkMuted hover:bg-neutral-100 dark:hover:bg-zinc-800 hover:text-ink-light dark:text-ink-dark disabled:opacity-35 disabled:pointer-events-none transition cursor-pointer touch-manipulation"
           >
             <svg class="w-6 h-6 sm:w-5 sm:h-5" fill="none" stroke="currentColor" stroke-width="4" viewBox="0 0 24 24" aria-hidden="true">
               <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m0 0l-5-5m5 5l-5 5" />
@@ -3004,7 +3006,10 @@
       if (isApplyingUndoRedo) return;
       const snap = captureCurrentPoemSnapshot();
       const key = `${snap.poemId || ''}::${snap.title}::${snap.content}`;
-      if (key === lastRecordedSnapshotKey) return;
+      if (key === lastRecordedSnapshotKey) {
+        updateUndoRedoButtonsUI();
+        return;
+      }
 
       poemUndoStack.push(snap);
       if (poemUndoStack.length > 120) {
@@ -3023,18 +3028,18 @@
       const canUndo = poemUndoStack.length > 1;
       const canRedo = poemRedoStack.length > 0;
 
-      if (undoBtn) {
-        undoBtn.disabled = !canUndo;
-      }
-      if (redoBtn) {
-        redoBtn.disabled = !canRedo;
-      }
-      if (mobileUndoBtn) {
-        mobileUndoBtn.disabled = !canUndo;
-      }
-      if (mobileRedoBtn) {
-        mobileRedoBtn.disabled = !canRedo;
-      }
+      [undoBtn, mobileUndoBtn].forEach((btn) => {
+        if (!btn) return;
+        btn.disabled = !canUndo;
+        btn.setAttribute('aria-disabled', String(!canUndo));
+        btn.style.pointerEvents = canUndo ? 'auto' : 'none';
+      });
+      [redoBtn, mobileRedoBtn].forEach((btn) => {
+        if (!btn) return;
+        btn.disabled = !canRedo;
+        btn.setAttribute('aria-disabled', String(!canRedo));
+        btn.style.pointerEvents = canRedo ? 'auto' : 'none';
+      });
     }
 
     function applyPoemHistorySnapshot(snap) {
@@ -3053,11 +3058,17 @@
         }
         if (editor) {
           editor.value = snap.content || '';
-          editor.focus();
           const maxLen = editor.value.length;
           const start = Math.max(0, Math.min(maxLen, snap.selectionStart || 0));
           const end = Math.max(0, Math.min(maxLen, snap.selectionEnd || start));
-          editor.setSelectionRange(start, end);
+          try {
+            editor.focus({ preventScroll: true });
+          } catch (e) {
+            editor.focus();
+          }
+          try {
+            editor.setSelectionRange(start, end);
+          } catch (e) {}
         }
 
         const poem = getCurrentPoem();
@@ -3079,6 +3090,8 @@
     }
 
     function undoPoemEdit() {
+      // Garante que a última edição pendente antes do toque no celular seja registrada
+      recordPoemEditSnapshot();
       if (poemUndoStack.length <= 1) return;
       const currentSnap = poemUndoStack.pop();
       if (currentSnap) {
@@ -4911,11 +4924,11 @@
       if (editor) {
         editor.value = currentPoem ? (currentPoem.content || '') : '';
         editor.addEventListener('input', handleEditorInput);
+        editor.addEventListener('change', handleEditorInput);
         editor.addEventListener('focus', () => setTimeout(syncViewportHeightForKeyboard, 50));
-        editor.addEventListener('blur', () => setTimeout(syncViewportHeightForKeyboard, 140));
-        editor.addEventListener('click', (e) => {
-          updateEditorMetricsAndRhymes();
-          inspectEditorWordInteraction(e, false);
+        editor.addEventListener('blur', () => {
+          recordPoemEditSnapshot();
+          setTimeout(syncViewportHeightForKeyboard, 140);
         });
         editor.addEventListener('keyup', () => {
           renderRhymesForWord(getActiveWordAtCursor());
@@ -4963,6 +4976,31 @@
       initMobileSidebarSwipeGesture();
       initPanelResizeHandle();
       syncViewportHeightForKeyboard();
+
+      const undoBtn = document.getElementById('undo-poem-edit-btn');
+      const redoBtn = document.getElementById('redo-poem-edit-btn');
+      const bindMobileTap = (btn, handler) => {
+        if (!btn || btn.dataset.mobileTapBound === 'true') return;
+        btn.dataset.mobileTapBound = 'true';
+        let touched = false;
+        btn.addEventListener('touchend', (e) => {
+          if (btn.disabled) return;
+          touched = true;
+          e.preventDefault();
+          e.stopPropagation();
+          handler();
+          setTimeout(() => { touched = false; }, 350);
+        }, { passive: false });
+        btn.addEventListener('click', (e) => {
+          if (touched) {
+            e.preventDefault();
+            return;
+          }
+          handler();
+        });
+      };
+      bindMobileTap(undoBtn, undoPoemEdit);
+      bindMobileTap(redoBtn, redoPoemEdit);
 
       window.addEventListener('focusin', () => setTimeout(syncViewportHeightForKeyboard, 50));
       window.addEventListener('focusout', () => setTimeout(syncViewportHeightForKeyboard, 140));
