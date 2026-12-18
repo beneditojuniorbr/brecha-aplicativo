@@ -2106,12 +2106,19 @@
 
       activePoemMenuId = poemId;
       const favLabel = document.getElementById('poem-menu-favorite-label');
+      const favIcon = document.getElementById('poem-menu-favorite-icon');
       const unreadLabel = document.getElementById('poem-menu-unread-label');
       const favBtn = document.getElementById('poem-menu-favorite-btn');
       const unreadBtn = document.getElementById('poem-menu-unread-btn');
       const delBtn = document.getElementById('poem-menu-delete-btn');
 
       if (favLabel) favLabel.textContent = poem.favorite ? 'Desfavoritar' : 'Favoritar';
+      if (favIcon) {
+        favIcon.classList.toggle('text-amber-400', Boolean(poem.favorite));
+        favIcon.classList.toggle('fill-amber-400', Boolean(poem.favorite));
+        favIcon.classList.toggle('text-ink-muted', !poem.favorite);
+        favIcon.classList.toggle('dark:text-ink-darkMuted', !poem.favorite);
+      }
       if (unreadLabel) unreadLabel.textContent = poem.unread ? 'Marcar como lida' : 'Marcar como não lida';
 
       if (favBtn) {
@@ -2176,6 +2183,53 @@
       deletePoemById(current.id);
     }
 
+    function copyCurrentPoem() {
+      try {
+        const current = getCurrentPoem();
+        const titleInput = document.getElementById('poem-title-input');
+        const editor = document.getElementById('poem-editor');
+        const title = titleInput ? String(titleInput.value || '').trim() : String(current?.title || '').trim();
+        const content = editor ? String(editor.value || '') : String(current?.content || '');
+        const textToCopy = title ? `${title}\n\n${content}`.trim() : content.trim();
+
+        if (!textToCopy) {
+          showToast('Nada para copiar na folha atual.');
+          return;
+        }
+
+        const tempTextarea = document.createElement('textarea');
+        tempTextarea.value = textToCopy;
+        tempTextarea.setAttribute('readonly', '');
+        tempTextarea.style.position = 'fixed';
+        tempTextarea.style.top = '-9999px';
+        tempTextarea.style.left = '-9999px';
+        document.body.appendChild(tempTextarea);
+        tempTextarea.select();
+        tempTextarea.setSelectionRange(0, tempTextarea.value.length);
+
+        let copied = false;
+        try {
+          copied = document.execCommand('copy');
+        } catch (e) {
+          copied = false;
+        }
+        tempTextarea.remove();
+
+        if (copied) {
+          showToast('Poema copiado');
+        } else if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          navigator.clipboard.writeText(textToCopy)
+            .then(() => showToast('Poema copiado'))
+            .catch(() => showToast('Não foi possível copiar o poema.'));
+        } else {
+          showToast('Não foi possível copiar o poema.');
+        }
+      } catch (err) {
+        console.error('Erro ao copiar poema:', err);
+        showToast('Não foi possível copiar o poema.');
+      }
+    }
+
     function renderPoemsList() {
       const listEl = document.getElementById('poems-list');
       if (!listEl) return;
@@ -2195,7 +2249,7 @@
         titleWrap.className = 'flex items-center gap-1.5 min-w-0 flex-1';
         if (poem.favorite) {
           const star = document.createElement('span');
-          star.className = 'text-accent dark:text-accent-light shrink-0';
+          star.className = 'text-amber-400 shrink-0';
           star.textContent = '★';
           titleWrap.appendChild(star);
         }
@@ -2292,6 +2346,34 @@
       if (toggleLabel) {
         toggleLabel.textContent = isSynonymsFirst ? 'Sugerir rimas primeiro' : 'Sugerir sinônimos primeiro';
       }
+    }
+
+    function closeSuggestionsOrderMenu() {
+      const popover = document.getElementById('suggestions-order-popover');
+      const btn = document.getElementById('suggestions-order-menu-btn');
+      if (popover) popover.classList.add('hidden');
+      if (btn) btn.setAttribute('aria-expanded', 'false');
+    }
+
+    function toggleSuggestionsOrderMenu(event) {
+      if (event) event.stopPropagation();
+      const popover = document.getElementById('suggestions-order-popover');
+      const btn = document.getElementById('suggestions-order-menu-btn');
+      if (!popover) return;
+      const isHidden = popover.classList.contains('hidden');
+      closeGiftDrawer();
+      closeSpellSuggestionPopover();
+      closePoemItemMenu();
+      popover.classList.toggle('hidden', !isHidden);
+      if (btn) btn.setAttribute('aria-expanded', String(isHidden));
+    }
+
+    function toggleSuggestionsPriorityOrder() {
+      appState.suggestionsOrder = appState.suggestionsOrder === 'synonyms' ? 'rhymes' : 'synonyms';
+      saveState();
+      updateSuggestionsOrderMenuUI();
+      renderRhymesForWord(getActiveWordAtCursor());
+      closeSuggestionsOrderMenu();
     }
 
     function insertSuggestionWord(word) {
@@ -2470,13 +2552,23 @@
       if (adBtn) adBtn.classList.toggle('hidden', !reached);
       if (inlineNotice) {
         inlineNotice.classList.toggle('hidden', !reached);
-        if (inlineText) {
-          inlineText.textContent = `Você atingiu o limite do ${cfg.name}, assine o Brecha Pro`;
+        if (reached && inlineText) {
+          inlineText.textContent = `Você atingiu o limite de ${cfg.wordLimit} palavras do ${cfg.name}.`;
         }
       }
-      if (hourglassDot) hourglassDot.classList.toggle('hidden', !reached);
+      if (hourglassDot) {
+        hourglassDot.classList.toggle('hidden', !reached);
+      }
       syncBrechaSidebarNotificationDot();
-      updateHourglassViewUI();
+    }
+
+    function closeWordLimitPopover() {
+      const pop = document.getElementById('word-limit-popover');
+      if (pop) pop.classList.add('hidden');
+    }
+
+    function handleRailHourglassClick() {
+      openHourglassView();
     }
 
     function closeGiftDrawer() {
@@ -2501,7 +2593,7 @@
         return;
       }
 
-      closeSuggestionsOrderMenu();
+      if (typeof closeSuggestionsOrderMenu === 'function') closeSuggestionsOrderMenu();
       closeSpellSuggestionPopover();
       closePoemItemMenu();
 
@@ -3311,6 +3403,83 @@
       }
 
       return wrappedLines;
+    }
+
+    /**
+     * Formata o título poético selecionado entre aspas tipográficas.
+     */
+    function formatPoeticQuotedTag(rawTag) {
+      const cleaned = String(rawTag || '')
+        .replace(/^["“”«»']+|["“”«»']+$/g, '')
+        .trim() || 'Errante';
+      return `“${cleaned}”`;
+    }
+
+    /**
+     * Obtém título e corpo do poema atual para a prévia e exportação do quadro.
+     */
+    function getPngFrameSourceContent() {
+      const titleInput = document.getElementById('poem-title-input');
+      const editor = document.getElementById('poem-editor');
+      const current = typeof getCurrentPoem === 'function' ? getCurrentPoem() : null;
+
+      const title = titleInput
+        ? String(titleInput.value || '').trim()
+        : String(current?.title || '').trim();
+      const body = editor
+        ? String(editor.value || '').replace(/\r\n/g, '\n')
+        : String(current?.content || '').replace(/\r\n/g, '\n');
+
+      return { title, body };
+    }
+
+    /**
+     * Calcula métricas tipográficas adaptativas para o quadro PNG/PDF.
+     */
+    function computePngTypographyMetrics(body, title) {
+      const text = String(body || '');
+      const charCount = text.length;
+      const lineCount = text ? text.split('\n').length : 0;
+      const useTwoColumns = charCount > 420 || lineCount > 18;
+
+      let previewFontPx = 15;
+      let canvasFontPx = 34;
+
+      if (charCount > 750 || lineCount > 30) {
+        previewFontPx = 11.5;
+        canvasFontPx = 26;
+      } else if (charCount > 420 || lineCount > 18) {
+        previewFontPx = 12.5;
+        canvasFontPx = 29;
+      } else if (charCount > 220 || lineCount > 11) {
+        previewFontPx = 13.5;
+        canvasFontPx = 31;
+      }
+
+      if (title && title.length > 48) {
+        canvasFontPx = Math.max(24, canvasFontPx - 2);
+      }
+
+      return {
+        useTwoColumns,
+        previewFontPx,
+        canvasFontPx
+      };
+    }
+
+    /**
+     * Divide linhas já quebradas em duas colunas equilibradas.
+     */
+    function splitWrappedLinesIntoTwoColumns(lines) {
+      const arr = Array.isArray(lines) ? lines : [];
+      if (arr.length <= 1) {
+        return { left: arr.slice(), right: [] };
+      }
+      const mid = Math.ceil(arr.length / 2);
+      return {
+        left: arr.slice(0, mid),
+        right: arr.slice(mid)
+      };
     }
 
     function buildPdfPageChunks(bodyText, useTwoColumns) {
