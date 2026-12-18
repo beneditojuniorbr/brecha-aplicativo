@@ -1370,7 +1370,7 @@
   </div>
 
   <!-- VISUALIZAÇÃO DA AMPULHETA (LIMITE DE USO POR PALAVRAS - ESTILO PLANOS) -->
-  <div id="hourglass-view" class="hidden fixed inset-0 z-40 bg-paper-light dark:bg-paper-dark overflow-y-auto px-4 sm:px-8 py-8">
+  <div id="hourglass-view" class="hidden fixed inset-0 z-[60] bg-paper-light dark:bg-paper-dark overflow-y-auto px-4 sm:px-8 py-8">
     <div class="max-w-6xl mx-auto space-y-8 pb-10">
       <div class="flex items-center justify-between">
         <button onclick="closeHourglassView()" class="inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-medium bg-paper-subtle dark:bg-paper-darkSubtle border border-gray-200 dark:border-zinc-800 text-ink-light dark:text-ink-dark hover:border-accent transition cursor-pointer">
@@ -1495,7 +1495,7 @@
   </div>
 
   <!-- VISUALIZAÇÃO DE PLANOS (ABA EM TELA CHEIA) -->
-  <div id="plans-view" class="hidden fixed inset-0 z-40 bg-paper-light dark:bg-paper-dark overflow-y-auto px-4 sm:px-8 py-8">
+  <div id="plans-view" class="hidden fixed inset-0 z-[60] bg-paper-light dark:bg-paper-dark overflow-y-auto px-4 sm:px-8 py-8">
     <div class="max-w-6xl mx-auto space-y-8 pb-10">
       <div class="flex items-center justify-between">
         <button onclick="closePlansView()" class="inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-medium bg-paper-subtle dark:bg-paper-darkSubtle border border-gray-200 dark:border-zinc-800 text-ink-light dark:text-ink-dark hover:border-accent transition cursor-pointer">
@@ -2859,6 +2859,8 @@
 
     function openHourglassView() {
       closeWordLimitPopover();
+      closeGiftDrawer();
+      closePoemItemMenu();
       const view = document.getElementById('hourglass-view');
       if (!view) return;
       updateWordUsageUI();
@@ -4552,6 +4554,9 @@
     }
 
     function openPlansView() {
+      closeWordLimitPopover();
+      closeGiftDrawer();
+      closePoemItemMenu();
       const plansView = document.getElementById('plans-view');
       if (!plansView) return;
       plansView.classList.remove('hidden');
