@@ -4673,15 +4673,21 @@
 
       if (titleInput) {
         titleInput.value = currentPoem ? (currentPoem.title || '') : '';
-        titleInput.addEventListener('input', handleTitleInput);
+        titleInput.addEventListener('input', (e) => {
+          if (typeof handleTitleInput === 'function') handleTitleInput(e);
+        });
         titleInput.addEventListener('focus', () => setTimeout(syncViewportHeightForKeyboard, 50));
         titleInput.addEventListener('blur', () => setTimeout(syncViewportHeightForKeyboard, 140));
       }
 
       if (editor) {
         editor.value = currentPoem ? (currentPoem.content || '') : '';
-        editor.addEventListener('input', handleEditorInput);
-        editor.addEventListener('change', handleEditorInput);
+        editor.addEventListener('input', (e) => {
+          if (typeof handleEditorInput === 'function') handleEditorInput(e);
+        });
+        editor.addEventListener('change', (e) => {
+          if (typeof handleEditorInput === 'function') handleEditorInput(e);
+        });
         editor.addEventListener('focus', () => setTimeout(syncViewportHeightForKeyboard, 50));
         editor.addEventListener('blur', () => {
           recordPoemEditSnapshot();
@@ -4768,6 +4774,8 @@
       };
       bindMobileTap(undoBtn, undoPoemEdit);
       bindMobileTap(redoBtn, redoPoemEdit);
+
+      initPanelResizeHandle();
 
       window.addEventListener('focusin', () => setTimeout(syncViewportHeightForKeyboard, 50));
       window.addEventListener('focusout', () => setTimeout(syncViewportHeightForKeyboard, 140));
