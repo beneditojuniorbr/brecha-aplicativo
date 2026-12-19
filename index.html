@@ -383,9 +383,44 @@
     .lightning-blink-urgent {
       animation: lightningCountdownBlink 0.7s ease-in-out infinite, lightningCountdownShake 0.28s ease-in-out infinite;
     }
+
+    @keyframes trovaPreCountPop {
+      0% { opacity: 0; transform: scale(0.72); }
+      35% { opacity: 1; transform: scale(1.08); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+    .trova-precount-number {
+      font-family: Arial, Helvetica, sans-serif;
+      font-weight: 700;
+      color: #2563EB;
+      animation: trovaPreCountPop 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes trovaUrgentShakePulse {
+      0%, 100% { transform: translateX(0) scale(1); opacity: 1; }
+      20% { transform: translateX(-3px) scale(1.03); opacity: 0.78; }
+      40% { transform: translateX(3px) scale(1); opacity: 1; }
+      60% { transform: translateX(-2px) scale(1.03); opacity: 0.78; }
+      80% { transform: translateX(2px) scale(1); opacity: 1; }
+    }
+    .trova-urgent-alert {
+      color: #FACC15 !important;
+      animation: trovaUrgentShakePulse 0.42s ease-in-out infinite;
+    }
   </style>
 </head>
 <body class="bg-paper-light text-ink-light dark:bg-paper-dark dark:text-ink-dark h-screen w-screen overflow-hidden flex flex-col select-none">
+
+  <!-- OVERLAY DE CONTAGEM REGRESSIVA INICIAL (3, 2, 1) DA TROVA RELÂMPAGO -->
+  <div
+    id="trova-precountdown-overlay"
+    class="fixed inset-0 z-[80] hidden items-center justify-center bg-paper-dark/95 backdrop-blur-sm select-none"
+    aria-live="assertive"
+  >
+    <span
+      id="trova-precountdown-number"
+      class="trova-precount-number text-[8rem] sm:text-[11rem] leading-none tabular-nums"
+    >3</span>
+  </div>
 
   <!-- TELA DE ABERTURA (SPLASH SCREEN) COM ./icon6.png -->
   <div id="splash-screen" class="fixed inset-0 z-50 bg-paper-dark flex flex-col items-center justify-center px-6">
@@ -1095,6 +1130,18 @@
 
       <!-- BOTÃO DE TEMA + BOTÃO ATUALIZAR NO CANTO SUPERIOR DIREITO -->
       <div class="fixed top-2.5 sm:top-2 right-3 z-40 flex items-center gap-2 sm:gap-2 pointer-events-auto">
+        <!-- Botão de destaque: Iniciar Trova Relâmpago -->
+        <button
+          id="start-trova-relampago-btn"
+          type="button"
+          onclick="startTrovaRelampagoFlow()"
+          class="h-10 sm:h-8 px-3.5 sm:px-4 rounded-full bg-amber-400 text-zinc-950 hover:bg-amber-300 text-xs font-semibold inline-flex items-center justify-center gap-1.5 shadow-sm transition cursor-pointer whitespace-nowrap"
+          title="Iniciar desafio Trova Relâmpago (02:10)"
+        >
+          <span>⚡</span>
+          <span>Iniciar Trova Relâmpago</span>
+        </button>
+
         <!-- Botão de Presentes -->
         <div class="relative flex flex-col items-center justify-center">
           <button
@@ -1203,9 +1250,9 @@
         <section
           id="lightning-mode-banner"
           aria-live="polite"
-          class="hidden shrink-0 px-4 sm:px-10 pt-3 pb-2 bg-paper-light dark:bg-paper-dark"
+          class="hidden shrink-0 w-full p-0 bg-red-600"
         >
-          <div class="max-w-3xl mx-auto rounded-2xl bg-red-600 text-white px-4 py-3 sm:px-5 sm:py-3.5 shadow-md flex flex-col gap-2">
+          <div class="w-full bg-red-600 text-white px-4 py-3 sm:px-10 sm:py-3.5 shadow-md flex flex-col gap-2">
             <div class="flex flex-wrap items-center justify-between gap-3">
               <div class="flex items-baseline gap-3 min-w-0">
                 <span
@@ -1227,7 +1274,15 @@
                   onclick="downloadLightningPoemPng()"
                   class="hidden px-3.5 py-1.5 rounded-full text-xs font-medium bg-white text-red-700 hover:bg-red-50 transition cursor-pointer whitespace-nowrap"
                 >
-                  Baixar poema
+                  Baixar
+                </button>
+                <button
+                  id="lightning-restart-btn"
+                  type="button"
+                  onclick="restartTrovaRelampagoFlow()"
+                  class="hidden px-3.5 py-1.5 rounded-full text-xs font-medium bg-amber-400 text-zinc-950 hover:bg-amber-300 transition cursor-pointer whitespace-nowrap"
+                >
+                  Recomeçar
                 </button>
                 <button
                   id="lightning-discard-btn"
@@ -1728,16 +1783,38 @@
     const BRECHA_APP_VERSION_KEY = 'brecha_app_version_snapshot_v1';
     const BRECHA_UPDATE_AVAILABLE_KEY = 'brecha_update_available_flag_v1';
     const LIGHTNING_STATE_KEY = 'brecha_lightning_poem_state_v1';
-    const LIGHTNING_DURATION_SECONDS = 90;
+    const LIGHTNING_DURATION_SECONDS = 130; // 02:10
     const LIGHTNING_THEMES = [
-      'Amor',
-      'Nostalgia',
-      'Esperança',
-      'Uma sentimento difícil de descrever',
-      'Café frio no fim da tarde',
-      'Chuva que começa sem avisar',
-      'Perdi meu celular',
-      'Mensagem para o futuro'
+      'A primeira mensagem que eu nunca enviei',
+      'O cheiro de café no fim da tarde',
+      'Saudade de um lugar onde ainda não voltei',
+      'Chuva que começa sem avisar na janela',
+      'O silêncio depois que a casa dorme',
+      'Guardar um segredo só pra você',
+      'Um abraço que resolveu o dia inteiro',
+      'O último minuto antes de partir',
+      'Rir sozinho lembrando do passado',
+      'Promessa feita no meio da madrugada',
+      'Quando o celular fica sem bateria na rua',
+      'O olhar que entregou tudo sem dizer nada',
+      'Voltar a pé ouvindo a música favorita',
+      'A cadeira vazia na mesa de domingo',
+      'Começar de novo numa segunda-feira',
+      'O medo doce de se apaixonar outra vez',
+      'Uma foto antiga encontrada na gaveta',
+      'O calor do sol no primeiro dia de inverno',
+      'Dizer "estou bem" pensando o contrário',
+      'A pressa da cidade vista de cima',
+      'O gosto da infância em um simples detalhe',
+      'Esperar alguém que talvez não chegue',
+      'A coragem de fechar um ciclo difícil',
+      'Uma carta para o meu eu do futuro',
+      'O eco de uma voz que marcou a vida',
+      'Olhar as estrelas e esquecer o relógio',
+      'O barulho do mar apagando os pensamentos',
+      'A beleza escondida nas pequenas rotinas',
+      'Trocar o orgulho pela paz de espírito',
+      'O instante exato em que tudo mudou'
     ];
 
     let appState = {
@@ -1796,6 +1873,7 @@
     let giftArrivalDeadlineMs = null;
     let giftDrawerTimerId = null;
     let lightningTimerId = null;
+    let trovaPreCountdownTimerId = null;
     let lightningState = {
       status: 'idle', // 'idle' | 'active' | 'locked'
       theme: '',
@@ -1944,6 +2022,63 @@
         clearInterval(lightningTimerId);
         lightningTimerId = null;
       }
+      if (trovaPreCountdownTimerId) {
+        clearInterval(trovaPreCountdownTimerId);
+        trovaPreCountdownTimerId = null;
+      }
+    }
+
+    function startTrovaRelampagoFlow() {
+      clearLightningTimer();
+      const overlay = document.getElementById('trova-precountdown-overlay');
+      const numEl = document.getElementById('trova-precountdown-number');
+      if (!overlay || !numEl) {
+        beginLightningPoemChallenge();
+        return;
+      }
+
+      let count = 3;
+      const showNumber = (n) => {
+        numEl.textContent = String(n);
+        numEl.classList.remove('trova-precount-number');
+        void numEl.offsetWidth;
+        numEl.classList.add('trova-precount-number');
+      };
+
+      overlay.classList.remove('hidden');
+      overlay.classList.add('flex');
+      showNumber(count);
+
+      trovaPreCountdownTimerId = setInterval(() => {
+        count -= 1;
+        if (count >= 1) {
+          showNumber(count);
+        } else {
+          clearInterval(trovaPreCountdownTimerId);
+          trovaPreCountdownTimerId = null;
+          overlay.classList.add('hidden');
+          overlay.classList.remove('flex');
+          beginLightningPoemChallenge();
+        }
+      }, 1000);
+    }
+
+    function restartTrovaRelampagoFlow() {
+      clearLightningTimer();
+      const editor = document.getElementById('poem-editor');
+      if (editor) {
+        editor.readOnly = false;
+        editor.value = '';
+      }
+      const clockEl = document.getElementById('lightning-countdown-display');
+      if (clockEl) {
+        clockEl.classList.remove('lightning-blink-urgent', 'trova-urgent-alert');
+      }
+      lightningState.status = 'idle';
+      lightningState.content = '';
+      saveLightningState();
+      syncLightningUI();
+      startTrovaRelampagoFlow();
     }
 
     function pickRandomLightningTheme() {
@@ -1994,6 +2129,7 @@
       const finalTitleBadge = document.getElementById('lightning-final-title-badge');
       const lockNotice = document.getElementById('lightning-lock-notice');
       const downloadBtn = document.getElementById('lightning-download-btn');
+      const restartBtn = document.getElementById('lightning-restart-btn');
       const discardBtn = document.getElementById('lightning-discard-btn');
       const topBtn = document.getElementById('lightning-poem-btn');
 
@@ -2002,20 +2138,22 @@
       if (lightningState.status === 'idle') {
         banner.classList.add('hidden');
         applyLightningEditorLock(false);
-        if (clockEl) clockEl.classList.remove('lightning-blink-urgent');
+        if (clockEl) clockEl.classList.remove('lightning-blink-urgent', 'trova-urgent-alert');
         if (topBtn) topBtn.classList.remove('ring-2', 'ring-white/80');
         return;
       }
 
       banner.classList.remove('hidden');
       if (topBtn) topBtn.classList.add('ring-2', 'ring-white/80');
-      if (themeEl) themeEl.textContent = lightningState.theme || 'Poema Relâmpago';
+      if (themeEl) themeEl.textContent = lightningState.theme || 'Trova Relâmpago';
 
       if (lightningState.status === 'active') {
         const remainingSec = Math.max(0, Math.ceil((Number(lightningState.endsAt || 0) - Date.now()) / 1000));
         if (clockEl) {
           clockEl.textContent = formatLightningClock(remainingSec);
-          clockEl.classList.toggle('lightning-blink-urgent', remainingSec > 0 && remainingSec <= 15);
+          const isUrgent = remainingSec > 0 && remainingSec <= 15;
+          clockEl.classList.toggle('lightning-blink-urgent', isUrgent);
+          clockEl.classList.toggle('trova-urgent-alert', isUrgent);
         }
         if (statusBadge) {
           statusBadge.textContent = '';
@@ -2023,13 +2161,14 @@
         }
         if (finalTitleBadge) finalTitleBadge.classList.add('hidden');
         if (downloadBtn) downloadBtn.classList.add('hidden');
+        if (restartBtn) restartBtn.classList.add('hidden');
         if (discardBtn) discardBtn.textContent = 'CANCELAR';
         if (lockNotice) lockNotice.textContent = 'Escreva antes que o tempo acabe.';
         applyLightningEditorLock(false);
       } else {
         if (clockEl) {
           clockEl.textContent = '00:00';
-          clockEl.classList.remove('lightning-blink-urgent');
+          clockEl.classList.remove('lightning-blink-urgent', 'trova-urgent-alert');
         }
         if (statusBadge) {
           statusBadge.textContent = 'Fim';
@@ -2037,8 +2176,9 @@
         }
         if (finalTitleBadge) finalTitleBadge.classList.remove('hidden');
         if (downloadBtn) downloadBtn.classList.remove('hidden');
-        if (discardBtn) discardBtn.textContent = 'Novo / Descartar';
-        if (lockNotice) lockNotice.textContent = 'Poema bloqueado para edição.';
+        if (restartBtn) restartBtn.classList.remove('hidden');
+        if (discardBtn) discardBtn.textContent = 'Fechar';
+        if (lockNotice) lockNotice.textContent = 'Tempo esgotado — edição bloqueada.';
         applyLightningEditorLock(true);
       }
     }
