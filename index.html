@@ -2885,7 +2885,12 @@
         }
         const titleSpan = document.createElement('span');
         titleSpan.className = 'truncate';
-        titleSpan.textContent = (poem.title || '').trim() || 'Sem título';
+        const explicitTitle = (poem.title || '').trim();
+        const firstLineFromContent = String(poem.content || '')
+          .split('\n')
+          .map((line) => line.trim())
+          .find((line) => line.length > 0) || '';
+        titleSpan.textContent = explicitTitle || firstLineFromContent || 'Sem título';
         titleWrap.appendChild(titleSpan);
 
         const menuBtn = document.createElement('button');
@@ -4092,6 +4097,9 @@
       if (current) {
         current.content = text;
         current.updatedAt = Date.now();
+        if (!(current.title || '').trim()) {
+          renderPoemsList();
+        }
       }
 
       recordPoemEditSnapshot();
