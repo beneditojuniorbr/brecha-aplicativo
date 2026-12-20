@@ -1842,7 +1842,9 @@
         expiresAt: null,
         durationMs: 60 * 60 * 1000,
         giftBoxHasNews: false,
-        giftBoxUnlocked: false
+        giftBoxUnlocked: false,
+        firstGiftDeadlineAt: null,
+        firstGiftGranted: false
       },
       receivedGifts: []
     };
@@ -1867,11 +1869,10 @@
     let lastRecordedSnapshotKey = '';
     let lastRecordedSnapshot = null;
     const BRECHA_LATEST_FEATURE_PACK_VERSION = '2026.12.15-brecha-v4';
-    const GIFT_ARRIVAL_SECONDS = 39;
+    const GIFT_ARRIVAL_SECONDS = 30;
     const GIFT_COOLDOWN_24H_MS = 24 * 60 * 60 * 1000;
-    const GIFT_NEXT_12H_MS = 12 * 60 * 60 * 1000;
     const DAILY_GIFT_HOUR = 15; // 15:00 (horário local)
-    const DAILY_GIFT_PRECOUNT_MS = 3 * 60 * 60 * 1000; // 3 horas antes (a partir das 12:00)
+    const DAILY_GIFT_PRECOUNT_MS = 24 * 60 * 60 * 1000; // 24 horas antes (sempre visível até o próximo presente das 15h)
     let giftArrivalTimerId = null;
     let giftArrivalDeadlineMs = null;
     let giftDrawerTimerId = null;
@@ -1910,6 +1911,491 @@
         return `${String(hours).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
       }
       return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {}
+    }
+
+    function isDailyTrialActive() {
+      const expiresAt = Number(appState.dailyProTrial?.expiresAt || 0);
+      return expiresAt > Date.now();
+    }
+
+    function syncReceivedGiftsStatus() {
+      const now = Date.now();
+      let changed = false;
+      if (!Array.isArray(appState.receivedGifts)) {
+        appState.receivedGifts = [];
+      }
+      appState.receivedGifts.forEach((gift) => {
+        if (!gift) return;
+        if (gift.status === 'active' && Number(gift.expiresAt || 0) <= now) {
+          gift.status = 'history';
+          changed = true;
+        }
+      });
+      if (appState.dailyProTrial?.expiresAt && Number(appState.dailyProTrial.expiresAt) <= now) {
+        appState.dailyProTrial.expiresAt = null;
+        changed = true;
+      }
+      if (changed) saveState();
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') {
+            appState = {
+              ...appState,
+              ...parsed,
+              pngFrameConfig: {
+                ...appState.pngFrameConfig,
+                ...(parsed.pngFrameConfig || {})
+              },
+              wordUsage: {
+                ...appState.wordUsage,
+                ...(parsed.wordUsage || {})
+              },
+              dailyProTrial: {
+                ...appState.dailyProTrial,
+                ...(parsed.dailyProTrial || {})
+              },
+              poems: Array.isArray(parsed.poems) ? parsed.poems : [],
+              receivedGifts: Array.isArray(parsed.receivedGifts) ? parsed.receivedGifts : []
+            };
+          }
+        }
+      } catch (e) {}
+
+      if (!Array.isArray(appState.poems) || appState.poems.length === 0) {
+        const id = 'poem_' + Date.now();
+        appState.poems = [{
+          id,
+          title: '',
+          content: '',
+          updatedAt: Date.now()
+        }];
+        appState.currentPoemId = id;
+        saveState();
+      } else if (!appState.currentPoemId || !appState.poems.some((p) => p.id === appState.currentPoemId)) {
+        appState.currentPoemId = appState.poems[0].id;
+      }
+
+      ensureDefaultReceivedGifts();
+      syncReceivedGiftsStatus();
+      updatePlansUI();
+      updateWordUsageUI();
+      renderPoemsList();
+    }
+
+    function getCurrentPoem() {
+      if (!Array.isArray(appState.poems)) return null;
+      return appState.poems.find((p) => p.id === appState.currentPoemId) || appState.poems[0] || null;
+    }
+
+    function isDesktopViewport() {
+      return window.innerWidth >= 768;
+    }
+
+    function applyTheme(theme) {
+      const normalized = theme === 'light' ? 'light' : 'dark';
+      appState.theme = normalized;
+      const root = document.documentElement;
+      root.classList.add('theme-switching');
+      root.classList.toggle('dark', normalized === 'dark');
+
+      document.querySelectorAll('.theme-icon-moon').forEach((el) => {
+        el.classList.toggle('hidden', normalized !== 'dark');
+      });
+      document.querySelectorAll('.theme-icon-sun').forEach((el) => {
+        el.classList.toggle('hidden', normalized === 'dark');
+      });
+
+      const metaTheme = document.querySelector('meta[name="theme-color"]');
+      if (metaTheme) {
+        metaTheme.setAttribute('content', normalized === 'dark' ? '#171717' : '#FFFFFF');
+      }
+
+      setTimeout(() => {
+        root.classList.remove('theme-switching');
+      }, 60);
+    }
+
+    function toggleTheme() {
+      const next = appState.theme === 'dark' ? 'light' : 'dark';
+      applyTheme(next);
+      saveState();
+    }
+
+    function setLeftSidebarOpenState(isOpen) {
+      const shell = document.getElementById('app-shell');
+      const rail = document.getElementById('left-icon-rail');
+      const sidebar = document.getElementById('left-sidebar');
+      const openBtn = document.getElementById('open-sidebar-icon4-btn');
+      const desktop = isDesktopViewport();
+
+      if (!sidebar || !rail) return;
+
+      if (isOpen) {
+        rail.classList.remove('hidden');
+        rail.classList.add('flex');
+        sidebar.classList.remove('hidden', 'w-0', 'opacity-0');
+        sidebar.classList.add('flex', 'w-64', 'opacity-100');
+        if (openBtn) openBtn.classList.add('hidden');
+        if (shell) shell.classList.toggle('mobile-sidebar-open', !desktop);
+      } else {
+        sidebar.classList.add('hidden', 'w-0', 'opacity-0');
+        sidebar.classList.remove('flex', 'w-64', 'opacity-100');
+        if (desktop) {
+          rail.classList.remove('hidden');
+          rail.classList.add('flex');
+          if (openBtn) openBtn.classList.add('hidden');
+        } else {
+          rail.classList.add('hidden');
+          rail.classList.remove('flex');
+          if (openBtn) openBtn.classList.remove('hidden');
+        }
+        if (shell) shell.classList.remove('mobile-sidebar-open');
+      }
+    }
+
+    function toggleLeftSidebar() {
+      const sidebar = document.getElementById('left-sidebar');
+      if (!sidebar) return;
+      const isCurrentlyOpen = !sidebar.classList.contains('hidden');
+      setLeftSidebarOpenState(!isCurrentlyOpen);
+      if (!isCurrentlyOpen && !isDesktopViewport()) {
+        pushAppRouteHistory('sidebar');
+      }
+    }
+
+    function revealSidebarFromIcon4() {
+      setLeftSidebarOpenState(true);
+      if (!isDesktopViewport()) {
+        pushAppRouteHistory('sidebar');
+      }
+    }
+
+    function closePoemItemMenu() {
+      const menu = document.getElementById('poem-item-menu-popover');
+      if (menu) menu.classList.add('hidden');
+      activePoemMenuId = null;
+    }
+
+    function getPoemDisplayTitle(poem) {
+      if (!poem) return 'Sem título';
+      const explicit = String(poem.title || '').trim();
+      if (explicit) return explicit;
+      const firstLine = String(poem.content || '')
+        .split('\n')
+        .map((l) => l.trim())
+        .find(Boolean);
+      return firstLine ? firstLine.slice(0, 42) : 'Nova folha';
+    }
+
+    function renderPoemsList() {
+      const list = document.getElementById('poems-list');
+      if (!list) return;
+      list.innerHTML = '';
+
+      appState.poems.forEach((poem) => {
+        const isActive = poem.id === appState.currentPoemId;
+        const row = document.createElement('div');
+        row.className = `group flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs cursor-pointer transition ${
+          isActive
+            ? 'bg-accent-soft text-accent dark:text-accent-light font-medium'
+            : 'text-ink-light dark:text-ink-dark hover:bg-neutral-100 dark:hover:bg-zinc-800/80'
+        }`;
+
+        const titleSpan = document.createElement('span');
+        titleSpan.className = 'truncate flex-1';
+        titleSpan.textContent = getPoemDisplayTitle(poem);
+        titleSpan.onclick = () => selectPoemById(poem.id);
+        row.appendChild(titleSpan);
+
+        list.appendChild(row);
+      });
+    }
+
+    function selectPoemById(poemId) {
+      const poem = appState.poems.find((p) => p.id === poemId);
+      if (!poem) return;
+      appState.currentPoemId = poem.id;
+      const titleInput = document.getElementById('poem-title-input');
+      const editor = document.getElementById('poem-editor');
+      if (titleInput) titleInput.value = poem.title || '';
+      if (editor) editor.value = poem.content || '';
+      appState.wordUsage.lastWordTotal = countWords(poem.content || '');
+      saveState();
+      renderPoemsList();
+      resetPoemHistoryForCurrentState();
+      updateEditorMetricsAndRhymes();
+      if (!isDesktopViewport()) setLeftSidebarOpenState(false);
+    }
+
+    function createNewPoem() {
+      const effectivePlan = isDailyTrialActive() ? 'pro' : (appState.plan || 'free');
+      const cfg = PLAN_CONFIG[effectivePlan] || PLAN_CONFIG.free;
+      if (appState.poems.length >= cfg.maxPoems) {
+        const modal = document.getElementById('limit-modal');
+        if (modal) {
+          modal.classList.remove('hidden');
+          modal.classList.add('flex');
+        }
+        return;
+      }
+
+      const id = 'poem_' + Date.now();
+      appState.poems.unshift({
+        id,
+        title: '',
+        content: '',
+        updatedAt: Date.now()
+      });
+      appState.currentPoemId = id;
+      appState.wordUsage.lastWordTotal = 0;
+      saveState();
+      selectPoemById(id);
+      const editor = document.getElementById('poem-editor');
+      if (editor) editor.focus();
+    }
+
+    function deletePoemById(poemId) {
+      appState.poems = appState.poems.filter((p) => p.id !== poemId);
+      if (appState.poems.length === 0) {
+        const id = 'poem_' + Date.now();
+        appState.poems.push({ id, title: '', content: '', updatedAt: Date.now() });
+      }
+      if (!appState.poems.some((p) => p.id === appState.currentPoemId)) {
+        appState.currentPoemId = appState.poems[0].id;
+      }
+      saveState();
+      selectPoemById(appState.currentPoemId);
+    }
+
+    function deleteCurrentActivePoem() {
+      const current = getCurrentPoem();
+      if (!current) return;
+      showConfirmModal('Excluir folha?', 'Esta ação não pode ser desfeita.', () => {
+        deletePoemById(current.id);
+        showToast('Folha excluída');
+      });
+    }
+
+    function copyCurrentPoem() {
+      const editor = document.getElementById('poem-editor');
+      const titleInput = document.getElementById('poem-title-input');
+      const title = titleInput ? titleInput.value.trim() : '';
+      const body = editor ? editor.value : '';
+      const fullText = title ? `${title}\n\n${body}` : body;
+      if (!fullText.trim()) {
+        showToast('Nada para copiar ainda.');
+        return;
+      }
+      const textarea = document.createElement('textarea');
+      textarea.value = fullText;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast('Poema copiado!');
+      } catch (e) {
+        showToast('Não foi possível copiar.');
+      }
+      textarea.remove();
+    }
+
+    function countWords(text) {
+      const matches = String(text || '').trim().match(/[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu);
+      return matches ? matches.length : 0;
+    }
+
+    function countLineSyllables(line) {
+      const clean = String(line || '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z\s]/g, ' ')
+        .trim();
+      if (!clean) return 0;
+      const groups = clean.match(/[aeiou]+/g);
+      return groups ? groups.length : 0;
+    }
+
+    function getActiveWordAtCursor() {
+      const editor = document.getElementById('poem-editor');
+      if (!editor) return '';
+      const text = editor.value || '';
+      const pos = typeof editor.selectionStart === 'number' ? editor.selectionStart : text.length;
+      const before = text.slice(0, pos);
+      const match = before.match(/([\p{L}]+)[^\p{L}]*$/u);
+      return match ? match[1].toLowerCase() : '';
+    }
+
+    const SIMPLE_RHYMES_DB = {
+      saudade: ['verdade', 'cidade', 'liberdade', 'eternidade', 'metade', 'vontade', 'idade', 'clareza'],
+      mar: ['amar', 'luar', 'olhar', 'sonhar', 'voltar', 'calar', 'lugar', 'chegar', 'lembrar'],
+      noite: ['açoite', 'foice', 'doce', 'voz', 'luz', 'frio'],
+      silêncio: ['ausência', 'essência', 'paciência', 'presença', 'cadência', 'ciência'],
+      amor: ['dor', 'flor', 'calor', 'cor', 'vapor', 'favor', 'temor', 'valor', 'ardor'],
+      vida: ['ferida', 'partida', 'despedida', 'saída', 'guarida', 'querida', 'lida'],
+      tempo: ['vento', 'momento', 'lamento', 'alento', 'pensamento', 'sentimento'],
+      coração: ['paixão', 'canção', 'solidão', 'ilusão', 'mão', 'chão', 'razão', 'emoção']
+    };
+
+    const SIMPLE_SYNONYMS_DB = {
+      saudade: ['nostalgia', 'falta', 'lembrança', 'melancolia', 'ausência'],
+      mar: ['oceano', 'águas', 'abismo', 'onda', 'horizonte'],
+      noite: ['madrugada', 'escuridão', 'penumbra', 'treva', 'ocaso'],
+      silêncio: ['calma', 'quietude', 'pausa', 'mudez', 'sossego'],
+      amor: ['afeto', 'paixão', 'carinho', 'ternura', 'querer'],
+      vida: ['existência', 'jornada', 'respiro', 'alma', 'destino'],
+      tempo: ['instante', 'hora', 'era', 'duração', 'momento'],
+      coração: ['peito', 'alma', 'ânimo', 'sentimento', 'espírito']
+    };
+
+    function getRhymesForWord(word) {
+      const w = String(word || '').toLowerCase().trim();
+      if (!w) return [];
+      if (SIMPLE_RHYMES_DB[w]) return SIMPLE_RHYMES_DB[w];
+      const suffix = w.slice(-3);
+      return ['amar', 'olhar', 'sonhar', 'verdade', 'saudade', 'canção', 'paixão', 'vento', 'momento']
+        .filter((cand) => cand !== w && (cand.endsWith(suffix) || cand.endsWith(w.slice(-2))))
+        .slice(0, 8);
+    }
+
+    function getSynonymsForWord(word) {
+      const w = String(word || '').toLowerCase().trim();
+      if (!w) return [];
+      if (SIMPLE_SYNONYMS_DB[w]) return SIMPLE_SYNONYMS_DB[w];
+      return ['verso', 'sentido', 'eco', 'sopro', 'marca'];
+    }
+
+    function insertSuggestionWord(word) {
+      const editor = document.getElementById('poem-editor');
+      if (!editor || !word) return;
+      const start = typeof editor.selectionStart === 'number' ? editor.selectionStart : editor.value.length;
+      const end = typeof editor.selectionEnd === 'number' ? editor.selectionEnd : start;
+      const val = editor.value || '';
+      const prefix = val.slice(0, start);
+      const needsSpace = prefix.length > 0 && !/[\s\n]$/.test(prefix);
+      const insertText = (needsSpace ? ' ' : '') + word;
+      editor.value = prefix + insertText + val.slice(end);
+      const nextPos = start + insertText.length;
+      editor.focus();
+      try {
+        editor.setSelectionRange(nextPos, nextPos);
+      } catch (e) {}
+      handleEditorInput();
+    }
+
+    function renderRhymesForWord(word) {
+      const emptyState = document.getElementById('empty-rhymes-state');
+      const rhymesGrid = document.getElementById('rhymes-grid');
+      const secSection = document.getElementById('secondary-suggestions-section');
+      const secGrid = document.getElementById('secondary-suggestions-grid');
+      const activeWordEl = document.getElementById('active-word-display');
+      const sylEl = document.getElementById('active-word-syllables');
+      const primaryLabel = document.getElementById('primary-suggestions-header-label');
+      const secondaryLabel = document.getElementById('secondary-suggestions-header-label');
+
+      const w = String(word || '').trim().toLowerCase();
+      if (!w) {
+        if (activeWordEl) activeWordEl.textContent = 'aguardando palavra...';
+        if (sylEl) sylEl.classList.add('hidden');
+        if (emptyState) emptyState.classList.remove('hidden');
+        if (rhymesGrid) rhymesGrid.classList.add('hidden');
+        if (secSection) secSection.classList.add('hidden');
+        return;
+      }
+
+      if (activeWordEl) activeWordEl.textContent = w;
+      if (sylEl) {
+        const s = countLineSyllables(w);
+        sylEl.textContent = `${s} ${s === 1 ? 'sílaba' : 'sílabas'}`;
+        sylEl.classList.remove('hidden');
+      }
+      if (emptyState) emptyState.classList.add('hidden');
+
+      const effectivePlan = isDailyTrialActive() ? 'pro' : (appState.plan || 'free');
+      const cfg = PLAN_CONFIG[effectivePlan] || PLAN_CONFIG.free;
+      const rhymes = getRhymesForWord(w).slice(0, cfg.maxRhymes);
+      const synonyms = getSynonymsForWord(w);
+
+      const rhymesFirst = appState.suggestionsOrder !== 'synonyms';
+      const primaryList = rhymesFirst ? rhymes : synonyms;
+      const secondaryList = rhymesFirst ? synonyms : rhymes;
+
+      if (primaryLabel) primaryLabel.textContent = rhymesFirst ? 'Rimas para:' : 'Sinônimos para:';
+      if (secondaryLabel) secondaryLabel.textContent = rhymesFirst ? 'Sinônimos' : 'Rimas';
+
+      if (rhymesGrid) {
+        rhymesGrid.innerHTML = '';
+        rhymesGrid.classList.remove('hidden');
+        rhymesGrid.classList.add('flex');
+        primaryList.forEach((item) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'px-3.5 py-1.5 rounded-full text-xs font-serif bg-white dark:bg-paper-dark border border-neutral-200/80 dark:border-zinc-800 hover:border-accent text-ink-light dark:text-ink-dark transition cursor-pointer';
+          btn.textContent = item;
+          btn.onclick = () => insertSuggestionWord(item);
+          rhymesGrid.appendChild(btn);
+        });
+      }
+
+      if (secSection && secGrid) {
+        secGrid.innerHTML = '';
+        if (secondaryList.length > 0) {
+          secSection.classList.remove('hidden');
+          secondaryList.forEach((item) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'px-3 py-1 rounded-full text-xs font-serif bg-white dark:bg-paper-dark border border-neutral-200/80 dark:border-zinc-800 hover:border-accent text-ink-muted dark:text-ink-darkMuted hover:text-ink-light dark:hover:text-ink-dark transition cursor-pointer';
+            btn.textContent = item;
+            btn.onclick = () => insertSuggestionWord(item);
+            secGrid.appendChild(btn);
+          });
+        } else {
+          secSection.classList.add('hidden');
+        }
+      }
+    }
+
+    function closeSuggestionsOrderMenu() {
+      const pop = document.getElementById('suggestions-order-popover');
+      const btn = document.getElementById('suggestions-order-menu-btn');
+      if (pop) pop.classList.add('hidden');
+      if (btn) btn.setAttribute('aria-expanded', 'false');
+    }
+
+    function toggleSuggestionsOrderMenu(event) {
+      if (event) event.stopPropagation();
+      const pop = document.getElementById('suggestions-order-popover');
+      const btn = document.getElementById('suggestions-order-menu-btn');
+      if (!pop) return;
+      const isHidden = pop.classList.contains('hidden');
+      pop.classList.toggle('hidden', !isHidden);
+      if (btn) btn.setAttribute('aria-expanded', String(isHidden));
+    }
+
+    function toggleSuggestionsPriorityOrder() {
+      appState.suggestionsOrder = appState.suggestionsOrder === 'synonyms' ? 'rhymes' : 'synonyms';
+      const label = document.getElementById('order-opt-toggle-label');
+      if (label) {
+        label.textContent = appState.suggestionsOrder === 'synonyms'
+          ? 'Sugerir rimas primeiro'
+          : 'Sugerir sinônimos primeiro';
+      }
+      saveState();
+      renderRhymesForWord(getActiveWordAtCursor());
+      closeSuggestionsOrderMenu();
     }
 
     const PLAN_CONFIG = {
@@ -2433,11 +2919,32 @@
 
     function ensureDefaultReceivedGifts() {
       const now = Date.now();
-      const todayKey = getLocalDayKey(now);
-      const hasDailyGift = appState.receivedGifts.some(
+      // Remove qualquer resquício do segundo presente de 12h
+      appState.receivedGifts = appState.receivedGifts.filter(
+        (g) => g && g.id !== 'gift_brecha_pro_12h_bonus'
+      );
+      if (appState.dailyProTrial.next12hGiftAt) {
+        appState.dailyProTrial.next12hGiftAt = null;
+      }
+
+      const hasInitialGift = appState.receivedGifts.some(
         (g) => g && g.id === 'gift_brecha_pro_1h'
       );
-      if (!hasDailyGift && appState.dailyProTrial.lastClaimDayKey !== todayKey) {
+      if (hasInitialGift || appState.dailyProTrial.firstGiftGranted) {
+        appState.dailyProTrial.firstGiftGranted = true;
+        return;
+      }
+
+      // Na primeira entrada do usuário, agenda o primeiro presente para 30 segundos depois
+      if (!appState.dailyProTrial.firstGiftDeadlineAt) {
+        appState.dailyProTrial.firstGiftDeadlineAt = now + (GIFT_ARRIVAL_SECONDS * 1000);
+        giftArrivalDeadlineMs = appState.dailyProTrial.firstGiftDeadlineAt;
+        saveState();
+        return;
+      }
+
+      giftArrivalDeadlineMs = Number(appState.dailyProTrial.firstGiftDeadlineAt);
+      if (now >= giftArrivalDeadlineMs) {
         appState.receivedGifts.push({
           id: 'gift_brecha_pro_1h',
           title: 'Brecha Pro por 1 hora grátis',
@@ -2447,907 +2954,13 @@
           activatedAt: null,
           expiresAt: null
         });
+        appState.dailyProTrial.firstGiftGranted = true;
+        appState.dailyProTrial.firstGiftDeadlineAt = null;
         appState.dailyProTrial.giftBoxHasNews = true;
-      }
-    }
-
-    function syncReceivedGiftsStatus() {
-      ensureDefaultReceivedGifts();
-      const now = Date.now();
-      let changed = false;
-
-      appState.receivedGifts.forEach((gift) => {
-        if (!gift || typeof gift !== 'object') return;
-        if (gift.status === 'active' && gift.expiresAt && now >= Number(gift.expiresAt)) {
-          gift.status = 'history';
-          changed = true;
-        }
-      });
-
-      if (appState.dailyProTrial.expiresAt && now >= Number(appState.dailyProTrial.expiresAt)) {
-        appState.dailyProTrial.expiresAt = null;
-        changed = true;
-      }
-
-      if (changed) {
+        giftArrivalDeadlineMs = null;
         saveState();
-      }
-    }
-
-    function isDailyTrialActive() {
-      syncReceivedGiftsStatus();
-      const now = Date.now();
-      const trialExpires = Number(appState.dailyProTrial?.expiresAt || 0);
-      if (trialExpires > now) return true;
-      return appState.receivedGifts.some(
-        (g) => g && g.status === 'active' && Number(g.expiresAt || 0) > now
-      );
-    }
-
-    function saveState() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-        const statusEl = document.getElementById('save-status');
-        if (statusEl) {
-          statusEl.textContent = 'Salvo automaticamente';
-        }
-      } catch (e) {}
-    }
-
-    function loadState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (parsed && typeof parsed === 'object') {
-            appState = {
-              ...appState,
-              ...parsed,
-              pngFrameConfig: {
-                ...appState.pngFrameConfig,
-                ...(parsed.pngFrameConfig || {})
-              },
-              wordUsage: {
-                ...appState.wordUsage,
-                ...(parsed.wordUsage || {})
-              },
-              dailyProTrial: {
-                ...appState.dailyProTrial,
-                ...(parsed.dailyProTrial || {})
-              },
-              poems: Array.isArray(parsed.poems) ? parsed.poems : [],
-              receivedGifts: Array.isArray(parsed.receivedGifts) ? parsed.receivedGifts : []
-            };
-          }
-        }
-      } catch (e) {}
-
-      ensureDefaultReceivedGifts();
-      if (!Array.isArray(appState.poems) || appState.poems.length === 0) {
-        const starterId = 'poem_' + Date.now();
-        appState.poems = [{
-          id: starterId,
-          title: '',
-          content: '',
-          updatedAt: Date.now()
-        }];
-        appState.currentPoemId = starterId;
-      } else if (!appState.currentPoemId || !appState.poems.some(p => p.id === appState.currentPoemId)) {
-        appState.currentPoemId = appState.poems[0].id;
-      }
-
-      const current = getCurrentPoem();
-      appState.wordUsage.lastWordTotal = countWords(current ? current.content || '' : '');
-      syncReceivedGiftsStatus();
-      updateGiftIconCountdownUI();
-      updatePlansUI();
-      updateSuggestionsOrderMenuUI();
-      renderPoemsList();
-      resetPoemHistoryForCurrentState();
-    }
-
-    function getCurrentPoem() {
-      if (!Array.isArray(appState.poems)) return null;
-      return appState.poems.find(p => p.id === appState.currentPoemId) || appState.poems[0] || null;
-    }
-
-    function applyTheme(theme) {
-      const isDark = theme !== 'light';
-      appState.theme = isDark ? 'dark' : 'light';
-      document.documentElement.classList.add('theme-switching');
-      document.documentElement.classList.toggle('dark', isDark);
-
-      document.querySelectorAll('.theme-icon-moon').forEach(el => el.classList.toggle('hidden', isDark));
-      document.querySelectorAll('.theme-icon-sun').forEach(el => el.classList.toggle('hidden', !isDark));
-
-      const metaTheme = document.querySelector('meta[name="theme-color"]');
-      if (metaTheme) {
-        metaTheme.setAttribute('content', isDark ? '#171717' : '#FFFFFF');
-      }
-
-      setTimeout(() => {
-        document.documentElement.classList.remove('theme-switching');
-      }, 30);
-    }
-
-    function toggleTheme() {
-      applyTheme(appState.theme === 'dark' ? 'light' : 'dark');
-      saveState();
-      renderPngFramePreview();
-    }
-
-    function isDesktopViewport() {
-      return window.innerWidth >= 768;
-    }
-
-    function setLeftSidebarOpenState(isOpen) {
-      const sidebar = document.getElementById('left-sidebar');
-      const rail = document.getElementById('left-icon-rail');
-      const shell = document.getElementById('app-shell');
-      const openBtn = document.getElementById('open-sidebar-icon4-btn');
-      const saveStatus = document.getElementById('save-status');
-
-      if (!sidebar) return;
-
-      if (isOpen) {
-        sidebar.classList.remove('hidden', 'w-0', 'opacity-0');
-        sidebar.classList.add('flex', 'w-64', 'opacity-100');
-        if (rail) {
-          rail.classList.remove('hidden');
-          rail.classList.add('flex');
-        }
-        if (openBtn) openBtn.classList.add('hidden');
-        if (saveStatus) {
-          saveStatus.classList.remove('ml-11');
-          saveStatus.classList.add('ml-0');
-        }
-        if (!isDesktopViewport() && shell) {
-          shell.classList.add('mobile-sidebar-open');
-        }
-        if (!hasRunLeftSidebarStartupLoading && isDesktopViewport()) {
-          hasRunLeftSidebarStartupLoading = true;
-          const overlay = document.getElementById('left-sidebar-loading-overlay');
-          if (overlay) {
-            overlay.classList.remove('hidden');
-            overlay.classList.add('flex');
-            if (leftSidebarStartupLoadingTimerId) clearTimeout(leftSidebarStartupLoadingTimerId);
-            leftSidebarStartupLoadingTimerId = setTimeout(() => {
-              overlay.classList.add('hidden');
-              overlay.classList.remove('flex');
-            }, 1200);
-          }
-        }
-      } else {
-        sidebar.classList.add('hidden', 'w-0', 'opacity-0');
-        sidebar.classList.remove('flex', 'w-64', 'opacity-100');
-        if (rail) {
-          rail.classList.add('hidden');
-          rail.classList.remove('flex');
-        }
-        if (openBtn) openBtn.classList.remove('hidden');
-        if (saveStatus) {
-          saveStatus.classList.remove('ml-0');
-          saveStatus.classList.add('ml-11');
-        }
-        if (shell) shell.classList.remove('mobile-sidebar-open');
-      }
-      pushAppRouteHistory(isOpen ? 'sidebar' : 'editor');
-    }
-
-    function toggleLeftSidebar() {
-      const sidebar = document.getElementById('left-sidebar');
-      const isOpen = Boolean(sidebar && !sidebar.classList.contains('hidden'));
-      setLeftSidebarOpenState(!isOpen);
-    }
-
-    function revealSidebarFromIcon4() {
-      setLeftSidebarOpenState(true);
-    }
-
-    function initMobileSidebarSwipeGesture() {
-      let startX = 0;
-      let startY = 0;
-      let tracking = false;
-
-      document.addEventListener('touchstart', (e) => {
-        if (window.innerWidth >= 768 || !e.touches || e.touches.length !== 1) return;
-        startX = e.touches[0].clientX;
-        startY = e.touches[0].clientY;
-        tracking = startX < 28;
-      }, { passive: true });
-
-      document.addEventListener('touchend', (e) => {
-        if (!tracking || !e.changedTouches || e.changedTouches.length !== 1) return;
-        tracking = false;
-        const dx = e.changedTouches[0].clientX - startX;
-        const dy = Math.abs(e.changedTouches[0].clientY - startY);
-        if (dx > 60 && dy < 45) {
-          setLeftSidebarOpenState(true);
-        }
-      }, { passive: true });
-    }
-
-    function createNewPoem() {
-      const planCfg = PLAN_CONFIG[appState.plan] || PLAN_CONFIG.free;
-      if (appState.plan === 'free' && appState.poems.length >= planCfg.maxPoems) {
-        const limitModal = document.getElementById('limit-modal');
-        if (limitModal) {
-          limitModal.classList.remove('hidden');
-          limitModal.classList.add('flex');
-        }
-        return;
-      }
-
-      const newPoem = {
-        id: 'poem_' + Date.now(),
-        title: '',
-        content: '',
-        updatedAt: Date.now()
-      };
-      appState.poems.unshift(newPoem);
-      appState.currentPoemId = newPoem.id;
-
-      const titleInput = document.getElementById('poem-title-input');
-      const editor = document.getElementById('poem-editor');
-      if (titleInput) titleInput.value = '';
-      if (editor) {
-        editor.value = '';
-        editor.focus();
-      }
-      appState.wordUsage.lastWordTotal = 0;
-      saveState();
-      renderPoemsList();
-      resetPoemHistoryForCurrentState();
-      updateEditorMetricsAndRhymes();
-    }
-
-    function selectPoem(poemId) {
-      if (!appState.poems.some(p => p.id === poemId)) return;
-      appState.currentPoemId = poemId;
-      const poem = getCurrentPoem();
-      const titleInput = document.getElementById('poem-title-input');
-      const editor = document.getElementById('poem-editor');
-      if (titleInput) titleInput.value = poem ? (poem.title || '') : '';
-      if (editor) editor.value = poem ? (poem.content || '') : '';
-      appState.wordUsage.lastWordTotal = countWords(poem ? (poem.content || '') : '');
-      if (poem) poem.unread = false;
-      saveState();
-      renderPoemsList();
-      resetPoemHistoryForCurrentState();
-      updateEditorMetricsAndRhymes();
-      if (!isDesktopViewport()) {
-        setLeftSidebarOpenState(false);
-      }
-    }
-
-    function closePoemItemMenu() {
-      const menu = document.getElementById('poem-item-menu-popover');
-      if (menu) menu.classList.add('hidden');
-      activePoemMenuId = null;
-    }
-
-    function openPoemItemMenu(event, poemId) {
-      event.stopPropagation();
-      const menu = document.getElementById('poem-item-menu-popover');
-      const poem = appState.poems.find(p => p.id === poemId);
-      if (!menu || !poem) return;
-
-      activePoemMenuId = poemId;
-      const favLabel = document.getElementById('poem-menu-favorite-label');
-      const favIcon = document.getElementById('poem-menu-favorite-icon');
-      const unreadLabel = document.getElementById('poem-menu-unread-label');
-      const favBtn = document.getElementById('poem-menu-favorite-btn');
-      const unreadBtn = document.getElementById('poem-menu-unread-btn');
-      const delBtn = document.getElementById('poem-menu-delete-btn');
-
-      if (favLabel) favLabel.textContent = poem.favorite ? 'Desfavoritar' : 'Favoritar';
-      if (favIcon) {
-        favIcon.classList.toggle('text-amber-400', Boolean(poem.favorite));
-        favIcon.classList.toggle('fill-amber-400', Boolean(poem.favorite));
-        favIcon.classList.toggle('text-ink-muted', !poem.favorite);
-        favIcon.classList.toggle('dark:text-ink-darkMuted', !poem.favorite);
-      }
-      if (unreadLabel) unreadLabel.textContent = poem.unread ? 'Marcar como lida' : 'Marcar como não lida';
-
-      if (favBtn) {
-        favBtn.onclick = () => {
-          poem.favorite = !poem.favorite;
-          saveState();
-          renderPoemsList();
-          closePoemItemMenu();
-        };
-      }
-      if (unreadBtn) {
-        unreadBtn.onclick = () => {
-          poem.unread = !poem.unread;
-          saveState();
-          renderPoemsList();
-          closePoemItemMenu();
-        };
-      }
-      if (delBtn) {
-        delBtn.onclick = () => {
-          const targetId = poem.id;
-          closePoemItemMenu();
-          deletePoemById(targetId);
-        };
-      }
-
-      const rect = event.currentTarget.getBoundingClientRect();
-      menu.style.top = `${Math.min(window.innerHeight - 140, rect.bottom + 4)}px`;
-      menu.style.left = `${Math.max(12, Math.min(window.innerWidth - 220, rect.left - 140))}px`;
-      menu.classList.remove('hidden');
-    }
-
-    function deletePoemById(poemId) {
-      const idx = appState.poems.findIndex(p => p.id === poemId);
-      if (idx === -1) return;
-      appState.poems.splice(idx, 1);
-
-      if (appState.poems.length === 0) {
-        const freshId = 'poem_' + Date.now();
-        appState.poems = [{ id: freshId, title: '', content: '', updatedAt: Date.now() }];
-        appState.currentPoemId = freshId;
-      } else if (appState.currentPoemId === poemId) {
-        appState.currentPoemId = appState.poems[0].id;
-      }
-
-      const poem = getCurrentPoem();
-      const titleInput = document.getElementById('poem-title-input');
-      const editor = document.getElementById('poem-editor');
-      if (titleInput) titleInput.value = poem ? (poem.title || '') : '';
-      if (editor) editor.value = poem ? (poem.content || '') : '';
-      appState.wordUsage.lastWordTotal = countWords(poem ? (poem.content || '') : '');
-      saveState();
-      renderPoemsList();
-      resetPoemHistoryForCurrentState();
-      updateEditorMetricsAndRhymes();
-      showToast('Folha excluída');
-    }
-
-    function deleteCurrentActivePoem() {
-      const current = getCurrentPoem();
-      if (!current) return;
-      deletePoemById(current.id);
-    }
-
-    function copyCurrentPoem() {
-      try {
-        const current = getCurrentPoem();
-        const titleInput = document.getElementById('poem-title-input');
-        const editor = document.getElementById('poem-editor');
-        const title = titleInput ? String(titleInput.value || '').trim() : String(current?.title || '').trim();
-        const content = editor ? String(editor.value || '') : String(current?.content || '');
-        const textToCopy = title ? `${title}\n\n${content}`.trim() : content.trim();
-
-        if (!textToCopy) {
-          showToast('Nada para copiar na folha atual.');
-          return;
-        }
-
-        const tempTextarea = document.createElement('textarea');
-        tempTextarea.value = textToCopy;
-        tempTextarea.setAttribute('readonly', '');
-        tempTextarea.style.position = 'fixed';
-        tempTextarea.style.top = '-9999px';
-        tempTextarea.style.left = '-9999px';
-        document.body.appendChild(tempTextarea);
-        tempTextarea.select();
-        tempTextarea.setSelectionRange(0, tempTextarea.value.length);
-
-        let copied = false;
-        try {
-          copied = document.execCommand('copy');
-        } catch (e) {
-          copied = false;
-        }
-        tempTextarea.remove();
-
-        if (copied) {
-          showToast('Poema copiado');
-        } else if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-          navigator.clipboard.writeText(textToCopy)
-            .then(() => showToast('Poema copiado'))
-            .catch(() => showToast('Não foi possível copiar o poema.'));
-        } else {
-          showToast('Não foi possível copiar o poema.');
-        }
-      } catch (err) {
-        console.error('Erro ao copiar poema:', err);
-        showToast('Não foi possível copiar o poema.');
-      }
-    }
-
-    function renderPoemsList() {
-      const listEl = document.getElementById('poems-list');
-      if (!listEl) return;
-      listEl.innerHTML = '';
-
-      appState.poems.forEach((poem) => {
-        const isActive = poem.id === appState.currentPoemId;
-        const row = document.createElement('div');
-        row.className = `group flex items-center justify-between gap-2 px-4 py-2 rounded-full text-xs cursor-pointer transition ${
-          isActive
-            ? 'bg-white dark:bg-paper-dark text-ink-light dark:text-ink-dark font-medium shadow-xs'
-            : 'text-ink-muted dark:text-ink-darkMuted hover:bg-white/60 dark:hover:bg-paper-dark/60'
-        }`;
-        row.onclick = () => selectPoem(poem.id);
-
-        const titleWrap = document.createElement('div');
-        titleWrap.className = 'flex items-center gap-1.5 min-w-0 flex-1';
-        if (poem.favorite) {
-          const star = document.createElement('span');
-          star.className = 'text-amber-400 shrink-0';
-          star.textContent = '★';
-          titleWrap.appendChild(star);
-        }
-        if (poem.unread) {
-          const dot = document.createElement('span');
-          dot.className = 'w-1.5 h-1.5 rounded-full bg-accent dark:bg-accent-light shrink-0';
-          titleWrap.appendChild(dot);
-        }
-        const titleSpan = document.createElement('span');
-        titleSpan.className = 'truncate';
-        const explicitTitle = (poem.title || '').trim();
-        const firstLineFromContent = String(poem.content || '')
-          .split('\n')
-          .map((line) => line.trim())
-          .find((line) => line.length > 0) || '';
-        titleSpan.textContent = explicitTitle || firstLineFromContent || 'Sem título';
-        titleWrap.appendChild(titleSpan);
-
-        const menuBtn = document.createElement('button');
-        menuBtn.type = 'button';
-        menuBtn.className = 'w-6 h-6 rounded-full inline-flex items-center justify-center text-ink-muted hover:text-ink-light dark:hover:text-ink-dark shrink-0 cursor-pointer';
-        menuBtn.setAttribute('aria-label', 'Opções da folha');
-        menuBtn.textContent = '⋮';
-        menuBtn.onclick = (e) => openPoemItemMenu(e, poem.id);
-
-        row.appendChild(titleWrap);
-        row.appendChild(menuBtn);
-        listEl.appendChild(row);
-      });
-    }
-
-    function countWords(text) {
-      const matches = String(text || '').trim().match(/[\p{L}\p{N}_-]+/gu);
-      return matches ? matches.length : 0;
-    }
-
-    function countSyllablesWord(word) {
-      const clean = String(word || '').toLowerCase().replace(/[^a-zà-ú]/g, '');
-      if (!clean) return 0;
-      const groups = clean.match(/[aeiouà-ú]+/g);
-      return groups ? Math.max(1, groups.length) : 1;
-    }
-
-    function countLineSyllables(line) {
-      const words = String(line || '').trim().split(/\s+/).filter(Boolean);
-      if (words.length === 0) return 0;
-      return words.reduce((acc, w) => acc + countSyllablesWord(w), 0);
-    }
-
-    function getActiveWordAtCursor() {
-      const editor = document.getElementById('poem-editor');
-      if (!editor) return '';
-      const text = editor.value || '';
-      const pos = typeof editor.selectionStart === 'number' ? editor.selectionStart : text.length;
-      const left = text.slice(0, pos);
-      // Ignora espaços/pontuação à direita do cursor para manter a última palavra digitada como alvo
-      const trimmedLeft = left.replace(/[^\p{L}]+$/u, '');
-      const match = trimmedLeft.match(/[\p{L}]+$/u);
-      return match ? match[0].toLowerCase() : '';
-    }
-
-    const RHYME_BANK = {
-      saudade: ['verdade', 'cidade', 'liberdade', 'vontade', 'idade', 'claridade', 'imunidade', 'vaidade', 'piedade', 'metade', 'tempestade', 'bondade', 'eternidade', 'humanidade', 'serenidade', 'realidade', 'solenidade', 'amizade'],
-      mar: ['olhar', 'andar', 'cantar', 'sonhar', 'voar', 'luar', 'ficar', 'amar', 'calar', 'chorar', 'lembrar', 'chegar', 'partir', 'pulsar', 'brilhar', 'esperar', 'encontrar', 'transformar', 'vagar', 'descansar'],
-      noite: ['açoite', 'foice', 'coice', 'pernoite'],
-      silencio: ['pressentimento', 'vento', 'lamento', 'momento', 'pensamento', 'sentimento', 'tempo', 'alento', 'tormento', 'juramento', 'firmamento', 'encanto'],
-      amor: ['dor', 'flor', 'calor', 'favor', 'furor', 'ardor', 'clamor', 'esplendor', 'valor', 'sabor', 'cor', 'vapor', 'pudor', 'temor', 'senhor', 'cantor', 'pintor', 'rumor', 'vigor'],
-      coracao: ['paixão', 'solidão', 'canção', 'mão', 'chão', 'razão', 'emoção', 'ilusão', 'perdão', 'estação', 'imensidão', 'escuridão', 'oração', 'visão', 'direção', 'união', 'promissão', 'saudação'],
-      vida: ['ferida', 'partida', 'querida', 'esquecida', 'prometida', 'saída', 'medida', 'guarida', 'corrida', 'perdida', 'erguida', 'colorida'],
-      alma: ['calma', 'palma', 'embalma', 'acalma'],
-      tempo: ['vento', 'momento', 'pensamento', 'sentimento', 'lamento', 'alento', 'tormento', 'dentro', 'centro', 'encontro'],
-      luz: ['cruz', 'conduz', 'reluz', 'seduz', 'produz', 'traduz', 'reduz'],
-      ceu: ['véu', 'meu', 'teu', 'seu', 'breu', 'troféu', 'eus', 'aconteceu', 'morreu', 'nasceu', 'escondeu', 'prometeu'],
-      sol: ['farol', 'arrebol', 'girassol', 'lençol', 'anzol', 'cachecol', 'espanhol'],
-      lua: ['rua', 'nua', 'sua', 'tua', 'continua', 'flutua', 'acentua', 'garua'],
-      rio: ['frio', 'vazio', 'desvio', 'fio', 'desavio', 'navio', 'estio', 'sombreio', 'bravio'],
-      vento: ['tempo', 'momento', 'pensamento', 'sentimento', 'lamento', 'alento', 'tormento', 'juramento', 'pressentimento', 'firmamento'],
-      olhos: ['escolhos', 'molhos', 'abrolhos', 'ferrolhos'],
-      voz: ['nós', 'vós', 'atravós', 'algoz', 'veloz', 'feroz', 'atroz']
-    };
-
-    const SYNONYM_BANK = {
-      saudade: ['lembrança', 'ausência', 'nostalgia', 'falta', 'evocação', 'anelo', 'espera', 'melancolia', 'recordação', 'saudosismo'],
-      mar: ['oceano', 'vagas', 'abismo', 'imenso', 'maresia', 'onda', 'maré', 'águas', 'horizonte', 'alto-mar'],
-      noite: ['madrugada', 'penumbra', 'ocaso', 'treva', 'vigília', 'sombra', 'escuro', 'sereno', 'noitada', 'crepúsculo'],
-      silencio: ['calma', 'quietude', 'mutismo', 'pausa', 'sossego', 'repouso', 'paz', 'mudez', 'serenidade', 'calada'],
-      amor: ['afeição', 'ternura', 'paixão', 'enlevo', 'carinho', 'devoção', 'desejo', 'laço', 'adoração', 'bem-querer'],
-      coracao: ['peito', 'alma', 'sentimento', 'centro', 'ânimo', 'emoção', 'essência', 'pulso', 'íntimo', 'afeto'],
-      vida: ['existência', 'jornada', 'respiro', 'caminho', 'tempo', 'vivência', 'história', 'sopros', 'trajetória', 'destino'],
-      alma: ['espírito', 'essência', 'âmago', 'ser', 'psique', 'íntimo', 'consciência', 'peito', 'interior'],
-      tempo: ['instante', 'era', 'duração', 'ciclo', 'época', 'momento', 'estação', 'hora', 'prazo', 'período'],
-      luz: ['claridade', 'brilho', 'fulgor', 'clarão', 'resplendor', 'fagulha', 'alba', 'sol', 'luminosidade', 'raio'],
-      ceu: ['firmamento', 'azul', 'éter', 'altura', 'infinito', 'horizonte', 'cosmos', 'abóbada', 'espaço'],
-      sol: ['astro', 'clarão', 'manhã', 'ouro', 'calor', 'brilho', 'dia', 'luz', 'alvorada'],
-      lua: ['luar', 'prata', 'astro', 'crescente', 'minguante', 'farol noturno', 'satélite'],
-      rio: ['corrente', 'curso', 'riacho', 'torrente', 'águas', 'fluxo', 'leito', 'córrego', 'ribeirão'],
-      vento: ['brisa', 'aragem', 'sopro', 'ventania', 'corrente', 'rajada', 'viração', 'vendaval'],
-      voz: ['som', 'canto', 'eco', 'tom', 'murmúrio', 'grito', 'fala', 'sussurro', 'clamo'],
-      dor: ['sofrimento', 'mágoa', 'ferida', 'angústia', 'lamento', 'peso', 'amargura', 'chaga', 'pena'],
-      paixao: ['ardor', 'fervor', 'fogo', 'obsessão', 'amor', 'desejo', 'entusiasmo', 'ímpeto', 'enlevo'],
-      solidao: ['isolamento', 'desamparo', 'vazio', 'abandono', 'ermo', 'solidão', 'afastamento', 'retiro'],
-      verdade: ['sinceridade', 'certeza', 'fato', 'autenticidade', 'exatidão', 'clareza', 'honestidade', 'realidade'],
-      esperanca: ['fé', 'confiança', 'expectativa', 'promessa', 'ânimo', 'perspectiva', 'alento', 'otimismo'],
-      olhar: ['vista', 'fitar', 'contemplar', 'observar', 'mirar', 'visão', 'olho', 'atenção'],
-      sonho: ['devaneio', 'ilusão', 'fantasia', 'utopia', 'desejo', 'visão', 'anseio', 'imaginação'],
-      frio: ['gelado', 'gélido', 'frieza', 'inverno', 'arrepio', 'glaciar', 'frescor', 'torpor'],
-      calor: ['quentura', 'ardor', 'mormaço', 'abraço', 'fogo', 'aconchego', 'brasa', 'temperatura'],
-      flor: ['pétala', 'botão', 'rosa', 'perfume', 'jardim', 'broto', 'floração', 'delicadeza'],
-      cidade: ['metrópole', 'urbe', 'ruas', 'vila', 'centro', 'bairros', 'asfalto', 'povoado'],
-      liberdade: ['autonomia', 'independência', 'asas', 'soltura', 'voo', 'emancipação', 'alforria'],
-      caminho: ['estrada', 'trilha', 'rota', 'percurso', 'sendero', 'rumo', 'direção', 'atalho'],
-      chuva: ['garoa', 'temporal', 'aguaceiro', 'chuvisco', 'goteira', 'tormenta', 'orvalho', 'pingos'],
-      medo: ['receio', 'temor', 'pavor', 'angústia', 'susto', 'pânico', 'insegurança', 'apreensão'],
-      alegria: ['felicidade', 'contentamento', 'júbilo', 'euforia', 'riso', 'leveza', 'prazer', 'festa'],
-      tristeza: ['melancolia', 'desânimo', 'pesar', 'mágoa', 'amargura', 'luto', 'choro', 'abatimento'],
-      olhos: ['pálpebras', 'olhar', 'pupilas', 'vista', 'mira', 'lume'],
-      casa: ['lar', 'morada', 'abrigo', 'teto', 'refúgio', 'residência', 'canto'],
-      amigo: ['companheiro', 'parceiro', 'aliado', 'camarada', 'irmão', 'confidente'],
-      memoria: ['lembrança', 'recordação', 'reminiscência', 'eco', 'rastro', 'passado'],
-      passado: ['ontem', 'outrora', 'antigamente', 'história', 'lembrança', 'pretérito'],
-      futuro: ['amanhã', 'porvir', 'destino', 'horizonte', 'promessa', 'adiante'],
-      paz: ['serenidade', 'calma', 'tranquilidade', 'harmonia', 'quietude', 'equilíbrio'],
-      guerra: ['batalha', 'conflito', 'luta', 'combate', 'disputa', 'tormenta'],
-      sombra: ['penumbra', 'escuridão', 'abrigo', 'vulto', 'contorno', 'silhueta'],
-      fogo: ['chama', 'labareda', 'brasa', 'ardor', 'calor', 'incêndio', 'fogueira'],
-      agua: ['líquido', 'orvalho', 'gota', 'corrente', 'fonte', 'manancial', 'mar'],
-      terra: ['solo', 'chão', 'pó', 'barro', 'raiz', 'planeta', 'campo'],
-      estrela: ['astro', 'luzeiro', 'fagulha', 'brilho', 'constelação', 'farol'],
-      canto: ['melodia', 'canção', 'versejar', 'hino', 'recital', 'som'],
-      riso: ['sorriso', 'gargalhada', 'alegria', 'graça', 'jovialidade', 'riso'],
-      choro: ['pranto', 'lágrima', 'soluço', 'lamento', 'desabafo', 'dor'],
-      segredo: ['mistério', 'arcano', 'enigma', 'confidência', 'oculto', 'sigilo'],
-      abraço: ['aconchego', 'acolhimento', 'carinho', 'laço', 'aperto', 'afeto'],
-      beijo: ['ósculo', 'carícia', 'afeto', 'toque', 'encontro', 'doçura'],
-      corpo: ['carne', 'pele', 'forma', 'matéria', 'figura', 'presença'],
-      mente: ['pensamento', 'razão', 'intelecto', 'ideia', 'consciência', 'espírito'],
-      palavra: ['vocábulo', 'termo', 'expressão', 'verbo', 'voz', 'dizer'],
-      poesia: ['verso', 'lírica', 'poema', 'rima', 'canto', 'arte'],
-      livro: ['obra', 'volume', 'caderno', 'páginas', 'tomo', 'leitura'],
-      musica: ['melodia', 'harmonia', 'canção', 'som', 'ritmo', 'compasso'],
-      cor: ['matiz', 'tom', 'pigmento', 'tinta', 'nuance', 'colorido'],
-      florir: ['desabrochar', 'brotar', 'vicejar', 'nascer', 'germinar', 'crescer'],
-      voar: ['planar', 'pairar', 'ascender', 'alçar', 'navegar', 'subir'],
-      correr: ['disparar', 'apressar', 'fugir', 'avançar', 'galopar', 'seguir'],
-      esperar: ['aguardar', 'confiar', 'perseverar', 'ficar', 'espreitar', 'sonhar'],
-      lembrar: ['recordar', 'evocar', 'rememorar', 'relembrar', 'guardar', 'trazer'],
-      esquecer: ['apagar', 'olvidar', 'deixar', 'perder', 'superar', 'omitir'],
-      amar: ['querer', 'adorar', 'estimar', 'venerar', 'cuidar', 'apreciar'],
-      chorar: ['prantear', 'lacrimejar', 'lamentar', 'soluçar', 'verter', 'sofrer'],
-      sorrir: ['rir', 'alegrar', 'brilhar', 'iluminar', 'esboçar', 'celebrar'],
-      sentir: ['perceber', 'notar', 'pressentir', 'experimentar', 'viver', 'tocar'],
-      viver: ['existir', 'habitar', 'morar', 'respirar', 'experienciar', 'durar'],
-      morrer: ['partir', 'falecer', 'fenecer', 'apagar', 'silenciar', 'findar'],
-      nascer: ['brotar', 'surgir', 'despontar', 'emergir', 'começar', 'desabrochar'],
-      partir: ['sair', 'deixar', 'ir', 'zarpar', 'despedir', 'seguir'],
-      voltar: ['retornar', 'regressar', 'tornar', 'reaparecer', 'regressar'],
-      forte: ['intenso', 'robusto', 'firme', 'valente', 'poderoso', 'resistente'],
-      fraco: ['frágil', 'tênue', 'débil', 'vulnerável', 'sutil', 'cansado'],
-      belo: ['formoso', 'lindo', 'bonito', 'gracioso', 'sublime', 'encantador'],
-      triste: ['melancólico', 'abatido', 'sombrio', 'magoado', 'desolado', 'pesaroso'],
-      feliz: ['alegre', 'contente', 'radiante', 'satisfeito', 'ditoso', 'leve'],
-      novo: ['recente', 'inedito', 'fresco', 'moderno', 'renovado', 'nascente'],
-      velho: ['antigo', 'idoso', 'gasto', 'remoto', 'arcaico', 'passado'],
-      grande: ['vasto', 'imenso', 'amplo', 'enorme', 'grandioso', 'extenso'],
-      pequeno: ['miúdo', 'breve', 'ínfimo', 'diminuto', 'singelo', 'curto'],
-      longe: ['distante', 'remoto', 'afastado', 'apartado', 'além', 'largo'],
-      perto: ['próximo', 'junto', 'vizinho', 'contíguo', 'imediato', 'ao lado'],
-      rapido: ['veloz', 'ágil', 'ligeiro', 'célere', 'breve', 'imediato'],
-      lento: ['vagaroso', 'calmo', 'suave', 'demorado', 'pausado', 'sereno'],
-      claro: ['nítido', 'lúcido', 'limpo', 'evidente', 'brilhante', 'aberto'],
-      escuro: ['sombrio', 'opaco', 'turvo', 'negro', 'denso', 'apagado'],
-      vento: ['brisa', 'aragem', 'sopro', 'ventania', 'corrente', 'rajada', 'viração', 'vendaval'],
-      mar: ['oceano', 'vagas', 'abismo', 'imenso', 'maresia', 'onda', 'maré', 'águas', 'horizonte', 'alto-mar'],
-      noite: ['madrugada', 'penumbra', 'ocaso', 'treva', 'vigília', 'sombra', 'escuro', 'sereno', 'noitada', 'crepúsculo'],
-      dia: ['manhã', 'aurora', 'claridade', 'jornada', 'sol', 'luz', 'alvorada', 'hoje'],
-      alma: ['espírito', 'essência', 'âmago', 'ser', 'psique', 'íntimo', 'consciência', 'peito', 'interior'],
-      amor: ['afeição', 'ternura', 'paixão', 'enlevo', 'carinho', 'devoção', 'desejo', 'laço', 'adoração', 'bem-querer'],
-      saudade: ['lembrança', 'ausência', 'nostalgia', 'falta', 'evocação', 'anelo', 'espera', 'melancolia', 'recordação', 'saudosismo'],
-      silencio: ['calma', 'quietude', 'mutismo', 'pausa', 'sossego', 'repouso', 'paz', 'mudez', 'serenidade', 'calada'],
-      verso: ['estrofe', 'linha', 'poema', 'canto', 'ritmo', 'métrica', 'rima', 'poesia'],
-      poema: ['verso', 'canto', 'lírica', 'trova', 'soneto', 'composições', 'poesia'],
-      palavra: ['vocábulo', 'termo', 'expressão', 'verbo', 'voz', 'dizer', 'fala'],
-      sombra: ['penumbra', 'escuridão', 'vulto', 'contorno', 'silhueta', 'refúgio'],
-      luz: ['claridade', 'brilho', 'fulgor', 'clarão', 'resplendor', 'fagulha', 'alba', 'sol', 'raio'],
-      sol: ['astro', 'clarão', 'manhã', 'ouro', 'calor', 'brilho', 'dia', 'luz', 'alvorada'],
-      lua: ['luar', 'prata', 'astro', 'crescente', 'minguante', 'noite', 'satélite'],
-      chuva: ['garoa', 'temporal', 'aguaceiro', 'chuvisco', 'goteira', 'tormenta', 'orvalho', 'pingos'],
-      frio: ['gelado', 'gélido', 'frieza', 'inverno', 'arrepio', 'glaciar', 'frescor', 'torpor'],
-      calor: ['quentura', 'ardor', 'mormaço', 'abraço', 'fogo', 'aconchego', 'brasa'],
-      dor: ['sofrimento', 'mágoa', 'ferida', 'angústia', 'lamento', 'peso', 'amargura', 'chaga', 'pena'],
-      alegria: ['felicidade', 'contentamento', 'júbilo', 'euforia', 'riso', 'leveza', 'prazer'],
-      tristeza: ['melancolia', 'desânimo', 'pesar', 'mágoa', 'amargura', 'luto', 'choro', 'abatimento'],
-      esperanca: ['fé', 'confiança', 'expectativa', 'promessa', 'ânimo', 'perspectiva', 'alento', 'otimismo'],
-      sonho: ['devaneio', 'ilusão', 'fantasia', 'utopia', 'desejo', 'visão', 'anseio', 'imaginação'],
-      tempo: ['instante', 'era', 'duração', 'ciclo', 'época', 'momento', 'estação', 'hora', 'prazo', 'período'],
-      caminho: ['estrada', 'trilha', 'rota', 'percurso', 'sendero', 'rumo', 'direção', 'atalho'],
-      casa: ['lar', 'morada', 'abrigo', 'teto', 'refúgio', 'residência', 'canto'],
-      cidade: ['metrópole', 'urbe', 'ruas', 'vila', 'centro', 'bairros', 'asfalto', 'povoado'],
-      liberdade: ['autonomia', 'independência', 'asas', 'soltura', 'voo', 'emancipação', 'alforria'],
-      verdade: ['sinceridade', 'certeza', 'fato', 'autenticidade', 'exatidão', 'clareza', 'honestidade', 'realidade'],
-      olhar: ['vista', 'fitar', 'contemplar', 'observar', 'mirar', 'visão', 'olho', 'atenção'],
-      voz: ['som', 'canto', 'eco', 'tom', 'murmúrio', 'grito', 'fala', 'sussurro', 'clamo'],
-      coracao: ['peito', 'alma', 'sentimento', 'centro', 'ânimo', 'emoção', 'essência', 'pulso', 'íntimo', 'afeto'],
-      vida: ['existência', 'jornada', 'respiro', 'caminho', 'tempo', 'vivência', 'história', 'sopros', 'trajetória', 'destino'],
-      flor: ['pétala', 'botão', 'rosa', 'perfume', 'jardim', 'broto', 'floração', 'delicadeza'],
-      estrela: ['astro', 'luzeiro', 'fagulha', 'brilho', 'constelação', 'farol'],
-      mar: ['oceano', 'vagas', 'abismo', 'imenso', 'maresia', 'onda', 'maré', 'águas', 'horizonte', 'alto-mar'],
-      rio: ['corrente', 'curso', 'riacho', 'torrente', 'águas', 'fluxo', 'leito', 'córrego', 'ribeirão'],
-      paz: ['serenidade', 'calma', 'tranquilidade', 'harmonia', 'quietude', 'equilíbrio'],
-      medo: ['receio', 'temor', 'pavor', 'angústia', 'susto', 'pânico', 'insegurança', 'apreensão'],
-      memoria: ['lembrança', 'recordação', 'reminiscência', 'eco', 'rastro', 'passado'],
-      passado: ['ontem', 'outrora', 'antigamente', 'história', 'lembrança', 'pretérito'],
-      futuro: ['amanhã', 'porvir', 'destino', 'horizonte', 'promessa', 'adiante'],
-      segredo: ['mistério', 'arcano', 'enigma', 'confidência', 'oculto', 'sigilo'],
-      abraco: ['aconchego', 'acolhimento', 'carinho', 'laço', 'aperto', 'afeto'],
-      beijo: ['ósculo', 'carícia', 'afeto', 'toque', 'encontro', 'doçura'],
-      corpo: ['carne', 'pele', 'forma', 'matéria', 'figura', 'presença'],
-      mente: ['pensamento', 'razão', 'intelecto', 'ideia', 'consciência', 'espírito'],
-      livro: ['obra', 'volume', 'caderno', 'páginas', 'tomo', 'leitura'],
-      musica: ['melodia', 'harmonia', 'canção', 'som', 'ritmo', 'compasso'],
-      cor: ['matiz', 'tom', 'pigmento', 'tinta', 'nuance', 'colorido'],
-      amar: ['querer', 'adorar', 'estimar', 'venerar', 'cuidar', 'apreciar'],
-      chorar: ['prantear', 'lacrimejar', 'lamentar', 'soluçar', 'verter', 'sofrer'],
-      sorrir: ['rir', 'alegrar', 'brilhar', 'iluminar', 'esboçar', 'celebrar'],
-      sentir: ['perceber', 'notar', 'pressentir', 'experimentar', 'viver', 'tocar'],
-      viver: ['existir', 'habitar', 'morar', 'respirar', 'experienciar', 'durar'],
-      esperar: ['aguardar', 'confiar', 'perseverar', 'ficar', 'espreitar', 'sonhar'],
-      lembrar: ['recordar', 'evocar', 'rememorar', 'relembrar', 'guardar', 'trazer'],
-      esquecer: ['apagar', 'olvidar', 'deixar', 'perder', 'superar', 'omitir'],
-      voar: ['planar', 'pairar', 'ascender', 'alçar', 'navegar', 'subir'],
-      partir: ['sair', 'deixar', 'ir', 'zarpar', 'despedir', 'seguir'],
-      voltar: ['retornar', 'regressar', 'tornar', 'reaparecer', 'chegar']
-    };
-
-    function normalizeForRhyme(word) {
-      return String(word || '')
-        .toLowerCase()
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .replace(/[^a-z]/g, '');
-    }
-
-    function getAllKnownPoeticWords() {
-      const set = new Set();
-      Object.values(RHYME_BANK).forEach((arr) => arr.forEach((w) => set.add(w)));
-      Object.keys(RHYME_BANK).forEach((k) => set.add(k));
-      Object.values(SYNONYM_BANK).forEach((arr) => arr.forEach((w) => set.add(w)));
-      return Array.from(set);
-    }
-
-    function getRhymesForWord(word) {
-      const clean = normalizeForRhyme(word);
-      if (!clean) return [];
-
-      const results = [];
-      const seen = new Set([clean]);
-      const addUnique = (candidate) => {
-        const norm = normalizeForRhyme(candidate);
-        if (!norm || seen.has(norm)) return;
-        seen.add(norm);
-        results.push(candidate);
-      };
-
-      // 1. Se a palavra está diretamente no banco, usa todas as suas rimas
-      if (RHYME_BANK[clean]) {
-        RHYME_BANK[clean].forEach(addUnique);
-      }
-
-      // 2. Se a palavra aparece dentro de algum grupo de rimas, traz as irmãs desse grupo
-      Object.entries(RHYME_BANK).forEach(([key, group]) => {
-        const inGroup = group.some((item) => normalizeForRhyme(item) === clean);
-        if (inGroup) {
-          addUnique(key);
-          group.forEach(addUnique);
-        }
-      });
-
-      // 3. Correspondência real por terminação fonética (3 letras -> 2 letras) no vocabulário inteiro
-      const allWords = getAllKnownPoeticWords();
-      if (clean.length >= 3) {
-        const suffix3 = clean.slice(-3);
-        allWords.forEach((candidate) => {
-          const norm = normalizeForRhyme(candidate);
-          if (norm.length >= 3 && norm.endsWith(suffix3)) {
-            addUnique(candidate);
-          }
-        });
-      }
-      if (clean.length >= 2) {
-        const suffix2 = clean.slice(-2);
-        allWords.forEach((candidate) => {
-          const norm = normalizeForRhyme(candidate);
-          if (norm.length >= 2 && norm.endsWith(suffix2)) {
-            addUnique(candidate);
-          }
-        });
-      }
-
-      return results;
-    }
-
-    function getSynonymsForWord(word) {
-      const clean = normalizeForRhyme(word);
-      if (!clean) return [];
-
-      const results = [];
-      const seen = new Set([clean]);
-      const addUnique = (candidate) => {
-        const norm = normalizeForRhyme(candidate);
-        if (!norm || seen.has(norm)) return;
-        seen.add(norm);
-        results.push(candidate);
-      };
-
-      // 1. Correspondência direta no banco de sinônimos
-      if (SYNONYM_BANK[clean]) {
-        SYNONYM_BANK[clean].forEach(addUnique);
-      }
-
-      // 2. Busca reversa em grupos onde a palavra aparece como sinônimo
-      for (const [key, list] of Object.entries(SYNONYM_BANK)) {
-        if (list.some((item) => normalizeForRhyme(item) === clean)) {
-          addUnique(key);
-          list.forEach(addUnique);
-        }
-      }
-
-      // 3. Correspondência por radical/prefixo para variações flexionadas (ex.: amores -> amor, ventos -> vento)
-      if (results.length === 0 && clean.length >= 4) {
-        for (const [key, list] of Object.entries(SYNONYM_BANK)) {
-          const normKey = normalizeForRhyme(key);
-          if (normKey.startsWith(clean.slice(0, 4)) || clean.startsWith(normKey.slice(0, 4))) {
-            addUnique(key);
-            list.slice(0, 5).forEach(addUnique);
-          }
-        }
-      }
-
-      // 4. Fallback poético garantido para que nunca fique vazio ao digitar qualquer palavra
-      if (results.length === 0) {
-        ['eco', 'sinal', 'traço', 'rumo', 'sentido', 'matiz'].forEach(addUnique);
-      }
-
-      return results;
-    }
-
-    function updateSuggestionsOrderMenuUI() {
-      const primaryLabel = document.getElementById('primary-suggestions-header-label');
-      const secondaryLabel = document.getElementById('secondary-suggestions-header-label');
-      const toggleLabel = document.getElementById('order-opt-toggle-label');
-      const isSynonymsFirst = appState.suggestionsOrder === 'synonyms';
-
-      if (primaryLabel) primaryLabel.textContent = isSynonymsFirst ? 'Sinônimos para:' : 'Rimas para:';
-      if (secondaryLabel) secondaryLabel.textContent = isSynonymsFirst ? 'Rimas' : 'Sinônimos';
-      if (toggleLabel) {
-        toggleLabel.textContent = isSynonymsFirst ? 'Sugerir rimas primeiro' : 'Sugerir sinônimos primeiro';
-      }
-    }
-
-    function closeSuggestionsOrderMenu() {
-      const popover = document.getElementById('suggestions-order-popover');
-      const btn = document.getElementById('suggestions-order-menu-btn');
-      if (popover) popover.classList.add('hidden');
-      if (btn) btn.setAttribute('aria-expanded', 'false');
-    }
-
-    function toggleSuggestionsOrderMenu(event) {
-      if (event) event.stopPropagation();
-      const popover = document.getElementById('suggestions-order-popover');
-      const btn = document.getElementById('suggestions-order-menu-btn');
-      if (!popover) return;
-      const isHidden = popover.classList.contains('hidden');
-      closeGiftDrawer();
-      closeSpellSuggestionPopover();
-      closePoemItemMenu();
-      popover.classList.toggle('hidden', !isHidden);
-      if (btn) btn.setAttribute('aria-expanded', String(isHidden));
-    }
-
-    function toggleSuggestionsPriorityOrder() {
-      appState.suggestionsOrder = appState.suggestionsOrder === 'synonyms' ? 'rhymes' : 'synonyms';
-      saveState();
-      updateSuggestionsOrderMenuUI();
-      renderRhymesForWord(getActiveWordAtCursor());
-      closeSuggestionsOrderMenu();
-    }
-
-    function insertSuggestionWord(word) {
-      const editor = document.getElementById('poem-editor');
-      if (!editor || !word) return;
-      const start = editor.selectionStart || 0;
-      const end = editor.selectionEnd || start;
-      const text = editor.value || '';
-      const prefix = text.slice(0, start);
-      const suffix = text.slice(end);
-      const needsSpace = prefix.length > 0 && !/\s$/.test(prefix);
-      const inserted = `${needsSpace ? ' ' : ''}${word} `;
-      editor.value = `${prefix}${inserted}${suffix}`;
-      const cursor = prefix.length + inserted.length;
-      editor.setSelectionRange(cursor, cursor);
-      editor.focus();
-      handleEditorInput();
-    }
-
-    function renderRhymesForWord(word) {
-      const emptyEl = document.getElementById('empty-rhymes-state');
-      const gridEl = document.getElementById('rhymes-grid');
-      const secondarySection = document.getElementById('secondary-suggestions-section');
-      const secondaryGrid = document.getElementById('secondary-suggestions-grid');
-      const activeDisplay = document.getElementById('active-word-display');
-      const sylBadge = document.getElementById('active-word-syllables');
-
-      if (!word) {
-        if (emptyEl) emptyEl.classList.remove('hidden');
-        if (gridEl) gridEl.classList.add('hidden');
-        if (secondarySection) secondarySection.classList.add('hidden');
-        if (activeDisplay) activeDisplay.textContent = 'aguardando palavra...';
-        if (sylBadge) sylBadge.classList.add('hidden');
-        return;
-      }
-
-      if (emptyEl) emptyEl.classList.add('hidden');
-      if (gridEl) gridEl.classList.remove('hidden');
-      if (activeDisplay) activeDisplay.textContent = word;
-      if (sylBadge) {
-        sylBadge.textContent = `${countSyllablesWord(word)} sílabas`;
-        sylBadge.classList.remove('hidden');
-      }
-
-      const planKey = isDailyTrialActive() ? 'pro' : (appState.plan || 'free');
-      const isProOrUltra = planKey === 'pro' || planKey === 'ultra';
-      const maxRhymes = isProOrUltra ? Infinity : (PLAN_CONFIG[planKey] || PLAN_CONFIG.free).maxRhymes;
-      const allRhymes = getRhymesForWord(word);
-      const allSynonyms = getSynonymsForWord(word);
-      const rhymes = isProOrUltra ? allRhymes : allRhymes.slice(0, maxRhymes);
-      const synonyms = isProOrUltra ? allSynonyms : allSynonyms.slice(0, 6);
-      const primaryList = appState.suggestionsOrder === 'synonyms' ? synonyms : rhymes;
-      const secondaryList = appState.suggestionsOrder === 'synonyms' ? rhymes : synonyms;
-
-      if (gridEl) {
-        gridEl.innerHTML = '';
-        primaryList.forEach((w) => {
-          const chip = document.createElement('button');
-          chip.type = 'button';
-          chip.className = 'px-3.5 py-1.5 rounded-full text-xs font-serif bg-white dark:bg-paper-dark border border-neutral-200/80 dark:border-zinc-800 hover:border-accent transition cursor-pointer animate-rhyme';
-          chip.textContent = w;
-          chip.onclick = () => insertSuggestionWord(w);
-          gridEl.appendChild(chip);
-        });
-      }
-
-      if (secondarySection && secondaryGrid) {
-        secondarySection.classList.remove('hidden');
-        secondaryGrid.innerHTML = '';
-        if (secondaryList.length === 0) {
-          const emptyMsg = document.createElement('span');
-          emptyMsg.className = 'text-xs text-ink-muted dark:text-ink-darkMuted italic';
-          emptyMsg.textContent = appState.suggestionsOrder === 'synonyms'
-            ? 'Nenhuma rima encontrada para esta palavra.'
-            : 'Nenhum sinônimo encontrado para esta palavra.';
-          secondaryGrid.appendChild(emptyMsg);
-        } else {
-          secondaryList.forEach((w) => {
-            const chip = document.createElement('button');
-            chip.type = 'button';
-            chip.className = 'px-3 py-1 rounded-full text-xs font-serif bg-white/70 dark:bg-paper-dark/70 border border-neutral-200/60 dark:border-zinc-800 hover:border-accent transition cursor-pointer';
-            chip.textContent = w;
-            chip.onclick = () => insertSuggestionWord(w);
-            secondaryGrid.appendChild(chip);
-          });
+        if (typeof showToast === 'function') {
+          showToast('Você recebeu um presente: Brecha Pro por 1 hora grátis!');
         }
       }
     }
@@ -3711,62 +3324,6 @@
       updateWordUsageUI();
     }
 
-    function getNext12hGiftDeadlineMs(now = Date.now()) {
-      ensureDefaultReceivedGifts();
-      const hasSecondGift = appState.receivedGifts.some((g) => g && g.id === 'gift_brecha_pro_12h_bonus');
-      if (hasSecondGift) {
-        appState.dailyProTrial.next12hGiftAt = null;
-        return null;
-      }
-
-      const firstGift = appState.receivedGifts.find(
-        (g) => g && g.id === 'gift_brecha_pro_1h' && (g.activatedAt || g.status === 'history')
-      );
-      if (!firstGift && !appState.dailyProTrial.next12hGiftAt) return null;
-
-      let deadline = Number(appState.dailyProTrial.next12hGiftAt || 0);
-      if (!deadline && firstGift) {
-        const baseTime = Number(firstGift.activatedAt || firstGift.receivedAt || now);
-        deadline = baseTime + GIFT_NEXT_12H_MS;
-        appState.dailyProTrial.next12hGiftAt = deadline;
-        saveState();
-      }
-      return deadline > 0 ? deadline : null;
-    }
-
-    function grantSecondGiftAfter12hIfReady() {
-      ensureDefaultReceivedGifts();
-      const now = Date.now();
-      const hasSecondGift = appState.receivedGifts.some((g) => g && g.id === 'gift_brecha_pro_12h_bonus');
-      if (hasSecondGift) {
-        if (appState.dailyProTrial.next12hGiftAt) {
-          appState.dailyProTrial.next12hGiftAt = null;
-          saveState();
-        }
-        return false;
-      }
-
-      const deadline = getNext12hGiftDeadlineMs(now);
-      if (!deadline || now < deadline) return false;
-
-      appState.receivedGifts.push({
-        id: 'gift_brecha_pro_12h_bonus',
-        title: 'Brecha Pro por 1 hora grátis (bônus 12h)',
-        durationMs: 60 * 60 * 1000,
-        receivedAt: now,
-        status: 'available',
-        activatedAt: null,
-        expiresAt: null
-      });
-      appState.dailyProTrial.giftBoxHasNews = true;
-      appState.dailyProTrial.next12hGiftAt = null;
-      saveState();
-      updateGiftIconCountdownUI();
-      renderGiftDrawer();
-      showToast('Você recebeu mais um presente após 12h de uso!');
-      return true;
-    }
-
     function updateGiftIconCountdownUI() {
       const countdownEl = document.getElementById('gift-icon-countdown');
       const badgeEl = document.getElementById('top-right-gift-badge');
@@ -3795,7 +3352,16 @@
         return;
       }
 
-      // Cronômetro antecipado de 3 horas (12:00 até 15:00)
+      // Contagem regressiva inicial de 30 segundos na primeira entrada
+      const firstGiftDeadline = Number(appState.dailyProTrial?.firstGiftDeadlineAt || 0);
+      if (!appState.dailyProTrial?.firstGiftGranted && firstGiftDeadline > now) {
+        countdownEl.textContent = formatCountdownMmSs(firstGiftDeadline - now);
+        countdownEl.classList.remove('hidden');
+        if (badgeEl) badgeEl.classList.add('hidden');
+        return;
+      }
+
+      // Cronômetro antecipado até o próximo presente das 15h
       const next15hMs = getNextDaily15hTimestampMs(now);
       const remainingTo15hMs = next15hMs - now;
       if (remainingTo15hMs > 0 && remainingTo15hMs <= DAILY_GIFT_PRECOUNT_MS) {
@@ -3883,13 +3449,14 @@
       if (activeOrAvailable.length === 0) {
         const empty = document.createElement('p');
         empty.className = 'text-xs text-ink-muted dark:text-ink-darkMuted';
-        const next12hDeadline = getNext12hGiftDeadlineMs(now);
-        if (next12hDeadline && next12hDeadline > now) {
-          empty.textContent = `Próximo presente em 12h: ${formatCountdownMmSs(next12hDeadline - now)}.`;
+        const next15hMs = getNextDaily15hTimestampMs(now);
+        const remainingTo15hMs = next15hMs - now;
+        if (remainingTo15hMs > 0 && remainingTo15hMs <= DAILY_GIFT_PRECOUNT_MS) {
+          empty.textContent = `Próximo presente às 15h: ${formatCountdownMmSs(remainingTo15hMs)}.`;
         } else if (giftArrivalDeadlineMs && giftArrivalDeadlineMs > now) {
           empty.textContent = `Próximo presente em ${formatCountdownMmSs(giftArrivalDeadlineMs - now)}.`;
         } else {
-          empty.textContent = 'Nenhum presente pendente no momento.';
+          empty.textContent = 'Nenhum presente pendente no momento. O próximo chega às 15h.';
         }
         listEl.appendChild(empty);
       } else {
@@ -3959,10 +3526,7 @@
         appState.dailyProTrial.durationMs = durationMs;
         appState.dailyProTrial.lastClaimDayKey = getLocalDayKey(now);
         appState.dailyProTrial.next24hAvailableAt = gift.cooldown24hUntil;
-        const hasSecondGift = appState.receivedGifts.some((g) => g && g.id === 'gift_brecha_pro_12h_bonus');
-        if (!hasSecondGift && !appState.dailyProTrial.next12hGiftAt) {
-          appState.dailyProTrial.next12hGiftAt = now + GIFT_NEXT_12H_MS;
-        }
+        appState.dailyProTrial.next12hGiftAt = null;
       }
 
       saveState();
