@@ -1870,6 +1870,8 @@
     const GIFT_ARRIVAL_SECONDS = 39;
     const GIFT_COOLDOWN_24H_MS = 24 * 60 * 60 * 1000;
     const GIFT_NEXT_12H_MS = 12 * 60 * 60 * 1000;
+    const DAILY_GIFT_HOUR = 15; // 15:00 (horário local)
+    const DAILY_GIFT_PRECOUNT_MS = 3 * 60 * 60 * 1000; // 3 horas antes (a partir das 12:00)
     let giftArrivalTimerId = null;
     let giftArrivalDeadlineMs = null;
     let giftDrawerTimerId = null;
@@ -3771,24 +3773,16 @@
       if (!countdownEl) return;
 
       syncReceivedGiftsStatus();
-      grantSecondGiftAfter12hIfReady();
+      grantDailyProGiftAt15hIfReady();
       const now = Date.now();
 
       const activeGift = appState.receivedGifts.find(
         (g) => g && g.status === 'active' && Number(g.expiresAt || 0) > now
       );
       const availableGift = appState.receivedGifts.find((g) => g && g.status === 'available');
-      const next12hDeadline = getNext12hGiftDeadlineMs(now);
 
       if (activeGift) {
         countdownEl.textContent = formatCountdownMmSs(Number(activeGift.expiresAt) - now);
-        countdownEl.classList.remove('hidden');
-        if (badgeEl) badgeEl.classList.toggle('hidden', !availableGift);
-        return;
-      }
-
-      if (next12hDeadline && next12hDeadline > now) {
-        countdownEl.textContent = formatCountdownMmSs(next12hDeadline - now);
         countdownEl.classList.remove('hidden');
         if (badgeEl) badgeEl.classList.toggle('hidden', !availableGift);
         return;
@@ -3801,8 +3795,11 @@
         return;
       }
 
-      if (giftArrivalDeadlineMs && giftArrivalDeadlineMs > now) {
-        countdownEl.textContent = formatCountdownMmSs(giftArrivalDeadlineMs - now);
+      // Cronômetro antecipado de 3 horas (12:00 até 15:00)
+      const next15hMs = getNextDaily15hTimestampMs(now);
+      const remainingTo15hMs = next15hMs - now;
+      if (remainingTo15hMs > 0 && remainingTo15hMs <= DAILY_GIFT_PRECOUNT_MS) {
+        countdownEl.textContent = formatCountdownMmSs(remainingTo15hMs);
         countdownEl.classList.remove('hidden');
         if (badgeEl) badgeEl.classList.add('hidden');
         return;
@@ -3813,29 +3810,53 @@
       if (badgeEl) badgeEl.classList.add('hidden');
     }
 
-    function grantDailyProGiftNow() {
-      ensureDefaultReceivedGifts();
+    function getToday15hTimestampMs(now = Date.now()) {
+      const d = new Date(now);
+      d.setHours(DAILY_GIFT_HOUR, 0, 0, 0);
+      return d.getTime();
+    }
+
+    function getNextDaily15hTimestampMs(now = Date.now()) {
+      const today15h = getToday15hTimestampMs(now);
+      if (now < today15h) return today15h;
+      const tomorrow = new Date(today15h);
+      tomorrow.setDate(tomorrow.getDate() + 1);
+      return tomorrow.getTime();
+    }
+
+    function grantDailyProGiftAt15hIfReady() {
       const now = Date.now();
       const todayKey = getLocalDayKey(now);
-      const alreadyExistsToday = appState.receivedGifts.some(
-        (g) => g && g.id === 'gift_brecha_pro_1h' && getLocalDayKey(g.receivedAt || 0) === todayKey
-      );
+      const today15hMs = getToday15hTimestampMs(now);
 
-      if (!alreadyExistsToday && appState.dailyProTrial.lastClaimDayKey !== todayKey) {
-        appState.receivedGifts.push({
-          id: 'gift_brecha_pro_1h',
-          title: 'Brecha Pro por 1 hora grátis',
-          durationMs: 60 * 60 * 1000,
-          receivedAt: now,
-          status: 'available',
-          activatedAt: null,
-          expiresAt: null
-        });
-        appState.dailyProTrial.giftBoxHasNews = true;
-        saveState();
-        updateGiftIconCountdownUI();
-        showToast('Você recebeu um presente: Brecha Pro por 1 hora grátis!');
-      }
+      if (now < today15hMs) return false;
+      if (appState.dailyProTrial.lastClaimDayKey === todayKey) return false;
+
+      const giftId = `gift_brecha_pro_1h_${todayKey}`;
+      const alreadyExistsToday = appState.receivedGifts.some(
+        (g) => g && (g.id === giftId || (g.id === 'gift_brecha_pro_1h' && getLocalDayKey(g.receivedAt || 0) === todayKey))
+      );
+      if (alreadyExistsToday) return false;
+
+      appState.receivedGifts.push({
+        id: giftId,
+        title: 'Brecha Pro por 1 hora grátis',
+        durationMs: 60 * 60 * 1000,
+        receivedAt: now,
+        status: 'available',
+        activatedAt: null,
+        expiresAt: null
+      });
+      appState.dailyProTrial.giftBoxHasNews = true;
+      saveState();
+      renderGiftDrawer();
+      showToast('Presente das 15h liberado: Brecha Pro por 1 hora grátis!');
+      return true;
+    }
+
+    function grantDailyProGiftNow() {
+      grantDailyProGiftAt15hIfReady();
+      updateGiftIconCountdownUI();
     }
 
     function renderGiftDrawer() {
