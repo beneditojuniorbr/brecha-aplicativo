@@ -1320,7 +1320,7 @@
               <input
                 id="poem-title-input"
                 type="text"
-                placeholder="Escreva aqui"
+                placeholder="Título"
                 class="w-full bg-transparent font-serif text-xl sm:text-2xl font-medium text-ink-light dark:text-ink-dark placeholder:text-ink-muted/45 dark:placeholder:text-ink-darkMuted/45 focus:outline-none select-text"
               />
               <div class="flex items-center gap-2 shrink-0 text-[11px] text-ink-muted dark:text-ink-darkMuted">
@@ -1342,7 +1342,8 @@
 
           <textarea
             id="poem-editor"
-            class="brecha-editor-layer relative z-10 w-full h-full resize-none bg-transparent text-lg sm:text-xl text-ink-light dark:text-ink-dark focus:outline-none pr-12 select-text overscroll-contain"
+            placeholder="Criar texto aqui..."
+            class="brecha-editor-layer relative z-10 w-full h-full resize-none bg-transparent text-lg sm:text-xl text-ink-light dark:text-ink-dark placeholder:text-ink-muted/35 dark:placeholder:text-ink-darkMuted/35 focus:outline-none pr-12 select-text overscroll-contain"
             spellcheck="false"
           ></textarea>
         </div>
@@ -2930,7 +2931,9 @@
       const text = editor.value || '';
       const pos = typeof editor.selectionStart === 'number' ? editor.selectionStart : text.length;
       const left = text.slice(0, pos);
-      const match = left.match(/[\p{L}]+$/u);
+      // Ignora espaços/pontuação à direita do cursor para manter a última palavra digitada como alvo
+      const trimmedLeft = left.replace(/[^\p{L}]+$/u, '');
+      const match = trimmedLeft.match(/[\p{L}]+$/u);
       return match ? match[0].toLowerCase() : '';
     }
 
