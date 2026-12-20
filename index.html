@@ -560,10 +560,10 @@
       <h3 id="modal-title" class="font-serif text-lg font-medium text-ink-light dark:text-ink-dark">Confirmar ação</h3>
       <p id="modal-body" class="text-sm text-ink-muted dark:text-ink-darkMuted leading-relaxed whitespace-pre-line">Tem certeza?</p>
       <div class="flex items-center justify-end gap-2 pt-2">
-        <button id="modal-cancel" class="px-4 py-2 rounded-xl text-xs font-medium text-ink-muted dark:text-ink-darkMuted hover:bg-gray-100 dark:hover:bg-zinc-800 transition cursor-pointer">
+        <button id="modal-cancel" class="px-4 py-2 rounded-full text-xs font-medium text-ink-muted dark:text-ink-darkMuted hover:bg-gray-100 dark:hover:bg-zinc-800 transition cursor-pointer">
           Cancelar
         </button>
-        <button id="modal-confirm" class="px-4 py-2 rounded-xl text-xs font-medium bg-accent text-white hover:opacity-90 transition cursor-pointer">
+        <button id="modal-confirm" class="px-4 py-2 rounded-full text-xs font-medium bg-accent text-white hover:opacity-90 transition cursor-pointer">
           Confirmar
         </button>
       </div>
@@ -585,10 +585,10 @@
         </p>
       </div>
       <div class="flex items-center justify-center gap-2 pt-2">
-        <button onclick="closeLimitModal()" class="px-4 py-2 rounded-xl text-xs font-medium text-ink-muted dark:text-ink-darkMuted hover:bg-gray-100 dark:hover:bg-zinc-800 transition cursor-pointer">
+        <button onclick="closeLimitModal()" class="px-4 py-2 rounded-full text-xs font-medium text-ink-muted dark:text-ink-darkMuted hover:bg-gray-100 dark:hover:bg-zinc-800 transition cursor-pointer">
           Voltar ao caderno
         </button>
-        <button onclick="closeLimitModal(); openPlansView();" class="px-4 py-2 rounded-xl text-xs font-medium bg-accent text-white hover:opacity-90 transition cursor-pointer">
+        <button onclick="closeLimitModal(); openPlansView();" class="px-4 py-2 rounded-full text-xs font-medium bg-accent text-white hover:opacity-90 transition cursor-pointer">
           Conhecer Pro
         </button>
       </div>
@@ -611,10 +611,10 @@
       <div id="detail-synonyms-list" class="flex flex-wrap gap-2 pt-1"></div>
 
       <div class="flex items-center justify-end gap-2 pt-3 border-t border-gray-200 dark:border-zinc-800">
-        <button onclick="closeWordDetailModal()" class="px-3.5 py-2 rounded-xl text-xs font-medium text-ink-muted dark:text-ink-darkMuted hover:bg-gray-100 dark:hover:bg-zinc-800 transition cursor-pointer">
+        <button onclick="closeWordDetailModal()" class="px-3.5 py-2 rounded-full text-xs font-medium text-ink-muted dark:text-ink-darkMuted hover:bg-gray-100 dark:hover:bg-zinc-800 transition cursor-pointer">
           Fechar
         </button>
-        <button id="detail-insert-btn" class="px-4 py-2 rounded-xl text-xs font-medium bg-accent text-white hover:opacity-90 transition cursor-pointer">
+        <button id="detail-insert-btn" class="px-4 py-2 rounded-full text-xs font-medium bg-accent text-white hover:opacity-90 transition cursor-pointer">
           Inserir palavra no verso
         </button>
       </div>
@@ -1032,7 +1032,7 @@
           <div class="flex items-center gap-2">
             <span class="font-serif text-lg font-medium tracking-tight text-ink-light dark:text-ink-dark">Brecha</span>
           </div>
-          <button onclick="toggleLeftSidebar()" class="p-1.5 rounded-lg text-ink-muted hover:text-ink-light dark:hover:text-ink-dark transition cursor-pointer" title="Recolher caderno">
+          <button onclick="toggleLeftSidebar()" class="p-1.5 rounded-full text-ink-muted hover:text-ink-light dark:hover:text-ink-dark transition cursor-pointer" title="Recolher caderno">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
             </svg>
@@ -2106,10 +2106,10 @@
       appState.poems.forEach((poem) => {
         const isActive = poem.id === appState.currentPoemId;
         const row = document.createElement('div');
-        row.className = `group flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs cursor-pointer transition ${
+        row.className = `group flex items-center justify-between gap-2 px-3 py-2 rounded-full text-xs cursor-pointer transition ${
           isActive
-            ? 'bg-accent-soft text-accent dark:text-accent-light font-medium'
-            : 'text-ink-light dark:text-ink-dark hover:bg-neutral-100 dark:hover:bg-zinc-800/80'
+            ? 'bg-neutral-200/80 text-ink-light dark:bg-zinc-800 dark:text-ink-dark font-medium'
+            : 'text-ink-muted dark:text-ink-darkMuted hover:bg-neutral-100 dark:hover:bg-zinc-800/60 hover:text-ink-light dark:hover:text-ink-dark'
         }`;
 
         const titleSpan = document.createElement('span');
