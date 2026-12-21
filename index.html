@@ -3508,6 +3508,10 @@
             btn.type = 'button';
             btn.className = 'px-3 py-1 rounded-full text-[11px] font-medium bg-accent text-white hover:opacity-90 transition cursor-pointer shrink-0';
             btn.textContent = 'Ativar';
+            btn.dataset.giftId = String(gift.id || '');
+            btn.addEventListener('pointerdown', (e) => {
+              e.stopPropagation();
+            });
             btn.addEventListener('click', (e) => {
               e.preventDefault();
               e.stopPropagation();
@@ -3538,23 +3542,31 @@
 
     function activateReceivedGift(giftId) {
       syncReceivedGiftsStatus();
-      const gift = appState.receivedGifts.find((g) => g.id === giftId);
-      if (!gift || gift.status !== 'available') return;
+      const targetId = String(giftId || '');
+      let gift = appState.receivedGifts.find((g) => g && String(g.id) === targetId && g.status === 'available');
+      if (!gift) {
+        gift = appState.receivedGifts.find((g) => g && g.status === 'available');
+      }
+      if (!gift) return;
 
       const now = Date.now();
-      const durationMs = gift.durationMs || (60 * 60 * 1000);
+      const durationMs = Number(gift.durationMs) > 0 ? Number(gift.durationMs) : (60 * 60 * 1000);
       gift.status = 'active';
       gift.activatedAt = now;
       gift.expiresAt = now + durationMs;
       gift.cooldown24hUntil = now + durationMs + GIFT_COOLDOWN_24H_MS;
 
-      if (gift.id && gift.id.startsWith('gift_brecha_pro_1h')) {
-        appState.dailyProTrial.expiresAt = gift.expiresAt;
-        appState.dailyProTrial.durationMs = durationMs;
-        appState.dailyProTrial.lastClaimDayKey = getLocalDayKey(now);
-        appState.dailyProTrial.next24hAvailableAt = gift.cooldown24hUntil;
-        appState.dailyProTrial.next12hGiftAt = null;
-        appState.dailyProTrial.giftBoxHasNews = false;
+      appState.dailyProTrial.expiresAt = gift.expiresAt;
+      appState.dailyProTrial.durationMs = durationMs;
+      appState.dailyProTrial.lastClaimDayKey = getLocalDayKey(now);
+      appState.dailyProTrial.next24hAvailableAt = gift.cooldown24hUntil;
+      appState.dailyProTrial.next12hGiftAt = null;
+      appState.dailyProTrial.giftBoxHasNews = false;
+
+      const loadingOverlay = document.getElementById('daily-gift-loading-overlay');
+      if (loadingOverlay) {
+        loadingOverlay.classList.remove('hidden');
+        loadingOverlay.classList.add('flex');
       }
 
       saveState();
@@ -3564,7 +3576,16 @@
       updateWordUsageUI();
       updateHourglassViewUI();
       syncBrechaSidebarNotificationDot();
-      showToast('Brecha Pro ativado por 1 hora grátis!');
+
+      setTimeout(() => {
+        if (loadingOverlay) {
+          loadingOverlay.classList.add('hidden');
+          loadingOverlay.classList.remove('flex');
+        }
+        renderGiftDrawer();
+        updateGiftIconCountdownUI();
+        showToast('Brecha Pro ativado por 1 hora grátis!');
+      }, 650);
     }
 
     function openHourglassView() {
