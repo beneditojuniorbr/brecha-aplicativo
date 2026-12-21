@@ -554,7 +554,7 @@
     </svg>
   </div>
 
-  <div id="custom-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/40 backdrop-blur-sm p-4">
+  <div id="custom-modal" class="fixed inset-0 z-[75] hidden items-center justify-center bg-black/40 backdrop-blur-sm p-4">
     <div class="bg-paper-light dark:bg-paper-darkSubtle border border-gray-200 dark:border-zinc-800 rounded-2xl max-w-sm w-full p-5 shadow-xl space-y-4">
       <h3 id="modal-title" class="font-serif text-lg font-medium text-ink-light dark:text-ink-dark">Confirmar ação</h3>
       <p id="modal-body" class="text-sm text-ink-muted dark:text-ink-darkMuted leading-relaxed whitespace-pre-line">Tem certeza?</p>
@@ -1907,6 +1907,8 @@
     const BRECHA_LATEST_FEATURE_PACK_VERSION = '2026.12.15-brecha-v4';
     const GIFT_ARRIVAL_SECONDS = 30;
     const GIFT_COOLDOWN_24H_MS = 24 * 60 * 60 * 1000;
+    const TRASH_RETENTION_DAYS = 30;
+    const TRASH_RETENTION_MS = TRASH_RETENTION_DAYS * 24 * 60 * 60 * 1000;
     const DAILY_GIFT_HOUR = 15; // 15:00 (horário local)
     const DAILY_GIFT_PRECOUNT_MS = 24 * 60 * 60 * 1000; // 24 horas antes (sempre visível até o próximo presente das 15h)
     let giftArrivalTimerId = null;
@@ -2025,6 +2027,7 @@
 
       ensureDefaultReceivedGifts();
       syncReceivedGiftsStatus();
+      purgeExpiredTrashPoems();
       updatePlansUI();
       updateWordUsageUI();
       renderPoemsList();
@@ -2528,12 +2531,35 @@
     }
 
     function updateTrashBadgeUI() {
+      purgeExpiredTrashPoems();
       const badge = document.getElementById('rail-trash-badge');
       const hasItems = Array.isArray(appState.trashedPoems) && appState.trashedPoems.length > 0;
       if (badge) badge.classList.toggle('hidden', !hasItems);
     }
 
+    function purgeExpiredTrashPoems() {
+      if (!Array.isArray(appState.trashedPoems)) {
+        appState.trashedPoems = [];
+        return false;
+      }
+      const now = Date.now();
+      const beforeCount = appState.trashedPoems.length;
+      appState.trashedPoems = appState.trashedPoems.filter((poem) => {
+        if (!poem) return false;
+        const deletedAt = Number(poem.deletedAt || 0);
+        if (!deletedAt) return true;
+        return (now - deletedAt) < TRASH_RETENTION_MS;
+      });
+      const removedAny = appState.trashedPoems.length !== beforeCount;
+      if (removedAny) {
+        saveState();
+      }
+      return removedAny;
+    }
+
     function openTrashModal() {
+      purgeExpiredTrashPoems();
+      updateTrashBadgeUI();
       const modal = document.getElementById('trash-modal');
       if (!modal) return;
       renderTrashList();
@@ -2549,6 +2575,7 @@
     }
 
     function renderTrashList() {
+      purgeExpiredTrashPoems();
       const list = document.getElementById('trash-poems-list');
       const emptyBtn = document.getElementById('empty-trash-btn');
       if (!list) return;
