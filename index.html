@@ -444,8 +444,8 @@
     <div class="bg-paper-light dark:bg-paper-darkSubtle border border-gray-200 dark:border-zinc-800 rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl space-y-4 max-h-[85vh] flex flex-col">
       <div class="flex items-center justify-between gap-3 pb-3 border-b border-gray-200 dark:border-zinc-800 shrink-0">
         <div class="flex items-center gap-2.5">
-          <div class="w-8 h-8 rounded-full bg-red-500/10 text-red-500 flex items-center justify-center shrink-0">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <div class="w-8 h-8 rounded-full bg-transparent text-red-500 flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
             </svg>
           </div>
@@ -473,13 +473,6 @@
           class="px-4 py-2 rounded-full text-xs font-medium text-red-600 dark:text-red-400 hover:bg-red-500/10 transition cursor-pointer hidden"
         >
           Esvaziar lixeira
-        </button>
-        <button
-          type="button"
-          onclick="closeTrashModal()"
-          class="ml-auto px-4 py-2 rounded-full text-xs font-medium bg-accent text-white hover:opacity-90 transition cursor-pointer"
-        >
-          Fechar
         </button>
       </div>
     </div>
@@ -1088,9 +1081,6 @@
           <div class="flex items-center gap-2.5 shrink-0">
             <button onclick="openPlansView()" class="text-accent dark:text-accent-light font-medium hover:underline cursor-pointer">
               Ver planos
-            </button>
-            <button onclick="installBrechaApp()" class="text-accent dark:text-accent-light font-medium hover:underline cursor-pointer">
-              Baixar Brecha
             </button>
           </div>
         </div>
@@ -2262,24 +2252,82 @@
         mar: ['amar', 'olhar', 'sonhar', 'voltar', 'ficar', 'brilhar', 'cantar', 'lembrar', 'lugar'],
         noite: ['açoite', 'foi-te', 'ponte', 'fonte', 'horizonte'],
         silêncio: ['ausência', 'essência', 'paciência', 'presença', 'consciência', 'vivência'],
-        amor: ['dor', 'flor', 'calor', 'favor', 'cor', 'sabor', 'esplendor', 'ardor']
+        amor: ['dor', 'flor', 'calor', 'favor', 'cor', 'sabor', 'esplendor', 'ardor'],
+        rebarba: ['barba', 'erva', 'reserva', 'conserva', 'observa', 'erva-doce', 'erva-mate', 'erva-cidreira', 'erva-cidreira', 'cerva', 'proserva', 'deserva']
       };
       if (bank[w]) return bank[w];
 
-      const ending = w.slice(-2);
+      const normalizeEnding = (str) =>
+        String(str || '')
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .replace(/[^a-z]/g, '');
+
+      const normalizedWord = normalizeEnding(w);
+      if (normalizedWord.length < 2) return [];
+
       const generic = [
-        'amar', 'olhar', 'sonhar', 'brilhar', 'lembrar', 'voltar', 'cantar', 'lugar',
-        'luz', 'cruz', 'seduz', 'conduz',
-        'dor', 'flor', 'calor', 'amor', 'sabor',
-        'ão', 'coração', 'paixão', 'solidão', 'canção', 'ilusão', 'razão', 'mão', 'chão',
-        'vida', 'ferida', 'partida', 'querida', 'perdida', 'saída',
-        'tempo', 'vento', 'sentimento', 'pensamento', 'momento', 'lamento', 'alento',
+        'amar', 'olhar', 'sonhar', 'brilhar', 'lembrar', 'voltar', 'cantar', 'lugar', 'pensar', 'deixar',
+        'luz', 'cruz', 'seduz', 'conduz', 'reluz',
+        'dor', 'flor', 'calor', 'amor', 'sabor', 'ardor', 'esplendor', 'furor',
+        'coração', 'paixão', 'solidão', 'canção', 'ilusão', 'razão', 'mão', 'chão', 'perdão', 'clarão',
+        'vida', 'ferida', 'partida', 'querida', 'perdida', 'saída', 'acolhida', 'despedida',
+        'tempo', 'vento', 'sentimento', 'pensamento', 'momento', 'lamento', 'alento', 'lento',
         'alma', 'calma', 'palma',
-        'céu', 'véu', 'léu',
-        'fim', 'mim', 'assim', 'jardim', 'enim',
-        'paz', 'faz', 'traz', 'demais', 'jamais', 'cais', 'mais'
+        'céu', 'véu', 'léu', 'troféu', 'chapéu',
+        'fim', 'mim', 'assim', 'jardim', 'enfim', 'ruim',
+        'paz', 'faz', 'traz', 'demais', 'jamais', 'cais', 'mais', 'capaz',
+        'noite', 'açoite', 'ponte', 'fonte', 'horizonte',
+        'saudade', 'verdade', 'cidade', 'vontade', 'idade', 'metade', 'eternidade', 'liberdade', 'felicidade',
+        'silêncio', 'ausência', 'essência', 'paciência', 'presença', 'consciência', 'vivência',
+        'verso', 'universo', 'disperso', 'imerso', 'perverso',
+        'mar', 'ar', 'olhar', 'estar', 'andar', 'voar', 'calhar',
+        'barba', 'rebarba', 'erva', 'reserva', 'conserva', 'observa', 'preserva', 'deserva', 'verba', 'erba', 'curva', 'nerva', 'turva', 'erva-doce', 'erva-mate', 'erva-cidreira'
       ];
-      return generic.filter((item) => item !== w && (item.endsWith(ending) || item.endsWith(w.slice(-1)))).slice(0, 12);
+
+      const suffix3 = normalizedWord.slice(-3);
+      const suffix2 = normalizedWord.slice(-2);
+
+      const scored = generic
+        .filter((item) => item.toLowerCase() !== w)
+        .map((item) => {
+          const nItem = normalizeEnding(item);
+          let score = 0;
+          if (suffix3.length >= 3 && nItem.endsWith(suffix3)) score = 3;
+          else if (suffix2.length >= 2 && nItem.endsWith(suffix2)) score = 2;
+          return { item, score };
+        })
+        .filter((entry) => entry.score >= 2)
+        .sort((a, b) => b.score - a.score || a.item.localeCompare(b.item, 'pt-BR'));
+
+      // Se a palavra tiver consulta remota pendente/cacheada, mescla rimas encontradas no dicionário
+      const remoteCache = window.__brechaRhymeCache || (window.__brechaRhymeCache = {});
+      if (Array.isArray(remoteCache[w]) && remoteCache[w].length > 0) {
+        const merged = Array.from(new Set([...remoteCache[w], ...scored.map((e) => e.item)]));
+        return merged.slice(0, 16);
+      }
+
+      if (!remoteCache[w] && typeof fetch === 'function') {
+        remoteCache[w] = [];
+        const suffixQuery = normalizedWord.slice(-Math.min(4, normalizedWord.length));
+        fetch(`https://api.datamuse.com/words?sp=*${encodeURIComponent(suffixQuery)}&v=pt&max=16`)
+          .then((res) => (res.ok ? res.json() : []))
+          .then((items) => {
+            if (!Array.isArray(items)) return;
+            const words = items
+              .map((it) => String(it && it.word ? it.word : '').trim().toLowerCase())
+              .filter((cand) => cand && cand !== w && /^[a-zà-öø-ÿ-]+$/i.test(cand));
+            if (words.length > 0) {
+              remoteCache[w] = Array.from(new Set(words)).slice(0, 14);
+              if (getActiveWordAtCursor() === w) {
+                renderRhymesForWord(w);
+              }
+            }
+          })
+          .catch(() => {});
+      }
+
+      return scored.slice(0, 12).map((entry) => entry.item);
     }
 
     function getSynonymsForWord(word) {
