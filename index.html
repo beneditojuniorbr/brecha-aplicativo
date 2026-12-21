@@ -3508,7 +3508,11 @@
             btn.type = 'button';
             btn.className = 'px-3 py-1 rounded-full text-[11px] font-medium bg-accent text-white hover:opacity-90 transition cursor-pointer shrink-0';
             btn.textContent = 'Ativar';
-            btn.onclick = () => activateReceivedGift(gift.id);
+            btn.addEventListener('click', (e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              activateReceivedGift(gift.id);
+            });
             row.appendChild(btn);
           }
 
@@ -3544,20 +3548,23 @@
       gift.expiresAt = now + durationMs;
       gift.cooldown24hUntil = now + durationMs + GIFT_COOLDOWN_24H_MS;
 
-      if (gift.id === 'gift_brecha_pro_1h') {
+      if (gift.id && gift.id.startsWith('gift_brecha_pro_1h')) {
         appState.dailyProTrial.expiresAt = gift.expiresAt;
         appState.dailyProTrial.durationMs = durationMs;
         appState.dailyProTrial.lastClaimDayKey = getLocalDayKey(now);
         appState.dailyProTrial.next24hAvailableAt = gift.cooldown24hUntil;
         appState.dailyProTrial.next12hGiftAt = null;
+        appState.dailyProTrial.giftBoxHasNews = false;
       }
 
       saveState();
       renderGiftDrawer();
       updateGiftIconCountdownUI();
+      updatePlansUI();
       updateWordUsageUI();
       updateHourglassViewUI();
       syncBrechaSidebarNotificationDot();
+      showToast('Brecha Pro ativado por 1 hora grátis!');
     }
 
     function openHourglassView() {
