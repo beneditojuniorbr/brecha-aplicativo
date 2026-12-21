@@ -3509,19 +3509,28 @@
             btn.className = 'px-3 py-1 rounded-full text-[11px] font-medium bg-accent text-white hover:opacity-90 transition cursor-pointer shrink-0';
             btn.textContent = 'Ativar';
             btn.dataset.giftId = String(gift.id || '');
-            btn.addEventListener('pointerdown', (e) => {
-              e.stopPropagation();
-            });
-            btn.addEventListener('click', (e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              activateReceivedGift(gift.id);
-            });
+            btn.dataset.activateGift = 'true';
             row.appendChild(btn);
           }
 
           listEl.appendChild(row);
         });
+      }
+
+      if (listEl.dataset.giftDelegateBound !== 'true') {
+        listEl.dataset.giftDelegateBound = 'true';
+        const handleGiftActivateEvent = (e) => {
+          const btn = e.target && e.target.closest ? e.target.closest('[data-activate-gift="true"]') : null;
+          if (!btn) return;
+          e.preventDefault();
+          e.stopPropagation();
+          activateReceivedGift(btn.dataset.giftId || '');
+        };
+        listEl.addEventListener('pointerdown', (e) => {
+          const btn = e.target && e.target.closest ? e.target.closest('[data-activate-gift="true"]') : null;
+          if (btn) e.stopPropagation();
+        });
+        listEl.addEventListener('click', handleGiftActivateEvent);
       }
 
       historyEl.innerHTML = '';
@@ -5591,6 +5600,9 @@
       }
 
       document.addEventListener('click', (e) => {
+        if (e.target && e.target.closest && e.target.closest('[data-activate-gift="true"]')) {
+          return;
+        }
         const spellPopover = document.getElementById('spell-suggestion-popover');
         if (spellPopover && !spellPopover.classList.contains('hidden') && !spellPopover.contains(e.target) && e.target !== editor) {
           closeSpellSuggestionPopover();
