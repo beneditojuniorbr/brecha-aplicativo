@@ -2267,22 +2267,129 @@
       if (normalizedWord.length < 2) return [];
 
       const generic = [
+        // -ar / -ear / -iar
         'amar', 'olhar', 'sonhar', 'brilhar', 'lembrar', 'voltar', 'cantar', 'lugar', 'pensar', 'deixar',
-        'luz', 'cruz', 'seduz', 'conduz', 'reluz',
-        'dor', 'flor', 'calor', 'amor', 'sabor', 'ardor', 'esplendor', 'furor',
+        'falar', 'andar', 'voar', 'chegar', 'passar', 'ficar', 'estar', 'andar', 'levar', 'achar',
+        'buscar', 'encontrar', 'esperar', 'guarda', 'guardar', 'mudar', 'cuidar', 'calmar', 'acalmar',
+        'mar', 'ar', 'lar', 'par', 'altar', 'pesar', 'olhar', 'pulsar', 'derramar', 'abraçar',
+        'caminhar', 'respirar', 'suspirar', 'despertar', 'descansar', 'atravessar', 'iluminar', 'transformar',
+        'clarear', 'marear', 'passear', 'desejar', 'beijar', 'navegar', 'mergulhar', 'acordar', 'recordar',
+        'silenciar', 'confiar', 'desafiar', 'guiar', 'criar', 'enviar', 'variar', 'brincar', 'dançar', 'lançar',
+        'começar', 'avançar', 'alcançar', 'escutar', 'contar', 'juntar', 'apontar', 'montar', 'notar', 'votar',
+        'tocar', 'trocar', 'jogar', 'secar', 'molhar', 'cortar', 'soltar', 'notar', 'roubar', 'derrubar',
+        'encantar', 'espantar', 'levantar', 'ajudar', 'estudar', 'saudar', 'duvidar', 'gritar', 'evitar', 'imitar',
+        'agitar', 'habitar', 'limitar', 'meditar', 'recitar', 'citar', 'pular', 'rolar', 'solar', 'polar', 'lunar',
+        'calar', 'alar', 'estalar', 'exalar', 'falar', 'embalar', 'abalar', 'igualar', 'instalar', 'sinalar',
+        // -er
+        'ser', 'ver', 'ter', 'ler', 'crer', 'viver', 'morrer', 'correr', 'crescer', 'nascer',
+        'dizer', 'fazer', 'trazer', 'saber', 'caber', 'haver', 'poder', 'querer', 'temer', 'tremer',
+        'perder', 'vencer', 'descer', 'esquecer', 'amanhecer', 'anoitecer', 'florescer', 'aparecer', 'permanecer',
+        'merecer', 'conhecer', 'reconhecer', 'entender', 'aprender', 'prender', 'acender', 'defender', 'estender',
+        'responder', 'esconder', 'sorver', 'envolver', 'resolver', 'devolver', 'escrever', 'beber', 'receber',
+        'perceber', 'conceber', 'dever', 'mover', 'chover', 'comer', 'prometer', 'bater', 'ceder', 'render',
+        // -ir
+        'ir', 'vir', 'rir', 'sair', 'cair', 'fugir', 'seguir', 'sentir', 'mentir', 'partir',
+        'dormir', 'sorrir', 'abrir', 'cobrir', 'subir', 'sumir', 'ouvir', 'servir', 'ferir', 'unir',
+        'reunir', 'surgir', 'fluir', 'construir', 'destruir', 'dividir', 'decidir', 'insistir', 'resistir',
+        'existir', 'persistir', 'desistir', 'assistir', 'permitir', 'admitir', 'emitir', 'transmitir', 'repetir',
+        'refletir', 'garantir', 'consentir', 'descobrir', 'encobrir', 'colorir', 'florir', 'nutrir', 'curtir',
+        // -or / -our
+        'dor', 'flor', 'calor', 'amor', 'sabor', 'ardor', 'esplendor', 'furor', 'favor', 'cor',
+        'valor', 'humor', 'temor', 'rumor', 'pudor', 'vigor', 'rigor', 'suor', 'vapor', 'horror',
+        'terror', 'clamor', 'louvor', 'primor', 'torpor', 'dulçor', 'frescor', 'fulgor', 'pavor', 'rancor',
+        'senhor', 'doutor', 'autor', 'pintor', 'cantor', 'ator', 'leitor', 'escritor', 'motor', 'fator',
+        'melhor', 'pior', 'maior', 'menor', 'interior', 'exterior', 'anterior', 'posterior', 'superior', 'inferior',
+        // -uz / -oz / -az / -iz
+        'luz', 'cruz', 'seduz', 'conduz', 'reluz', 'traduz', 'produz', 'reduz', 'deduz', 'induz', 'capuz', 'avestruz',
+        'voz', 'noz', 'foz', 'algos', 'feroz', 'veloz', 'atroz', 'precoz', 'sóz', 'após', 'nós', 'vós', 'pós',
+        'paz', 'faz', 'traz', 'capaz', 'rapaz', 'fugaz', 'tenaz', 'voraz', 'eficaz', 'sagaz', 'mordaz', 'vivaz', 'audaz',
+        'demais', 'jamais', 'cais', 'mais', 'sais', 'pais', 'reais', 'finais', 'sinais', 'iguais', 'locais', 'mortais',
+        'raiz', 'feliz', 'diz', 'nariz', 'cicatriz', 'matriz', 'atriz', 'juiz', 'verniz', 'matiz', 'giz', 'aprendiz',
+        // -ão / -ões / -ãos
         'coração', 'paixão', 'solidão', 'canção', 'ilusão', 'razão', 'mão', 'chão', 'perdão', 'clarão',
-        'vida', 'ferida', 'partida', 'querida', 'perdida', 'saída', 'acolhida', 'despedida',
-        'tempo', 'vento', 'sentimento', 'pensamento', 'momento', 'lamento', 'alento', 'lento',
-        'alma', 'calma', 'palma',
-        'céu', 'véu', 'léu', 'troféu', 'chapéu',
-        'fim', 'mim', 'assim', 'jardim', 'enfim', 'ruim',
-        'paz', 'faz', 'traz', 'demais', 'jamais', 'cais', 'mais', 'capaz',
-        'noite', 'açoite', 'ponte', 'fonte', 'horizonte',
+        'pão', 'não', 'são', 'vão', 'irmão', 'verão', 'inverno', 'portão', 'balão', 'violão', 'trovo', 'trovão',
+        'emoção', 'ação', 'nação', 'oração', 'visão', 'missão', 'lição', 'noção', 'porção', 'opção', 'união',
+        'prisão', 'mansão', 'tensão', 'extensão', 'imensidão', 'multidão', 'gratidão', 'escuridão', 'direção',
+        'estação', 'criação', 'atenção', 'intenção', 'compreensão', 'recordação', 'inspiração', 'imaginação',
+        'salvação', 'devoção', 'sensação', 'vibração', 'pulsação', 'lembrança', 'esperança', 'confiança', 'aliança',
+        'corações', 'paixões', 'canções', 'ilusões', 'razões', 'emoções', 'orações', 'visões', 'missões', 'lições',
+        'mãos', 'chãos', 'irmãos', 'grãos', 'vãos', 'sãos', 'pagãos', 'cidadãos', 'cristãos', 'órgãos',
+        // -ada / -ida / -uda / -eda / -oda
+        'vida', 'ferida', 'partida', 'querida', 'perdida', 'saída', 'acolhida', 'despedida', 'comida', 'bebida',
+        'avenida', 'corrida', 'subida', 'descida', 'medida', 'guarida', 'cida', 'lida', 'mida', 'pálida', 'sólida',
+        'estrada', 'jornada', 'madrugada', 'alvorada', 'chegada', 'morada', 'pousada', 'sacada', 'calçada', 'espalhada',
+        'amada', 'calada', 'parada', 'olhada', 'chamada', 'lembrada', 'guardada', 'sonhada', 'dourada', 'prateada',
+        'encantada', 'iluminada', 'apaixonada', 'cansada', 'sagrada', 'pintada', 'fechada', 'aberta', 'certa', 'deserta',
+        'muda', 'ajuda', 'cruda', 'duda', 'nuda', 'ruda', 'aguda', 'miúda', 'graúda', 'sisuda', 'sortuda', 'barriguda',
+        'seda', 'moeda', 'vereda', 'alameda', 'queda', 'reda', 'ceda', 'lêda', 'azeda', 'roeda',
+        'roda', 'moda', 'toda', 'boda', 'foda', 'poda', 'soda', 'coda', 'incômoda', 'cômoda',
+        // -ado / -ido / -udo / -edo / -odo
+        'lado', 'dado', 'fado', 'gado', 'estado', 'passado', 'futuro', 'recado', 'pecado', 'cuidado', 'calado',
+        'amado', 'guardado', 'lembrado', 'deixado', 'achado', 'fechado', 'parado', 'dourado', 'sagrado', 'cansado',
+        'sentido', 'perdido', 'querido', 'esquecido', 'vivido', 'ouvido', 'unido', 'ferido', 'nascido', 'crescido',
+        'sorriso', 'aviso', 'preciso', 'paraíso', 'juízo', 'iso', 'liso', 'piso', 'sizo', 'friso',
+        'tudo', 'mudo', 'escudo', 'estudo', 'agudo', 'miúdo', 'veludo', 'saúdo', 'conteúdo', 'sortudo',
+        'medo', 'segredo', 'enredo', 'dedo', 'cedo', 'brinquedo', 'rochedo', 'arvoredo', 'azedo', 'degredo',
+        'modo', 'todo', 'lodo', 'godo', 'cômodo', 'incômodo', 'período', 'método',
+        // -ento / -ente / -anto / -ante / -onto / -onte
+        'tempo', 'vento', 'sentimento', 'pensamento', 'momento', 'lamento', 'alento', 'lento', 'atento', 'vento',
+        'ento', 'dentro', 'centro', 'encontro', 'desencontro', 'vento', 'vento', 'tormento', 'juramento', 'testamento',
+        'gente', 'mente', 'frente', 'sente', 'quente', 'dente', 'ponte', 'fonte', 'horizonte', 'monte', 'conte',
+        'presente', 'ausente', 'doente', 'contente', 'silente', 'valente', 'corrente', 'semente', 'serpente', 'repente',
+        'canto', 'pranto', 'tanto', 'quanto', 'santo', 'manto', 'espanto', 'encanto', 'portanto', 'entanto', 'recanto',
+        'antes', 'instantes', 'distantes', 'constantes', 'brilhantes', 'errantes', 'amantes', 'gigantes', 'viajantes',
+        'tonto', 'ponto', 'conto', 'pronto', 'desconto', 'confronto', 'aponto', 'monto',
+        // -alma / -al / -el / -il / -ol / -ul
+        'alma', 'calma', 'palma', 'desalma', 'acalma', 'mal', 'sal', 'cal', 'tal', 'qual', 'real', 'ideal',
+        'leal', 'final', 'sinal', 'canal', 'jornal', 'natal', 'mortal', 'imortal', 'cristal', 'metal', 'postal',
+        'céu', 'véu', 'léu', 'troféu', 'chapéu', 'mel', 'fiel', 'infiel', 'cruel', 'papel', 'anel', 'pincel', 'cordel',
+        'hotel', 'pastel', 'túnel', 'nível', 'fácil', 'difícil', 'frágil', 'ágil', 'útil', 'fútil', 'sutil', 'gentil',
+        'perfil', 'abril', 'brasil', 'fuzil', 'varil', 'sol', 'farol', 'anzol', 'lençol', 'girassol', 'álcool', 'paiol',
+        'azul', 'sul', 'cônsul', 'baúl', 'taúl',
+        // -im / -em / -om / -um
+        'fim', 'mim', 'assim', 'jardim', 'enfim', 'ruim', 'cetim', 'clarim', 'marfim', 'querubim', 'serafim', 'alegrim',
+        'bem', 'tem', 'vem', 'sem', 'nem', 'além', 'também', 'alguém', 'ninguém', 'refém', 'viagem', 'paisagem', 'coragem',
+        'imagem', 'mensagem', 'passagem', 'miragem', 'bobagem', 'selvagem', 'vantagem', 'homenagem', 'personagem',
+        'som', 'bom', 'dom', 'tom', 'com', 'marrom', 'bombom', 'um', 'algum', 'nenhum', 'comum', 'jejum', 'atrum',
+        // -dade / -tade / -eza / -ura / -oria
         'saudade', 'verdade', 'cidade', 'vontade', 'idade', 'metade', 'eternidade', 'liberdade', 'felicidade',
-        'silêncio', 'ausência', 'essência', 'paciência', 'presença', 'consciência', 'vivência',
-        'verso', 'universo', 'disperso', 'imerso', 'perverso',
-        'mar', 'ar', 'olhar', 'estar', 'andar', 'voar', 'calhar',
-        'barba', 'rebarba', 'erva', 'reserva', 'conserva', 'observa', 'preserva', 'deserva', 'verba', 'erba', 'curva', 'nerva', 'turva', 'erva-doce', 'erva-mate', 'erva-cidreira'
+        'amizade', 'bondade', 'maldade', 'piedade', 'claridade', 'escuridão', 'humildade', 'vaidade', 'realidade',
+        'sociedade', 'serenidade', 'suavidade', 'imortalidade', 'dignidade', 'fraternidade', 'tempestade',
+        'beleza', 'tristeza', 'certeza', 'pureza', 'firmeza', 'grandeza', 'delicadeza', 'natureza', 'riqueza', 'pobreza',
+        'doçura', 'ternura', 'amargura', 'loucura', 'procura', 'altura', 'largura', 'escultura', 'pintura', 'leitura',
+        'escritura', 'ventura', 'aventura', 'criatura', 'figura', 'fura', 'cura', 'dura', 'pura', 'escura', 'segura',
+        'história', 'memória', 'glória', 'vitória', 'trajetória', 'euforia', 'alegoria', 'categoria', 'teoria',
+        // -ência / -ância / -ício / -ócio / -ácio
+        'silêncio', 'ausência', 'essência', 'paciência', 'presença', 'consciência', 'vivência', 'inocência',
+        'ciência', 'experiência', 'aparência', 'carência', 'urgência', 'cadência', 'residência', 'tendência',
+        'infância', 'distância', 'importância', 'elegância', 'fragrância', 'abundância', 'tolerância', 'ignorância',
+        'verso', 'universo', 'disperso', 'imerso', 'perverso', 'inverso', 'diverso', 'reverso', 'converso',
+        'noite', 'açoite', 'ponte', 'fonte', 'horizonte',
+        // -eira / -eiro / -inha / -inho
+        'beira', 'eira', 'feira', 'poeira', 'cadeira', 'ladeira', 'fronteira', 'bandeira', 'maneira', 'clareira',
+        'primeira', 'inteira', 'verdadeira', 'passageira', 'estrangeira', 'companheira', 'estrela', 'bela', 'tela', 'vela',
+        'janela', 'aquarela', 'sentinela', 'cautela', 'ela', 'nela', 'dela', 'bela', 'amarela', 'favela', 'capela',
+        'cheiro', 'primeiro', 'inteiro', 'verdadeiro', 'passageiro', 'estrangeiro', 'companheiro', 'travesseiro',
+        'canteiro', 'dinheiro', 'roteiro', 'espelho', 'joelho', 'conselho', 'vermelho', 'velho', 'aparelho', 'coelho',
+        'linha', 'minha', 'tinha', 'vinha', 'sozinha', 'rainha', 'espinha', 'andorinha', 'cozinha', 'vizinha', 'sardinha',
+        'caminho', 'carinho', 'sozinho', 'inho', 'ninho', 'vinho', 'espinho', 'moinho', 'vizinho', 'destino', 'menino',
+        // -arba / -erva / -urva / -erba / -orva (inclui rebarba)
+        'barba', 'rebarba', 'erva', 'reserva', 'conserva', 'observa', 'preserva', 'deserva', 'verba', 'erba',
+        'curva', 'nerva', 'turva', 'erva-doce', 'erva-mate', 'erva-cidreira', 'cerva', 'proserva', 'serva',
+        // Natureza, corpo, casa, sentimentos e cotidiano
+        'lua', 'rua', 'nua', 'sua', 'tua', 'crua', 'pua', 'continua', 'recua', 'atua', 'pontua',
+        'mar', 'sol', 'flor', 'cor', 'céu', 'chão', 'vento', 'chuva', 'nuvem', 'brisa', 'onda', 'praia',
+        'areia', 'pedra', 'rocha', 'terra', 'poeira', 'mata', 'folha', 'galho', 'raiz', 'semente', 'fruto',
+        'olho', 'boca', 'mão', 'pé', 'braço', 'peito', 'rosto', 'pele', 'sangue', 'osso', 'corpo', 'sombra',
+        'casa', 'porta', 'chave', 'muro', 'teto', 'quarto', 'cama', 'mesa', 'copo', 'prato', 'livro', 'carta',
+        'poema', 'tema', 'lema', 'gema', 'rema', 'sistema', 'problema', 'esquema', 'extrema', 'suprema', 'cinema',
+        'música', 'ritmo', 'eco', 'sussurro', 'grito', 'fogo', 'brasa', 'cinza', 'fumaça', 'chama', 'faísca',
+        'ouro', 'prata', 'ferro', 'bronze', 'vidro', 'espelho', 'seda', 'linho', 'pano', 'fio', 'laço', 'nó',
+        'abraço', 'espaço', 'compasso', 'cansaço', 'laço', 'traço', 'pedaço', 'aço', 'paço', 'maço', 'braço',
+        'tempo', 'hora', 'dia', 'tarde', 'manhã', 'madrugada', 'aurora', 'ocaso', 'crepúsculo', 'instante',
+        'eterno', 'inverno', 'caderno', 'governo', 'interno', 'externo', 'materno', 'paterno', 'fraterno', 'moderno',
+        'calmo', 'salmo', 'palmo', 'doce', 'foice', 'poche', 'forte', 'norte', 'sorte', 'morte', 'corte', 'porte',
+        'perto', 'certo', 'aberto', 'deserto', 'esperto', 'coberto', 'incerto', 'conserto', 'descoberto', 'experto'
       ];
 
       const suffix3 = normalizedWord.slice(-3);
@@ -2304,13 +2411,13 @@
       const remoteCache = window.__brechaRhymeCache || (window.__brechaRhymeCache = {});
       if (Array.isArray(remoteCache[w]) && remoteCache[w].length > 0) {
         const merged = Array.from(new Set([...remoteCache[w], ...scored.map((e) => e.item)]));
-        return merged.slice(0, 16);
+        return merged.slice(0, 28);
       }
 
       if (!remoteCache[w] && typeof fetch === 'function') {
         remoteCache[w] = [];
         const suffixQuery = normalizedWord.slice(-Math.min(4, normalizedWord.length));
-        fetch(`https://api.datamuse.com/words?sp=*${encodeURIComponent(suffixQuery)}&v=pt&max=16`)
+        fetch(`https://api.datamuse.com/words?sp=*${encodeURIComponent(suffixQuery)}&v=pt&max=40`)
           .then((res) => (res.ok ? res.json() : []))
           .then((items) => {
             if (!Array.isArray(items)) return;
@@ -2318,7 +2425,7 @@
               .map((it) => String(it && it.word ? it.word : '').trim().toLowerCase())
               .filter((cand) => cand && cand !== w && /^[a-zà-öø-ÿ-]+$/i.test(cand));
             if (words.length > 0) {
-              remoteCache[w] = Array.from(new Set(words)).slice(0, 14);
+              remoteCache[w] = Array.from(new Set(words)).slice(0, 24);
               if (getActiveWordAtCursor() === w) {
                 renderRhymesForWord(w);
               }
@@ -2327,7 +2434,7 @@
           .catch(() => {});
       }
 
-      return scored.slice(0, 12).map((entry) => entry.item);
+      return scored.slice(0, 20).map((entry) => entry.item);
     }
 
     function getSynonymsForWord(word) {
