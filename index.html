@@ -2440,14 +2440,215 @@
     function getSynonymsForWord(word) {
       const w = String(word || '').toLowerCase().trim();
       if (!w) return [];
+
+      const normalize = (str) =>
+        String(str || '')
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .toLowerCase()
+          .trim();
+
       const bank = {
-        saudade: ['nostalgia', 'melancolia', 'ausência', 'falta', 'lembrança'],
-        mar: ['oceano', 'onda', 'água', 'imenso', 'azul'],
-        noite: ['escuro', 'madrugada', 'sombra', 'luar', 'penumbra'],
-        silêncio: ['calma', 'quietude', 'mudez', 'paz', 'sossego'],
-        amor: ['afeto', 'paixão', 'carinho', 'ternura', 'querer']
+        saudade: ['nostalgia', 'melancolia', 'ausência', 'falta', 'lembrança', 'recordação', 'saudosismo', 'rememoração'],
+        mar: ['oceano', 'onda', 'água', 'pelago', 'maresia', 'maré', 'enseada', 'baía', 'abismo'],
+        noite: ['escuro', 'madrugada', 'sombra', 'luar', 'penumbra', 'anoitecer', 'escuridão', 'crepúsculo', 'trevas'],
+        silêncio: ['calma', 'quietude', 'mudez', 'paz', 'sossego', 'serenidade', 'mutismo', 'calmaria', 'silenciosidade'],
+        amor: ['afeto', 'paixão', 'carinho', 'ternura', 'querer', 'apego', 'devoção', 'predileção', 'estima'],
+        dor: ['sofrimento', 'mágoa', 'angústia', 'aflição', 'tormento', 'pesar', 'agonia', 'padecimento', 'suplício'],
+        felicidade: ['alegria', 'contentamento', 'júbilo', 'euforia', 'prazer', 'ventura', 'bem-estar', 'regozijo', 'satisfação'],
+        tristeza: ['melancolia', 'desânimo', 'amargura', 'desgosto', 'luto', 'abatimento', 'pesar', 'desolação', 'consternação'],
+        medo: ['receio', 'temor', 'pavor', 'apreensão', 'sustos', 'pânico', 'terror', 'espanto', 'sobressalto'],
+        coração: ['peito', 'alma', 'sentimento', 'afeto', 'ânimo', 'espírito', 'âmago', 'íntimo'],
+        vida: ['existência', 'vivência', 'jornada', 'caminhada', 'destino', 'tempo', 'percurso', 'trajetória'],
+        morte: ['fim', 'falecimento', 'partida', 'desenlace', 'eterno', 'silêncio', 'óbito', 'término', 'extinção'],
+        tempo: ['hora', 'instante', 'momento', 'período', 'época', 'duração', 'prazo', 'ciclo', 'fase'],
+        sonho: ['devaneio', 'ilusão', 'fantasia', 'desejo', 'ideal', 'visão', 'esperança', 'quimera', 'aspiração'],
+        luz: ['claridade', 'brilho', 'luminosidade', 'fulgor', 'resplendor', 'clarão', 'lume', 'lampejo', 'cintilação'],
+        sombra: ['penumbra', 'escuro', 'vulto', 'escuridão', 'abrigo', 'vestígio', 'silhueta', 'sombreado'],
+        vento: ['brisa', 'aragem', 'ventania', 'sopro', 'corrente', 'rajada', 'viração', 'vendaval', 'lufada'],
+        chuva: ['garoa', 'chuvisco', 'temporal', 'aguaceiro', 'tempestade', 'precipitação', 'tormenta', 'chuvada'],
+        casa: ['lar', 'morada', 'residência', 'habitação', 'abrigo', 'domicílio', 'teto', 'moradia', 'refúgio'],
+        caminho: ['estrada', 'trilha', 'rota', 'percurso', 'trajeto', 'vereda', 'senda', 'ataleio', 'rumo'],
+        olhar: ['vista', 'visão', 'mirada', 'olhadela', 'fita', 'contemplação', 'espiar', 'observar', 'fitar'],
+        falar: ['dizer', 'contar', 'conversar', 'expressar', 'pronunciar', 'comunicar', 'relatar', 'proferir', 'expor'],
+        amar: ['querer', 'adorar', 'gostar', 'estimar', 'idolatrar', 'apreciar', 'zelar', 'prezar', 'venerar'],
+        lembrar: ['recordar', 'memorizar', 'relembrar', 'evocar', 'rememorar', 'avivar', 'resgatar'],
+        esquecer: ['apagar', 'ignorar', 'omitir', 'deslembrar', 'deixar', 'olvida', 'olvidar', 'desconsiderar'],
+        chorar: ['lacrimejar', 'prantear', 'soluçar', 'lamentar', 'derramar', 'gotejar', 'lastimar'],
+        sorrir: ['rir', 'alegrar', 'regozijar', 'sorridente', 'contentar', 'gargalhar', 'iluminar'],
+        amigo: ['companheiro', 'camarada', 'parceiro', 'aliado', 'confidente', 'colega', 'irmão', 'camaradagem'],
+        verdade: ['realidade', 'fato', 'certeza', 'exatidão', 'sinceridade', 'autenticidade', 'veracidade', 'exato'],
+        mentira: ['falsidade', 'engano', 'farsa', 'inverdade', 'embuste', 'ilusão', 'logro', 'ficção'],
+        liberdade: ['autonomia', 'independência', 'emancipação', 'alforria', 'soberania', 'livre-arbítrio', 'desprendimento'],
+        paz: ['calmaria', 'tranquilidade', 'harmonia', 'serenidade', 'sossego', 'concórdia', 'bonança', 'repouso'],
+        solidão: ['isolamento', 'desamparo', 'abandono', 'retiro', 'ermo', 'afastamento', 'reclusão', 'deserto'],
+        beleza: ['formosura', 'encanto', 'graça', 'lindo', 'esplendor', 'elegância', 'estética', 'primor', 'fascínio'],
+        força: ['vigor', 'potência', 'energia', 'firmeza', 'resistência', 'coragem', 'poder', 'ímpeto', 'tenacidade'],
+        calma: ['serenidade', 'paciência', 'tranquilidade', 'mansidão', 'quietude', 'sossego', 'equilíbrio', 'fleuma'],
+        esperança: ['confiança', 'fé', 'expectativa', 'otimismo', 'ânimo', 'crença', 'perspectiva', 'alento'],
+        desejo: ['vontade', 'anseio', 'querer', 'aspiração', 'ambição', 'cobiça', 'apetência', 'ímpeto', 'inclinação'],
+        alma: ['espírito', 'essência', 'ânimo', 'ser', 'consciência', 'coração', 'psique', 'íntimo'],
+        corpo: ['físico', 'forma', 'matéria', 'organismo', 'figura', 'silhueta', 'estrutura', 'porte'],
+        rebarba: ['sobra', 'excesso', 'borda', 'aresta', 'saliência', 'resíduo', 'apara', 'rebarbo', 'resto'],
+        // Emoções e estados de espírito
+        raiva: ['ira', 'fúria', 'cólera', 'ódio', 'indignação', 'irritação', 'rancor', 'ressentimento', 'exasperação'],
+        coragem: ['bravura', 'ousadia', 'valentia', 'audácia', 'intrepidez', 'destemor', 'firmeza', 'arrojo', 'denodo'],
+        fraqueza: ['fragilidade', 'debilidade', 'vulnerabilidade', 'impotência', 'indolência', 'abatimento', 'frouxidão'],
+        calor: ['quentura', 'ardor', 'brasa', 'chama', 'fervor', 'morneza', 'aquecimento', 'abafamento'],
+        frio: ['gelado', 'gélido', 'frescor', 'frieza', 'arrefecimento', 'frigidez', 'friagem', 'calafrio'],
+        alegria: ['contentamento', 'jubilo', 'contente', 'animação', 'entusiasmo', 'contento', 'festa', 'euforia'],
+        angústia: ['aflição', 'aperto', 'ansiedade', 'tormento', 'sofrimento', 'desespero', 'desassossego', 'agonia'],
+        ansiedade: ['inquietação', 'nervosismo', 'aflição', 'impaciência', 'expectativa', 'desassossego', 'angústia'],
+        culpa: ['remorso', 'arrependimento', 'responsabilidade', 'falta', 'pecado', 'deslize', 'peso'],
+        orgulho: ['vaidade', 'soberba', 'altivez', 'brio', 'amor-próprio', 'dignidade', 'arrogo', 'presunção'],
+        humildade: ['modéstia', 'simplicidade', 'despretensão', 'submissão', 'singeleza', 'sobriedade'],
+        ciúme: ['inveja', 'desconfiança', 'possessividade', 'receio', 'despeito', 'suspeita', 'rivalidade'],
+        paixão: ['ardor', 'enamoramento', 'obsessão', 'entusiasmo', 'fervor', 'devoção', 'inclinação', 'fogo'],
+        ternura: ['carinho', 'meiguice', 'suavidade', 'doçura', 'afabilidade', 'benevolência', 'blandícia'],
+        melancolia: ['tristeza', 'nostalgia', 'saudade', 'abatimento', 'spleen', 'tristura', 'desânimo', 'languidez'],
+        paz: ['calmaria', 'tranquilidade', 'harmonia', 'serenidade', 'sossego', 'concórdia', 'bonança', 'repouso', 'trégua'],
+        // Natureza e elementos
+        sol: ['astro', 'luz', 'brilho', 'claridade', 'calor', 'dia', 'luminosidade', 'raio', 'fulgor'],
+        lua: ['astro', 'luar', 'satélite', 'noite', 'clarão', 'meia-lua', 'crescente', 'cheia'],
+        estrela: ['astro', 'luz', 'constelação', 'faísca', 'brilho', 'lume', 'luzeiro', 'celeste'],
+        céu: ['firmamento', 'abóbada', 'infinito', 'espaço', 'paraíso', 'horizonte', 'azul', 'éter'],
+        terra: ['solo', 'chão', 'planeta', 'mundo', 'terreno', 'poeira', 'gleba', 'pátria', 'torrão'],
+        água: ['líquido', 'chuva', 'mar', 'rio', 'lago', 'fonte', 'manancial', 'gota', 'enxurrada'],
+        fogo: ['chama', 'brasa', 'incêndio', 'calor', 'labareda', 'fogão', 'ardor', 'centelha', 'lume'],
+        flor: ['rosa', 'pétala', 'botão', 'floração', 'perfume', 'broto', 'arranjo', 'guirlanda'],
+        árvore: ['planta', 'tronco', 'vegetal', 'mata', 'bosque', 'floresta', 'arbusto', 'folhagem'],
+        pedra: ['rocha', 'rochedo', 'penedo', 'cascalho', 'seixo', 'mármore', 'granito', 'mineral'],
+        rio: ['riacho', 'córrego', 'corrente', 'curso', 'ribeirão', 'arroio', 'afluente', 'caudal'],
+        montanha: ['serra', 'monte', 'colina', 'cume', 'pico', 'morro', 'cordilheira', 'elevação'],
+        // Ações e verbos comuns
+        andar: ['caminhar', 'marchar', 'passear', 'percorrer', 'seguir', 'transitar', 'vagar', 'errar', 'deslocar'],
+        correr: ['disparar', 'acelerar', 'voar', 'galopar', 'precipitar', 'escapar', 'fugir', 'pressa'],
+        parar: ['cessar', 'interromper', 'suspender', 'estacar', 'reter', 'sustar', 'deter', 'encerrar'],
+        pensar: ['refletir', 'meditar', 'raciocinar', 'ponderar', 'considerar', 'cogitar', 'imaginar', 'avaliar'],
+        sentir: ['perceber', 'notar', 'experimentar', 'vivenciar', 'pressentir', 'intuir', 'captar', 'sofrer'],
+        ver: ['enxergar', 'observar', 'olhar', 'avistar', 'contemplar', 'notar', 'perceber', 'mirar', 'vislumbrar'],
+        ouvir: ['escutar', 'perceber', 'atender', 'auscultar', 'captar', 'prestar atenção'],
+        escrever: ['redigir', 'anotar', 'registrar', 'compor', 'traçar', 'inscrever', 'lavrar', 'rabiscar'],
+        ler: ['percorrer', 'decifrar', 'estudar', 'folhear', 'consultar', 'interpretar', 'declamar'],
+        sonhar: ['devanear', 'imaginar', 'fantasiar', 'aspirar', 'idealizar', 'almejar', 'cobiçar'],
+        mudar: ['alterar', 'transformar', 'modificar', 'trocar', 'variar', 'renovar', 'converter', 'transmutar'],
+        criar: ['inventar', 'produzir', 'gerar', 'elaborar', 'originar', 'conceber', 'fundar', 'fazer'],
+        perder: ['extravio', 'extraviar', 'deixar', 'sumir', 'esquecer', 'malograr', 'sucumbir', 'ceder'],
+        ganhar: ['obter', 'conquistar', 'alcançar', 'lucrar', 'vencer', 'adquirir', 'receber', 'auferir'],
+        ajudar: ['auxiliar', 'apoiar', 'socorrer', 'assistir', 'amparar', 'favorecer', 'colaborar', 'cooperar'],
+        guardar: ['conservar', 'preservar', 'manter', 'proteger', 'arquivar', 'reservar', 'depositar', 'reter'],
+        esperar: ['aguardar', 'confiar', 'prever', 'antecipar', 'demorar', 'permanecer', 'suster'],
+        voltar: ['retornar', 'regressar', 'tornar', 'reaparecer', 'retroceder', 'reverter'],
+        partir: ['sair', 'ir', 'deixar', 'ausentar', 'iniciar', 'começar', 'quebrar', 'dividir', 'fender'],
+        chegar: ['alcançar', 'atingir', 'aportar', 'comparecer', 'aparecer', 'advir', 'vir'],
+        abrir: ['descerrar', 'desfechar', 'destrancar', 'expor', 'iniciar', 'inaugurar', 'expandir', 'franquear'],
+        fechar: ['encerrar', 'trancar', 'vedar', 'cerrar', 'concluir', 'lacrar', 'tapar', 'finalizar'],
+        começar: ['iniciar', 'principiar', 'inaugurar', 'abrir', 'estrear', 'encetar', 'deflagrar', 'partir'],
+        terminar: ['acabar', 'concluir', 'finalizar', 'encerrar', 'findar', 'cessar', 'ultimar', 'completar'],
+        querer: ['desejar', 'almejar', 'pretender', 'ambicionar', 'estimar', 'gostar', 'amar', 'exigir'],
+        poder: ['conseguir', 'capacidade', 'força', 'autoridade', 'faculdade', 'alcançar', 'lograr'],
+        saber: ['conhecer', 'entender', 'compreender', 'dominar', 'informar', 'scire', 'ciência', 'sabedoria'],
+        // Adjetivos e qualidades
+        bom: ['ótimo', 'excelente', 'benigno', 'bondoso', 'generoso', 'positivo', 'adequado', 'digno', 'nobre'],
+        ruim: ['mau', 'péssimo', 'terrível', 'precário', 'inadequado', 'nocivo', 'nefasto', 'pobre', 'defeituoso'],
+        grande: ['enorme', 'vasto', 'amplo', 'immenso', 'imenso', 'gigante', 'grandioso', 'extenso', 'magnânimo'],
+        pequeno: ['miúdo', 'diminuto', 'ínfimo', 'reduzido', 'curto', 'modesto', 'singelo', 'exíguo', 'breve'],
+        bonito: ['belo', 'lindo', 'formoso', 'atraente', 'encantador', 'gracioso', 'elegante', 'primoroso'],
+        feio: ['horrível', 'grotesco', 'disforme', 'desagradável', 'repulsivo', 'tosco', 'deformado'],
+        forte: ['robusto', 'vigoroso', 'potente', 'resistente', 'firme', 'intenso', 'sólido', 'robusto', 'valente'],
+        fraco: ['frágil', 'débil', 'vulnerável', 'delgado', 'tênue', 'abatido', 'languido', 'ineficaz'],
+        rápido: ['veloz', 'ligeiro', 'célere', 'ágil', 'imediato', 'repentino', 'apressado', 'breve'],
+        lento: ['devagar', 'vagaroso', 'moroso', 'pausado', 'tardio', 'arrastado', 'calmante'],
+        claro: ['luminoso', 'nítido', 'evidente', 'transparente', 'pálido', 'limpido', 'límpido', 'manifesto'],
+        escuro: ['sombrio', 'opaco', 'turvo', 'tenebroso', 'negro', 'apagado', 'enevoado', 'tétrico'],
+        certo: ['exato', 'correto', 'preciso', 'seguro', 'verdadeiro', 'inquestionável', 'evidente'],
+        errado: ['incorreto', 'equivocado', 'inexato', 'falso', 'falho', 'indevido', 'transviado'],
+        novo: ['recente', 'moderno', 'inédito', 'renovado', 'atual', 'jovem', 'novato', 'fresco'],
+        velho: ['antigo', 'idoso', 'arcaico', 'veterano', 'usado', 'obsoleto', 'caduco', 'ancião'],
+        feliz: ['alegre', 'contente', 'satisfeito', 'radiante', 'jovial', 'afortunado', 'dichoso', 'bem-aventurado'],
+        triste: ['melancólico', 'abatido', 'desanimado', 'sombrio', 'amargurado', 'desolado', 'choroso', 'taciturno'],
+        calmo: ['tranquilo', 'sereno', 'pacífico', 'sossegado', 'plácido', 'equilibrado', 'manso', 'imperturbável'],
+        dificil: ['difícil', 'árduo', 'complicado', 'penoso', 'complexo', 'custoso', 'laborioso', 'intrincado'],
+        facil: ['fácil', 'simples', 'descomplicado', 'acessível', 'leve', 'claro', 'natural', 'cômodo'],
+        doce: ['suave', 'meigo', 'tenro', 'açucarado', 'agradável', 'amável', 'benigno', 'brando'],
+        amargo: ['ácido', 'acerbo', 'cruel', 'penoso', 'duro', 'triste', 'azedo', 'agressivo'],
+        // Conceitos e abstratos
+        ideia: ['pensamento', 'conceito', 'noção', 'concepção', 'plano', 'projeto', 'sugestão', 'intuição'],
+        palavra: ['termo', 'vocábulo', 'expressão', 'fala', 'verbo', 'termo', 'dizer', 'promessa'],
+        silencio: ['silêncio', 'calma', 'quietude', 'mudez', 'paz', 'sossego', 'serenidade'],
+        historia: ['história', 'relato', 'narrativa', 'crônica', 'memória', 'trajetória', 'conto', 'lenda'],
+        memoria: ['memória', 'lembrança', 'recordação', 'reminiscência', 'retenção', 'evocação'],
+        segredo: ['mistério', 'arcano', 'confidência', 'enigma', 'oculto', 'sigilo', 'discrição'],
+        destino: ['sina', 'fado', 'sorte', 'futuro', 'rumo', 'finalidade', 'desfecho', 'vocação'],
+        sorte: ['acaso', 'fortuna', 'destino', 'felicidade', 'boa-ventura', 'providência', 'fado'],
+        erro: ['falha', 'engano', 'equívoco', 'deslize', 'falta', 'desacerto', 'tropeço', 'imperfeição'],
+        acerto: ['êxito', 'sucesso', 'correção', 'precisão', 'exatidão', 'vitória', 'triunfo'],
+        inicio: ['início', 'começo', 'princípio', 'abertura', 'origem', 'partida', 'gênese', 'aurora'],
+        fim: ['término', 'final', 'conclusão', 'desfecho', 'encerramento', 'extremo', 'limite', 'ocaso'],
+        parte: ['fração', 'pedaço', 'trecho', 'segmento', 'porção', 'parcela', 'fragmento', 'elemento'],
+        todo: ['inteiro', 'completo', 'totalidade', 'conjunto', 'global', 'pleno', 'universal'],
+        coisa: ['objeto', 'item', 'assunto', 'questão', 'elemento', 'fato', 'ser', 'artefato'],
+        lugar: ['local', 'sítio', 'espaço', 'ponto', 'ambiente', 'cenário', 'paragem', 'território'],
+        mundo: ['planeta', 'globo', 'terra', 'universo', 'cosmos', 'sociedade', 'humanidade'],
+        pessoa: ['indivíduo', 'ser', 'sujeito', 'gente', 'figura', 'ente', 'alguém', 'criatura'],
+        olho: ['vista', 'visão', 'olhar', 'pupila', 'íris', 'mirada', 'globo ocular'],
+        voz: ['som', 'tom', 'timbre', 'fala', 'canto', 'eco', 'sussurro', 'clamor', 'brado'],
+        musica: ['música', 'melodia', 'canção', 'harmonia', 'som', 'ritmo', 'sintonia', 'toada', 'canto'],
+        poesia: ['poema', 'verso', 'lírica', 'arte', 'estrofe', 'rima', 'ode', 'canto', 'soneto'],
+        verso: ['linha', 'poesia', 'rima', 'estrofe', 'canto', 'métrica', 'poema', 'trova'],
+        eterno: ['perpétuo', 'infinito', 'imortal', 'permanente', 'perene', 'sempiterno', 'infindável'],
+        passageiro: ['efêmero', 'transitório', 'breve', 'fugaz', 'temporário', 'momentâneo', 'volátil']
       };
-      return bank[w] || ['sentimento', 'verso', 'imagem', 'sombra', 'eco', 'brisa'];
+
+      const nw = normalize(w);
+
+      // 1. Busca direta no banco local
+      if (bank[w]) return bank[w];
+
+      for (const [key, list] of Object.entries(bank)) {
+        if (normalize(key) === nw) return list;
+      }
+
+      // 2. Busca reversa: se a palavra-alvo estiver dentro de algum grupo de sinônimos
+      const related = new Set();
+      for (const [key, list] of Object.entries(bank)) {
+        if (list.some((item) => normalize(item) === nw)) {
+          related.add(key);
+          list.forEach((item) => {
+            if (normalize(item) !== nw) related.add(item);
+          });
+        }
+      }
+      if (related.size > 0) {
+        return Array.from(related).slice(0, 12);
+      }
+
+      // 3. Cache / consulta remota de sinônimos em português (Datamuse rel_syn)
+      const synCache = window.__brechaSynonymCache || (window.__brechaSynonymCache = {});
+      if (Array.isArray(synCache[w]) && synCache[w].length > 0) {
+        return synCache[w];
+      }
+
+      if (!synCache[w] && typeof fetch === 'function') {
+        synCache[w] = [];
+        fetch(`https://api.datamuse.com/words?rel_syn=${encodeURIComponent(w)}&v=pt&max=16`)
+          .then((res) => (res.ok ? res.json() : []))
+          .then((items) => {
+            if (!Array.isArray(items)) return;
+            const words = items
+              .map((it) => String(it && it.word ? it.word : '').trim().toLowerCase())
+              .filter((cand) => cand && normalize(cand) !== nw && /^[a-zà-öø-ÿ-]+$/i.test(cand));
+            if (words.length > 0) {
+              synCache[w] = Array.from(new Set(words)).slice(0, 12);
+              if (getActiveWordAtCursor() === w) {
+                renderRhymesForWord(w);
+              }
+            }
+          })
+          .catch(() => {});
+      }
+
+      return [];
     }
 
     function insertSuggestionWord(word) {
