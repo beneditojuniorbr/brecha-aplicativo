@@ -5438,6 +5438,27 @@
 
     function checkPendingCheckoutConfirmation() {
       try {
+        const params = new URLSearchParams(window.location.search || '');
+        const paymentParam = String(params.get('pagamento') || '').toLowerCase().trim();
+        const paymentPlanMap = {
+          pro: 'pro',
+          ultra: 'ultra',
+          sublime: 'ultra'
+        };
+
+        if (paymentPlanMap[paymentParam]) {
+          const targetPlan = paymentPlanMap[paymentParam];
+          try {
+            localStorage.removeItem(PENDING_CHECKOUT_KEY);
+          } catch (e) {}
+          selectPlan(targetPlan);
+          try {
+            const cleanUrl = `${window.location.origin}${window.location.pathname}${window.location.hash || ''}`;
+            window.history.replaceState({}, document.title, cleanUrl);
+          } catch (e) {}
+          return;
+        }
+
         const raw = localStorage.getItem(PENDING_CHECKOUT_KEY);
         if (!raw) return;
         const data = JSON.parse(raw);
