@@ -1722,7 +1722,7 @@
           <ul class="space-y-2.5 text-xs text-ink-muted dark:text-ink-darkMuted pt-3 border-t border-gray-200 dark:border-zinc-800">
             <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> Tudo do Plano Gratuito</li>
             <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> 10x mais rimas sugeridas</li>
-            <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> Sinônimos ilimitados</li>
+            <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> 10x mais sinônimos</li>
             <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> Refrescamento mais rápido</li>
             <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> Folhas ilimitadas no Caderno</li>
             <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> 720 palavras (refresca a cada 10 minutos)</li>
@@ -2266,6 +2266,44 @@
       const normalizedWord = normalizeEnding(w);
       if (normalizedWord.length < 2) return [];
 
+      // Coleta todas as palavras do dicionário de sinônimos para ampliar ao máximo o léxico de rimas
+      const synonymLexicon = (() => {
+        try {
+          const synSample = getSynonymsForWord('amor');
+          const collected = new Set(Array.isArray(synSample) ? synSample : []);
+          if (window.__brechaSynonymCache && typeof window.__brechaSynonymCache === 'object') {
+            Object.values(window.__brechaSynonymCache).forEach((arr) => {
+              if (Array.isArray(arr)) arr.forEach((item) => collected.add(item));
+            });
+          }
+          const extraBankWords = [
+            'nostalgia', 'melancolia', 'ausência', 'falta', 'lembrança', 'recordação', 'saudosismo', 'rememoração',
+            'oceano', 'onda', 'água', 'pelago', 'maresia', 'maré', 'enseada', 'baía', 'abismo',
+            'escuro', 'madrugada', 'sombra', 'luar', 'penumbra', 'anoitecer', 'escuridão', 'crepúsculo', 'trevas',
+            'calma', 'quietude', 'mudez', 'paz', 'sossego', 'serenidade', 'mutismo', 'calmaria', 'silenciosidade',
+            'afeto', 'paixão', 'carinho', 'ternura', 'querer', 'apego', 'devoção', 'predileção', 'estima',
+            'sofrimento', 'mágoa', 'angústia', 'aflição', 'tormento', 'pesar', 'agonia', 'padecimento', 'suplício',
+            'alegria', 'contentamento', 'júbilo', 'euforia', 'prazer', 'ventura', 'bem-estar', 'regozijo', 'satisfação',
+            'desânimo', 'amargura', 'desgosto', 'luto', 'abatimento', 'desolação', 'consternação',
+            'receio', 'temor', 'pavor', 'apreensão', 'sustos', 'pânico', 'terror', 'espanto', 'sobressalto',
+            'peito', 'alma', 'sentimento', 'ânimo', 'espírito', 'âmago', 'íntimo',
+            'existência', 'vivência', 'jornada', 'caminhada', 'destino', 'tempo', 'percurso', 'trajetória',
+            'claridade', 'brilho', 'luminosidade', 'fulgor', 'resplendor', 'clarão', 'lume', 'lampejo', 'cintilação',
+            'brisa', 'aragem', 'ventania', 'sopro', 'corrente', 'rajada', 'viração', 'vendaval', 'lufada',
+            'garoa', 'chuvisco', 'temporal', 'aguaceiro', 'tempestade', 'precipitação', 'tormenta', 'chuvada',
+            'lar', 'morada', 'residência', 'habitação', 'abrigo', 'domicílio', 'teto', 'moradia', 'refúgio',
+            'estrada', 'trilha', 'rota', 'vereda', 'senda', 'ataleio', 'rumo',
+            'vigília', 'serenidade', 'harmonia', 'concórdia', 'bonança', 'repouso', 'trégua',
+            'perpétuo', 'infinito', 'imortal', 'permanente', 'perene', 'sempiterno', 'infindável',
+            'efêmero', 'transitório', 'breve', 'fugaz', 'temporário', 'momentâneo', 'volátil'
+          ];
+          extraBankWords.forEach((item) => collected.add(item));
+          return Array.from(collected);
+        } catch (e) {
+          return [];
+        }
+      })();
+
       const generic = [
         // -ar / -ear / -iar
         'amar', 'olhar', 'sonhar', 'brilhar', 'lembrar', 'voltar', 'cantar', 'lugar', 'pensar', 'deixar',
@@ -2389,14 +2427,18 @@
         'tempo', 'hora', 'dia', 'tarde', 'manhã', 'madrugada', 'aurora', 'ocaso', 'crepúsculo', 'instante',
         'eterno', 'inverno', 'caderno', 'governo', 'interno', 'externo', 'materno', 'paterno', 'fraterno', 'moderno',
         'calmo', 'salmo', 'palmo', 'doce', 'foice', 'poche', 'forte', 'norte', 'sorte', 'morte', 'corte', 'porte',
-        'perto', 'certo', 'aberto', 'deserto', 'esperto', 'coberto', 'incerto', 'conserto', 'descoberto', 'experto'
+        'perto', 'certo', 'aberto', 'deserto', 'esperto', 'coberto', 'incerto', 'conserto', 'descoberto', 'experto',
+        ...synonymLexicon
       ];
 
       const suffix3 = normalizedWord.slice(-3);
       const suffix2 = normalizedWord.slice(-2);
 
-      const scored = generic
-        .filter((item) => item.toLowerCase() !== w)
+      const scored = Array.from(new Set(generic))
+        .filter((item) => {
+          const nItem = normalizeEnding(item);
+          return nItem && nItem !== normalizedWord && item.toLowerCase() !== w;
+        })
         .map((item) => {
           const nItem = normalizeEnding(item);
           let score = 0;
@@ -2411,21 +2453,24 @@
       const remoteCache = window.__brechaRhymeCache || (window.__brechaRhymeCache = {});
       if (Array.isArray(remoteCache[w]) && remoteCache[w].length > 0) {
         const merged = Array.from(new Set([...remoteCache[w], ...scored.map((e) => e.item)]));
-        return merged.slice(0, 28);
+        return merged.slice(0, 36);
       }
 
       if (!remoteCache[w] && typeof fetch === 'function') {
         remoteCache[w] = [];
         const suffixQuery = normalizedWord.slice(-Math.min(4, normalizedWord.length));
-        fetch(`https://api.datamuse.com/words?sp=*${encodeURIComponent(suffixQuery)}&v=pt&max=40`)
+        fetch(`https://api.datamuse.com/words?sp=*${encodeURIComponent(suffixQuery)}&v=pt&max=60`)
           .then((res) => (res.ok ? res.json() : []))
           .then((items) => {
             if (!Array.isArray(items)) return;
             const words = items
               .map((it) => String(it && it.word ? it.word : '').trim().toLowerCase())
-              .filter((cand) => cand && cand !== w && /^[a-zà-öø-ÿ-]+$/i.test(cand));
+              .filter((cand) => {
+                const nCand = normalizeEnding(cand);
+                return cand && nCand && nCand !== normalizedWord && cand !== w && /^[a-zà-öø-ÿ-]+$/i.test(cand);
+              });
             if (words.length > 0) {
-              remoteCache[w] = Array.from(new Set(words)).slice(0, 24);
+              remoteCache[w] = Array.from(new Set(words)).slice(0, 36);
               if (getActiveWordAtCursor() === w) {
                 renderRhymesForWord(w);
               }
@@ -2434,7 +2479,7 @@
           .catch(() => {});
       }
 
-      return scored.slice(0, 20).map((entry) => entry.item);
+      return scored.slice(0, 32).map((entry) => entry.item);
     }
 
     function getSynonymsForWord(word) {
@@ -2631,7 +2676,7 @@
 
       if (!synCache[w] && typeof fetch === 'function') {
         synCache[w] = [];
-        fetch(`https://api.datamuse.com/words?rel_syn=${encodeURIComponent(w)}&v=pt&max=16`)
+        fetch(`https://api.datamuse.com/words?rel_syn=${encodeURIComponent(w)}&v=pt&max=40`)
           .then((res) => (res.ok ? res.json() : []))
           .then((items) => {
             if (!Array.isArray(items)) return;
@@ -2639,7 +2684,7 @@
               .map((it) => String(it && it.word ? it.word : '').trim().toLowerCase())
               .filter((cand) => cand && normalize(cand) !== nw && /^[a-zà-öø-ÿ-]+$/i.test(cand));
             if (words.length > 0) {
-              synCache[w] = Array.from(new Set(words)).slice(0, 12);
+              synCache[w] = Array.from(new Set(words)).slice(0, 32);
               if (getActiveWordAtCursor() === w) {
                 renderRhymesForWord(w);
               }
@@ -2648,7 +2693,40 @@
           .catch(() => {});
       }
 
-      return [];
+      // 4. Varredura em todo o dicionário local (grupos, rimas em cache e prefixo/radical comum)
+      const fullDictionary = new Set();
+      Object.entries(bank).forEach(([key, list]) => {
+        fullDictionary.add(key);
+        if (Array.isArray(list)) list.forEach((item) => fullDictionary.add(item));
+      });
+      if (window.__brechaRhymeCache && typeof window.__brechaRhymeCache === 'object') {
+        Object.values(window.__brechaRhymeCache).forEach((list) => {
+          if (Array.isArray(list)) list.forEach((item) => fullDictionary.add(item));
+        });
+      }
+      Object.values(synCache).forEach((list) => {
+        if (Array.isArray(list)) list.forEach((item) => fullDictionary.add(item));
+      });
+
+      const stem = nw.length >= 4 ? nw.slice(0, nw.length - 1) : nw;
+      const prefix = nw.slice(0, Math.min(3, nw.length));
+      const matched = [];
+      const seenNorm = new Set([nw]);
+
+      fullDictionary.forEach((candidate) => {
+        const clean = String(candidate || '').trim().toLowerCase();
+        const nCand = normalize(clean);
+        if (!clean || !nCand || seenNorm.has(nCand)) return;
+        if (
+          (stem.length >= 3 && (nCand.startsWith(stem) || nw.startsWith(nCand.slice(0, Math.max(3, nCand.length - 1))))) ||
+          (prefix.length >= 3 && nCand.startsWith(prefix))
+        ) {
+          seenNorm.add(nCand);
+          matched.push(clean);
+        }
+      });
+
+      return matched.slice(0, 24);
     }
 
     function insertSuggestionWord(word) {
