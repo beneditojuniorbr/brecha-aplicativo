@@ -5459,16 +5459,17 @@
           return;
         }
 
-        const raw = localStorage.getItem(PENDING_CHECKOUT_KEY);
-        if (!raw) return;
-        const data = JSON.parse(raw);
-        if (data && data.targetPlan && Date.now() - (data.startedAt || 0) < 30 * 60 * 1000) {
+        // Garante que a abertura normal do Brecha comece sempre no plano Gratuito,
+        // limpando qualquer checkout pendente antigo salvo no localStorage.
+        try {
           localStorage.removeItem(PENDING_CHECKOUT_KEY);
-          showConfirmModal(
-            'Confirmar assinatura',
-            `Você concluiu o pagamento do ${PLAN_CONFIG[data.targetPlan]?.name || 'plano'}?`,
-            () => selectPlan(data.targetPlan)
-          );
+        } catch (e) {}
+        if (appState.plan !== 'free' && !isDailyTrialActive()) {
+          appState.plan = 'free';
+          saveState();
+          updatePlansUI();
+          updateWordUsageUI();
+          renderRhymesForWord(getActiveWordAtCursor());
         }
       } catch (e) {}
     }
