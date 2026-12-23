@@ -1988,6 +1988,9 @@
   <script>
     const STORAGE_KEY = 'brecha_app_state_v3';
     const TERMS_ACCEPTED_KEY = 'brecha_terms_accepted_v1';
+    const COOKIE_CONSENT_KEY = 'brecha_cookie_consent_v1';
+    const COOKIE_STATE_KEY = 'brecha_progress_meta_v1';
+    const COOKIE_MAX_AGE_SECONDS = 60 * 60 * 24 * 365; // 1 ano
     const PENDING_CHECKOUT_KEY = 'brecha_pending_checkout_v1';
     const BRECHA_APP_VERSION_KEY = 'brecha_app_version_snapshot_v1';
     const BRECHA_UPDATE_AVAILABLE_KEY = 'brecha_update_available_flag_v1';
@@ -2159,10 +2162,135 @@
       return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
     }
 
+    function setBrechaCookie(name, value, maxAgeSeconds = COOKIE_MAX_AGE_SECONDS) {
+      try {
+        const encoded = encodeURIComponent(String(value || ''));
+        document.cookie = `${name}=${encoded}; Max-Age=${maxAgeSeconds}; Path=/; SameSite=Lax`;
+      } catch (e) {}
+    }
+
+    function getBrechaCookie(name) {
+      try {
+        const target = `${name}=`;
+        const parts = document.cookie ? document.cookie.split(';') : [];
+        for (let i = 0; i < parts.length; i++) {
+          const item = parts[i].trim();
+          if (item.startsWith(target)) {
+            return decodeURIComponent(item.slice(target.length));
+          }
+        }
+      } catch (e) {}
+      return null;
+    }
+
+    function hasCookieConsent() {
+      try {
+        return localStorage.getItem(COOKIE_CONSENT_KEY) === 'accepted' || getBrechaCookie(COOKIE_CONSENT_KEY) === 'accepted';
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function acceptBrechaCookies() {
+      try {
+        localStorage.setItem(COOKIE_CONSENT_KEY, 'accepted');
+      } catch (e) {}
+      setBrechaCookie(COOKIE_CONSENT_KEY, 'accepted');
+      saveProgressCookie();
+      const banner = document.getElementById('cookie-consent-banner');
+      if (banner) banner.classList.add('hidden');
+      if (typeof showToast === 'function') {
+        showToast('Preferências de cookies salvas.');
+      }
+    }
+
+    function checkCookieConsentBanner() {
+      const banner = document.getElementById('cookie-consent-banner');
+      if (!banner) return;
+      if (hasCookieConsent()) {
+        banner.classList.add('hidden');
+      } else {
+        banner.classList.remove('hidden');
+      }
+    }
+
+    function saveProgressCookie() {
+      if (!hasCookieConsent()) return;
+      try {
+        const poemsMeta = Array.isArray(appState.poems)
+          ? appState.poems.slice(0, 12).map((p) => ({
+              id: p.id,
+              title: String(p.title || '').slice(0, 40),
+              updatedAt: Number(p.updatedAt || 0),
+              isFavorite: Boolean(p.isFavorite),
+              isUnread: Boolean(p.isUnread)
+            }))
+          : [];
+
+        const meta = {
+          theme: appState.theme || 'dark',
+          plan: appState.plan || 'free',
+          billingCycle: appState.billingCycle || 'monthly',
+          suggestionsOrder: appState.suggestionsOrder || 'rhymes',
+          currentPoemId: appState.currentPoemId || null,
+          wordUsage: {
+            count: Number(appState.wordUsage?.count || 0),
+            windowStart: appState.wordUsage?.windowStart || null,
+            lastWordTotal: Number(appState.wordUsage?.lastWordTotal || 0)
+          },
+          poemsMeta,
+          savedAt: Date.now()
+        };
+
+        let serialized = JSON.stringify(meta);
+        if (serialized.length > 3500) {
+          meta.poemsMeta = meta.poemsMeta.slice(0, 5);
+          serialized = JSON.stringify(meta);
+        }
+        setBrechaCookie(COOKIE_STATE_KEY, serialized);
+      } catch (e) {}
+    }
+
+    function restoreProgressFromCookieIfNeeded() {
+      try {
+        const rawCookie = getBrechaCookie(COOKIE_STATE_KEY);
+        if (!rawCookie) return;
+        const meta = JSON.parse(rawCookie);
+        if (!meta || typeof meta !== 'object') return;
+
+        if (!appState.theme && meta.theme) appState.theme = meta.theme;
+        if ((!appState.plan || appState.plan === 'free') && (meta.plan === 'pro' || meta.plan === 'ultra')) {
+          appState.plan = meta.plan;
+        }
+        if (meta.billingCycle) appState.billingCycle = meta.billingCycle;
+        if (meta.suggestionsOrder) appState.suggestionsOrder = meta.suggestionsOrder;
+        if (meta.wordUsage && typeof meta.wordUsage === 'object' && Number(appState.wordUsage?.count || 0) === 0) {
+          appState.wordUsage = {
+            ...appState.wordUsage,
+            ...meta.wordUsage
+          };
+        }
+        if (Array.isArray(meta.poemsMeta) && meta.poemsMeta.length > 0 && Array.isArray(appState.poems) && appState.poems.length === 0) {
+          appState.poems = meta.poemsMeta.map((p) => ({
+            id: p.id || ('poem_' + Date.now()),
+            title: p.title || '',
+            content: '',
+            updatedAt: p.updatedAt || Date.now(),
+            isFavorite: Boolean(p.isFavorite),
+            isUnread: Boolean(p.isUnread)
+          }));
+          if (meta.currentPoemId && appState.poems.some((p) => p.id === meta.currentPoemId)) {
+            appState.currentPoemId = meta.currentPoemId;
+          }
+        }
+      } catch (e) {}
+    }
+
     function saveState() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
       } catch (e) {}
+      saveProgressCookie();
     }
 
     function isDailyTrialActive() {
@@ -2218,6 +2346,8 @@
           }
         }
       } catch (e) {}
+
+      restoreProgressFromCookieIfNeeded();
 
       if (!Array.isArray(appState.poems) || appState.poems.length === 0) {
         const id = 'poem_' + Date.now();
@@ -6248,12 +6378,42 @@
         }
         const editor = document.getElementById('poem-editor');
         const pngModal = document.getElementById('png-frame-modal');
+        const plansView = document.getElementById('plans-view');
+        const hourglassView = document.getElementById('hourglass-view');
+        const giftDrawer = document.getElementById('gift-drawer-popover');
+        const rhymesContainer = document.getElementById('rhymes-container');
+        const poemsList = document.getElementById('poems-list');
+        const trashModal = document.getElementById('trash-modal');
         const target = e.target;
         const isInsideEditor = Boolean(editor && (target === editor || editor.contains(target)));
         const isInsidePngModal = Boolean(
           pngModal &&
           !pngModal.classList.contains('hidden') &&
           (target === pngModal || pngModal.contains(target))
+        );
+        const isInsidePlansView = Boolean(
+          plansView &&
+          !plansView.classList.contains('hidden') &&
+          (target === plansView || plansView.contains(target))
+        );
+        const isInsideHourglassView = Boolean(
+          hourglassView &&
+          !hourglassView.classList.contains('hidden') &&
+          (target === hourglassView || hourglassView.contains(target))
+        );
+        const isInsideGiftDrawer = Boolean(
+          giftDrawer &&
+          !giftDrawer.classList.contains('hidden') &&
+          (target === giftDrawer || giftDrawer.contains(target))
+        );
+        const isInsideTrashModal = Boolean(
+          trashModal &&
+          !trashModal.classList.contains('hidden') &&
+          (target === trashModal || trashModal.contains(target))
+        );
+        const isInsideScrollableList = Boolean(
+          (rhymesContainer && (target === rhymesContainer || rhymesContainer.contains(target))) ||
+          (poemsList && (target === poemsList || poemsList.contains(target)))
         );
         const resizeGrip = document.getElementById('panel-resize-grip');
         const isInsideResizeHandle = Boolean(resizeGrip && (target === resizeGrip || resizeGrip.contains(target)));
@@ -6264,7 +6424,14 @@
           return;
         }
 
-        if (isInsidePngModal) {
+        if (
+          isInsidePngModal ||
+          isInsidePlansView ||
+          isInsideHourglassView ||
+          isInsideGiftDrawer ||
+          isInsideTrashModal ||
+          isInsideScrollableList
+        ) {
           return;
         }
 
@@ -6280,13 +6447,34 @@
             splash.remove();
             checkFirstVisitTerms();
             checkPendingCheckoutConfirmation();
+            checkCookieConsentBanner();
           }, 320);
         }, 550);
       } else {
         checkFirstVisitTerms();
         checkPendingCheckoutConfirmation();
+        checkCookieConsentBanner();
       }
     });
   </script>
+
+  <!-- BANNER DISCRETO DE COOKIES PARA SALVAR PROGRESSO -->
+  <div
+    id="cookie-consent-banner"
+    class="hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-[68] w-[calc(100vw-2rem)] max-w-md rounded-2xl bg-paper-light/95 dark:bg-paper-darkSubtle/95 backdrop-blur-md border border-gray-200 dark:border-zinc-800 shadow-2xl px-4 py-3 flex items-center justify-between gap-3"
+    role="dialog"
+    aria-label="Aviso de cookies"
+  >
+    <p class="text-[11px] sm:text-xs text-ink-muted dark:text-ink-darkMuted leading-snug">
+      Usamos cookies para salvar seu progresso, suas folhas, preferências e o plano ativo.
+    </p>
+    <button
+      type="button"
+      onclick="acceptBrechaCookies()"
+      class="px-4 py-1.5 rounded-full text-xs font-medium bg-accent text-white hover:opacity-95 transition cursor-pointer shrink-0 whitespace-nowrap"
+    >
+      Aceitar
+    </button>
+  </div>
 </body>
 </html>
