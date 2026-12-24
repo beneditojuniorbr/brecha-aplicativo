@@ -590,13 +590,22 @@
   <!-- OVERLAY DE CONTAGEM REGRESSIVA INICIAL (3, 2, 1) DA TROVA RELÂMPAGO -->
   <div
     id="trova-precountdown-overlay"
-    class="fixed inset-0 z-[80] hidden items-center justify-center bg-blue-600 select-none"
+    class="fixed inset-0 z-[80] hidden flex-col items-center justify-center bg-blue-600 px-6 text-center select-none"
     aria-live="assertive"
   >
     <span
       id="trova-precountdown-number"
       class="trova-precount-number text-[8rem] sm:text-[11rem] leading-none tabular-nums"
     >3</span>
+    <div id="trova-theme-reveal-box" class="hidden max-w-4xl space-y-4 animate-rhyme">
+      <p class="text-xs sm:text-sm uppercase tracking-[0.22em] text-white/80 font-medium">
+        Tema sorteado
+      </p>
+      <h2
+        id="trova-theme-reveal-text"
+        class="font-serif text-4xl sm:text-6xl md:text-7xl font-medium text-white leading-tight"
+      ></h2>
+    </div>
   </div>
 
   <!-- TELA DE ABERTURA (SPLASH SCREEN) COM ./icon6.png -->
@@ -2168,6 +2177,7 @@
     let giftDrawerTimerId = null;
     let lightningTimerId = null;
     let trovaPreCountdownTimerId = null;
+    let trovaThemeRevealTimeoutId = null;
     let lightningState = {
       status: 'idle', // 'idle' | 'active' | 'locked'
       theme: '',
@@ -3601,8 +3611,8 @@
       }, 250);
     }
 
-    function startPoesiaRelampagoNow() {
-      const nextTheme = pickRandomLightningTheme(lightningState.lastTheme);
+    function startPoesiaRelampagoNow(nextTheme) {
+      const chosenTheme = nextTheme || pickRandomLightningTheme(lightningState.lastTheme);
       const editor = document.getElementById('poem-editor');
       const titleInput = document.getElementById('poem-title-input');
 
@@ -3627,8 +3637,8 @@
 
       lightningState = {
         status: 'active',
-        theme: nextTheme,
-        lastTheme: nextTheme,
+        theme: chosenTheme,
+        lastTheme: chosenTheme,
         endsAt: Date.now() + LIGHTNING_DURATION_SECONDS * 1000,
         poemId: current ? current.id : null,
         title: 'Poesia Relâmpago',
@@ -3647,21 +3657,38 @@
         clearInterval(trovaPreCountdownTimerId);
         trovaPreCountdownTimerId = null;
       }
+      if (trovaThemeRevealTimeoutId) {
+        clearTimeout(trovaThemeRevealTimeoutId);
+        trovaThemeRevealTimeoutId = null;
+      }
 
       const overlay = document.getElementById('trova-precountdown-overlay');
       const numberEl = document.getElementById('trova-precountdown-number');
+      const themeBox = document.getElementById('trova-theme-reveal-box');
+      const themeTextEl = document.getElementById('trova-theme-reveal-text');
+      const nextTheme = pickRandomLightningTheme(lightningState.lastTheme);
 
       if (!overlay || !numberEl) {
-        startPoesiaRelampagoNow();
+        startPoesiaRelampagoNow(nextTheme);
         return;
       }
 
       let count = 3;
       const showStep = (label) => {
+        if (themeBox) themeBox.classList.add('hidden');
+        numberEl.classList.remove('hidden');
         numberEl.textContent = String(label);
         numberEl.classList.remove('trova-precount-number');
         void numberEl.offsetWidth;
         numberEl.classList.add('trova-precount-number');
+      };
+
+      const finishOverlayAndStart = () => {
+        overlay.classList.add('hidden');
+        overlay.classList.remove('flex');
+        if (themeBox) themeBox.classList.add('hidden');
+        numberEl.classList.remove('hidden');
+        startPoesiaRelampagoNow(nextTheme);
       };
 
       showStep(count);
@@ -3677,11 +3704,15 @@
         } else {
           clearInterval(trovaPreCountdownTimerId);
           trovaPreCountdownTimerId = null;
-          overlay.classList.add('hidden');
-          overlay.classList.remove('flex');
-          startPoesiaRelampagoNow();
+
+          // Continua na tela azul exibindo o tema sorteado bem grande por 4,2 segundos
+          numberEl.classList.add('hidden');
+          if (themeTextEl) themeTextEl.textContent = nextTheme;
+          if (themeBox) themeBox.classList.remove('hidden');
+
+          trovaThemeRevealTimeoutId = setTimeout(finishOverlayAndStart, 4200);
         }
-      }, 900);
+      }, 950);
     }
 
     function restartPoesiaRelampago() {
@@ -3693,7 +3724,15 @@
         clearInterval(trovaPreCountdownTimerId);
         trovaPreCountdownTimerId = null;
       }
+      if (trovaThemeRevealTimeoutId) {
+        clearTimeout(trovaThemeRevealTimeoutId);
+        trovaThemeRevealTimeoutId = null;
+      }
       const overlay = document.getElementById('trova-precountdown-overlay');
+      const themeBox = document.getElementById('trova-theme-reveal-box');
+      const numberEl = document.getElementById('trova-precountdown-number');
+      if (themeBox) themeBox.classList.add('hidden');
+      if (numberEl) numberEl.classList.remove('hidden');
       if (overlay) {
         overlay.classList.add('hidden');
         overlay.classList.remove('flex');
