@@ -569,7 +569,7 @@
     .trova-precount-number {
       font-family: Arial, Helvetica, sans-serif;
       font-weight: 700;
-      color: #2563EB;
+      color: #FFFFFF;
       animation: trovaPreCountPop 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
     @keyframes trovaUrgentShakePulse {
@@ -580,7 +580,7 @@
       80% { transform: translateX(2px) scale(1); opacity: 1; }
     }
     .trova-urgent-alert {
-      color: #FACC15 !important;
+      color: #EF4444 !important;
       animation: trovaUrgentShakePulse 0.42s ease-in-out infinite;
     }
   </style>
@@ -590,7 +590,7 @@
   <!-- OVERLAY DE CONTAGEM REGRESSIVA INICIAL (3, 2, 1) DA TROVA RELÂMPAGO -->
   <div
     id="trova-precountdown-overlay"
-    class="fixed inset-0 z-[80] hidden items-center justify-center bg-paper-dark/95 backdrop-blur-sm select-none"
+    class="fixed inset-0 z-[80] hidden items-center justify-center bg-blue-600 select-none"
     aria-live="assertive"
   >
     <span
@@ -1160,6 +1160,14 @@
           <span id="ad-card-price" class="font-serif text-2xl font-medium text-ink-light dark:text-ink-dark">R$ 12,90</span>
           <span id="ad-card-period" class="text-xs text-ink-muted dark:text-ink-darkMuted">/ mês</span>
         </div>
+        <ul id="ad-card-benefits" class="space-y-2 text-xs text-ink-muted dark:text-ink-darkMuted pt-3 border-t border-gray-200 dark:border-zinc-800">
+          <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> Tudo do Plano Gratuito</li>
+          <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> 10x mais rimas sugeridas</li>
+          <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> 10x mais sinônimos</li>
+          <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> Refrescamento mais rápido</li>
+          <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> Folhas ilimitadas no Caderno</li>
+          <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> 720 palavras (refresca a cada 10 minutos)</li>
+        </ul>
       </div>
 
       <div class="pt-2 flex flex-col sm:flex-row items-center justify-between gap-2 border-t border-gray-200 dark:border-zinc-800">
@@ -1404,6 +1412,18 @@
 
       <!-- BOTÃO DE TEMA + BOTÃO ATUALIZAR NO CANTO SUPERIOR DIREITO -->
       <div class="fixed top-2.5 sm:top-2 right-3 z-40 flex items-center gap-2 sm:gap-2 pointer-events-auto">
+        <!-- Botão redondo azul: Poesia Relâmpago (3m00s) -->
+        <button
+          id="start-poesia-relampago-btn"
+          type="button"
+          onclick="startPoesiaRelampago()"
+          class="h-10 sm:h-8 px-3.5 sm:px-4 rounded-full bg-blue-600 text-white hover:bg-blue-700 text-xs font-semibold inline-flex items-center justify-center gap-1.5 shadow-sm transition cursor-pointer whitespace-nowrap"
+          title="Iniciar desafio Poesia Relâmpago (03:00)"
+        >
+          <span>⚡</span>
+          <span>Poesia Relâmpago</span>
+        </button>
+
         <!-- Botão de destaque: Iniciar Trova Relâmpago (temporariamente oculto) -->
         <button
           id="start-trova-relampago-btn"
@@ -1494,20 +1514,20 @@
       <!-- VISUALIZAÇÃO DO EDITOR POÉTICO -->
       <div id="editor-view" class="flex-1 flex flex-col overflow-hidden bg-paper-light dark:bg-paper-dark">
 
-        <!-- BANNER DO MODO POEMA RELÂMPAGO -->
+        <!-- BANNER DO MODO POESIA RELÂMPAGO (3m00s) -->
         <section
           id="lightning-mode-banner"
           aria-live="polite"
-          class="hidden shrink-0 w-full p-0 bg-red-600"
+          class="hidden shrink-0 w-full p-0 bg-blue-600"
         >
-          <div class="w-full bg-red-600 text-white px-4 py-3 sm:px-10 sm:py-3.5 shadow-md flex flex-col gap-2">
+          <div class="w-full bg-blue-600 text-white px-4 py-3 sm:px-10 sm:py-3.5 shadow-md flex flex-col gap-2">
             <div class="flex flex-wrap items-center justify-between gap-3">
               <div class="flex items-baseline gap-3 min-w-0">
                 <span
                   id="lightning-countdown-display"
                   class="font-mono text-3xl sm:text-4xl font-semibold tracking-tight tabular-nums leading-none text-white"
                 >
-                  01:30
+                  03:00
                 </span>
                 <span
                   id="lightning-status-badge"
@@ -1520,25 +1540,25 @@
                   id="lightning-download-btn"
                   type="button"
                   onclick="downloadLightningPoemPng()"
-                  class="hidden px-3.5 py-1.5 rounded-full text-xs font-medium bg-white text-red-700 hover:bg-red-50 transition cursor-pointer whitespace-nowrap"
+                  class="px-3.5 py-1.5 rounded-full text-xs font-medium bg-white text-blue-700 hover:bg-blue-50 transition cursor-pointer whitespace-nowrap"
                 >
-                  Baixar
+                  Baixar PR
                 </button>
                 <button
                   id="lightning-restart-btn"
                   type="button"
-                  onclick="restartTrovaRelampagoFlow()"
-                  class="hidden px-3.5 py-1.5 rounded-full text-xs font-medium bg-amber-400 text-zinc-950 hover:bg-amber-300 transition cursor-pointer whitespace-nowrap"
+                  onclick="restartPoesiaRelampago()"
+                  class="px-3.5 py-1.5 rounded-full text-xs font-medium bg-amber-400 text-zinc-950 hover:bg-amber-300 transition cursor-pointer whitespace-nowrap"
                 >
-                  Recomeçar
+                  Reiniciar
                 </button>
                 <button
                   id="lightning-discard-btn"
                   type="button"
-                  onclick="confirmDiscardLightningPoem()"
+                  onclick="exitPoesiaRelampago()"
                   class="px-3 py-1.5 rounded-full text-xs font-medium bg-black/20 hover:bg-black/30 text-white transition cursor-pointer whitespace-nowrap"
                 >
-                  CANCELAR
+                  Sair
                 </button>
               </div>
             </div>
@@ -1549,9 +1569,9 @@
                 <strong id="lightning-theme-display" class="font-serif font-medium text-white ml-1"></strong>
                 <span
                   id="lightning-final-title-badge"
-                  class="hidden ml-2 px-2 py-0.5 rounded-full text-[11px] font-medium bg-white text-red-700"
+                  class="hidden ml-2 px-2 py-0.5 rounded-full text-[11px] font-medium bg-white text-blue-700"
                 >
-                  Feito sob pressão
+                  Tempo esgotado
                 </span>
               </div>
               <span id="lightning-lock-notice" class="text-[11px] text-white/85">
@@ -2032,7 +2052,7 @@
     const BRECHA_APP_VERSION_KEY = 'brecha_app_version_snapshot_v1';
     const BRECHA_UPDATE_AVAILABLE_KEY = 'brecha_update_available_flag_v1';
     const LIGHTNING_STATE_KEY = 'brecha_lightning_poem_state_v1';
-    const LIGHTNING_DURATION_SECONDS = 130; // 02:10
+    const LIGHTNING_DURATION_SECONDS = 180; // 03:00
 
     const PLAN_CONFIG = {
       free: {
@@ -2069,36 +2089,20 @@
       sublime_yearly: 'ultra'
     };
     const LIGHTNING_THEMES = [
-      'A primeira mensagem que eu nunca enviei',
-      'O cheiro de café no fim da tarde',
-      'Saudade de um lugar onde ainda não voltei',
-      'Chuva que começa sem avisar na janela',
-      'O silêncio depois que a casa dorme',
-      'Guardar um segredo só pra você',
-      'Um abraço que resolveu o dia inteiro',
-      'O último minuto antes de partir',
-      'Rir sozinho lembrando do passado',
-      'Promessa feita no meio da madrugada',
-      'Quando o celular fica sem bateria na rua',
-      'O olhar que entregou tudo sem dizer nada',
-      'Voltar a pé ouvindo a música favorita',
-      'A cadeira vazia na mesa de domingo',
-      'Começar de novo numa segunda-feira',
-      'O medo doce de se apaixonar outra vez',
-      'Uma foto antiga encontrada na gaveta',
-      'O calor do sol no primeiro dia de inverno',
-      'Dizer "estou bem" pensando o contrário',
-      'A pressa da cidade vista de cima',
-      'O gosto da infância em um simples detalhe',
-      'Esperar alguém que talvez não chegue',
-      'A coragem de fechar um ciclo difícil',
-      'Uma carta para o meu eu do futuro',
-      'O eco de uma voz que marcou a vida',
-      'Olhar as estrelas e esquecer o relógio',
-      'O barulho do mar apagando os pensamentos',
-      'A beleza escondida nas pequenas rotinas',
-      'Trocar o orgulho pela paz de espírito',
-      'O instante exato em que tudo mudou'
+      'Cartas que nunca foram enviadas',
+      'Tempo em câmera lenta',
+      'Diálogo de surdos',
+      'Poesia de vitrine / lista de compras',
+      'O que sobra no fim do dia',
+      'O cansaço de ser "forte" o tempo todo',
+      'A mensagem apagada antes de enviar',
+      'Coisas que eu guardo sem motivo',
+      'A saudade de uma fase que nem foi tão boa assim',
+      'O alívio estranho de cancelar um compromisso',
+      'Quando alguém te elogia e você não sabe receber',
+      'Aquele segundo depois de uma despedida',
+      'Ser visto de verdade',
+      'O que eu aprendi tarde demais (e do jeito difícil)'
     ];
 
     let appState = {
@@ -3145,6 +3149,9 @@
 
       const w = String(word || '').trim().toLowerCase();
       const rhymesFirst = (appState.suggestionsOrder || 'rhymes') === 'rhymes';
+      const effectivePlanKey = isDailyTrialActive() ? 'pro' : (appState.plan || 'free');
+      const planCfg = PLAN_CONFIG[effectivePlanKey] || PLAN_CONFIG.free;
+      const limitReached = Number(appState.wordUsage?.count || 0) >= planCfg.wordLimit;
 
       if (primaryLabel) primaryLabel.textContent = rhymesFirst ? 'Rimas para:' : 'Sinônimos para:';
       if (secondaryLabel) secondaryLabel.textContent = rhymesFirst ? 'Sinônimos' : 'Rimas';
@@ -3173,8 +3180,10 @@
 
       const rhymes = getRhymesForWord(w);
       const synonyms = getSynonymsForWord(w);
-      const primaryItems = rhymesFirst ? rhymes : synonyms;
-      const secondaryItems = rhymesFirst ? synonyms : rhymes;
+      const cappedRhymes = limitReached ? rhymes.slice(0, 6) : rhymes;
+      const cappedSynonyms = limitReached ? synonyms.slice(0, 6) : synonyms;
+      const primaryItems = rhymesFirst ? cappedRhymes : cappedSynonyms;
+      const secondaryItems = rhymesFirst ? cappedSynonyms : cappedRhymes;
 
       if (emptyState) emptyState.classList.add('hidden');
       if (grid) {
@@ -3484,15 +3493,225 @@
     }
 
     function handleLightningPoemButtonClick() {
-      if (lightningState.status === 'active') {
-        confirmDiscardLightningPoem(() => beginLightningPoemChallenge());
+      startPoesiaRelampago();
+    }
+
+    function pickRandomLightningTheme(excludeTheme) {
+      const pool = LIGHTNING_THEMES.filter((t) => t !== excludeTheme);
+      const source = pool.length > 0 ? pool : LIGHTNING_THEMES;
+      return source[Math.floor(Math.random() * source.length)];
+    }
+
+    function formatLightningSeconds(totalSeconds) {
+      const clamped = Math.max(0, Math.ceil(totalSeconds));
+      const mins = Math.floor(clamped / 60);
+      const secs = clamped % 60;
+      return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    }
+
+    function syncLightningUI() {
+      const banner = document.getElementById('lightning-mode-banner');
+      const countdownEl = document.getElementById('lightning-countdown-display');
+      const themeEl = document.getElementById('lightning-theme-display');
+      const statusBadge = document.getElementById('lightning-status-badge');
+      const lockNotice = document.getElementById('lightning-lock-notice');
+      const finalBadge = document.getElementById('lightning-final-title-badge');
+      const titleInput = document.getElementById('poem-title-input');
+      const editor = document.getElementById('poem-editor');
+
+      if (!banner) return;
+
+      if (lightningState.status === 'idle') {
+        banner.classList.add('hidden');
+        if (titleInput) titleInput.readOnly = false;
+        if (editor) editor.readOnly = false;
         return;
       }
+
+      banner.classList.remove('hidden');
+      if (themeEl) themeEl.textContent = lightningState.theme || '';
+
       if (lightningState.status === 'locked') {
-        confirmDiscardLightningPoem(() => beginLightningPoemChallenge());
+        if (countdownEl) {
+          countdownEl.textContent = 'Seu tempo acabou!';
+          countdownEl.classList.remove('lightning-blink-urgent', 'trova-urgent-alert');
+          countdownEl.style.color = '#FFFFFF';
+        }
+        if (statusBadge) {
+          statusBadge.textContent = 'Bloqueado';
+          statusBadge.classList.remove('hidden');
+        }
+        if (finalBadge) finalBadge.classList.remove('hidden');
+        if (lockNotice) lockNotice.textContent = 'Tempo esgotado! Sua poesia foi bloqueada.';
+        if (titleInput) titleInput.readOnly = true;
+        if (editor) editor.readOnly = true;
         return;
       }
-      beginLightningPoemChallenge();
+
+      if (statusBadge) statusBadge.classList.add('hidden');
+      if (finalBadge) finalBadge.classList.add('hidden');
+      if (titleInput) titleInput.readOnly = false;
+      if (editor) editor.readOnly = false;
+
+      const remainingSeconds = Math.max(0, (Number(lightningState.endsAt || 0) - Date.now()) / 1000);
+      if (countdownEl) {
+        countdownEl.style.color = '';
+        countdownEl.textContent = formatLightningSeconds(remainingSeconds);
+        const isUrgent = remainingSeconds <= 15 && remainingSeconds > 0;
+        countdownEl.classList.toggle('lightning-blink-urgent', isUrgent);
+        countdownEl.classList.toggle('trova-urgent-alert', isUrgent);
+      }
+      if (lockNotice) {
+        lockNotice.textContent = remainingSeconds <= 15
+          ? 'Últimos 15 segundos! Finalize seu poema.'
+          : 'Escreva antes que o tempo acabe.';
+      }
+    }
+
+    function lockLightningPoemNow() {
+      if (lightningTimerId) {
+        clearInterval(lightningTimerId);
+        lightningTimerId = null;
+      }
+      const editor = document.getElementById('poem-editor');
+      lightningState.status = 'locked';
+      lightningState.content = editor ? String(editor.value || '') : lightningState.content;
+      lightningState.lockedAt = Date.now();
+      saveLightningState();
+      syncLightningUI();
+      showToast('Tempo esgotado! Sua poesia foi bloqueada.');
+    }
+
+    function startLightningTimerLoop() {
+      if (lightningTimerId) {
+        clearInterval(lightningTimerId);
+        lightningTimerId = null;
+      }
+      lightningTimerId = setInterval(() => {
+        if (lightningState.status !== 'active') {
+          clearInterval(lightningTimerId);
+          lightningTimerId = null;
+          return;
+        }
+        if (Date.now() >= Number(lightningState.endsAt || 0)) {
+          lockLightningPoemNow();
+          return;
+        }
+        syncLightningUI();
+      }, 250);
+    }
+
+    function startPoesiaRelampagoNow() {
+      const nextTheme = pickRandomLightningTheme(lightningState.lastTheme);
+      const editor = document.getElementById('poem-editor');
+      const titleInput = document.getElementById('poem-title-input');
+
+      if (titleInput) {
+        titleInput.readOnly = false;
+        titleInput.value = 'Poesia Relâmpago';
+      }
+      if (editor) {
+        editor.readOnly = false;
+        editor.value = '';
+        editor.focus();
+      }
+
+      const current = getCurrentPoem();
+      if (current) {
+        current.title = 'Poesia Relâmpago';
+        current.content = '';
+        current.updatedAt = Date.now();
+        saveState();
+        renderPoemsList();
+      }
+
+      lightningState = {
+        status: 'active',
+        theme: nextTheme,
+        lastTheme: nextTheme,
+        endsAt: Date.now() + LIGHTNING_DURATION_SECONDS * 1000,
+        poemId: current ? current.id : null,
+        title: 'Poesia Relâmpago',
+        content: '',
+        lockedAt: null
+      };
+      saveLightningState();
+      updateEditorMetricsAndRhymes();
+      syncLightningUI();
+      startLightningTimerLoop();
+      showToast('Poesia Relâmpago iniciada! 3 minutos valendo.');
+    }
+
+    function startPoesiaRelampago() {
+      if (trovaPreCountdownTimerId) {
+        clearInterval(trovaPreCountdownTimerId);
+        trovaPreCountdownTimerId = null;
+      }
+
+      const overlay = document.getElementById('trova-precountdown-overlay');
+      const numberEl = document.getElementById('trova-precountdown-number');
+
+      if (!overlay || !numberEl) {
+        startPoesiaRelampagoNow();
+        return;
+      }
+
+      let count = 3;
+      const showNumber = (n) => {
+        numberEl.textContent = String(n);
+        numberEl.classList.remove('trova-precount-number');
+        void numberEl.offsetWidth;
+        numberEl.classList.add('trova-precount-number');
+      };
+
+      showNumber(count);
+      overlay.classList.remove('hidden');
+      overlay.classList.add('flex');
+
+      trovaPreCountdownTimerId = setInterval(() => {
+        count -= 1;
+        if (count > 0) {
+          showNumber(count);
+        } else {
+          clearInterval(trovaPreCountdownTimerId);
+          trovaPreCountdownTimerId = null;
+          overlay.classList.add('hidden');
+          overlay.classList.remove('flex');
+          startPoesiaRelampagoNow();
+        }
+      }, 900);
+    }
+
+    function restartPoesiaRelampago() {
+      startPoesiaRelampago();
+    }
+
+    function exitPoesiaRelampago() {
+      if (trovaPreCountdownTimerId) {
+        clearInterval(trovaPreCountdownTimerId);
+        trovaPreCountdownTimerId = null;
+      }
+      const overlay = document.getElementById('trova-precountdown-overlay');
+      if (overlay) {
+        overlay.classList.add('hidden');
+        overlay.classList.remove('flex');
+      }
+      if (lightningTimerId) {
+        clearInterval(lightningTimerId);
+        lightningTimerId = null;
+      }
+      lightningState = {
+        status: 'idle',
+        theme: '',
+        lastTheme: lightningState.lastTheme || '',
+        endsAt: null,
+        poemId: null,
+        title: 'Poesia Relâmpago',
+        content: '',
+        lockedAt: null
+      };
+      saveLightningState();
+      syncLightningUI();
     }
 
     function handleUpdateButtonClick() {
