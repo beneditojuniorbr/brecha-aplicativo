@@ -616,6 +616,46 @@
   <!-- MODAL DE CONFIRMAÇÃO / NOTIFICAÇÃO -->
   <div id="toast-container" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col items-center gap-2"></div>
 
+  <!-- MODAL DA LIXEIRA -->
+  <div id="trash-modal" class="fixed inset-0 z-[70] hidden items-center justify-center bg-black/55 backdrop-blur-sm p-4">
+    <div class="bg-paper-light dark:bg-paper-darkSubtle border border-gray-200 dark:border-zinc-800 rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between gap-2 pb-2 border-b border-gray-200 dark:border-zinc-800">
+        <div>
+          <h3 class="font-serif text-lg font-medium text-ink-light dark:text-ink-dark">Lixeira</h3>
+          <p class="text-[11px] text-ink-muted dark:text-ink-darkMuted">Folhas excluídas ficam guardadas por até 30 dias.</p>
+        </div>
+        <button
+          type="button"
+          onclick="closeTrashModal()"
+          aria-label="Fechar lixeira"
+          class="w-8 h-8 rounded-full flex items-center justify-center text-xs text-ink-muted dark:text-ink-darkMuted hover:bg-neutral-100 dark:hover:bg-zinc-800 hover:text-ink-light dark:hover:text-ink-dark transition cursor-pointer shrink-0"
+        >
+          ✕
+        </button>
+      </div>
+
+      <div id="trash-poems-list" class="divide-y divide-neutral-100 dark:divide-zinc-800 max-h-72 overflow-y-auto pr-1"></div>
+
+      <div class="flex items-center justify-between gap-2 pt-2 border-t border-gray-200 dark:border-zinc-800">
+        <button
+          id="empty-trash-btn"
+          type="button"
+          onclick="emptyTrashConfirm()"
+          class="hidden px-4 py-2 rounded-full text-xs font-medium text-red-600 dark:text-red-400 hover:bg-red-500/10 transition cursor-pointer"
+        >
+          Esvaziar lixeira
+        </button>
+        <button
+          type="button"
+          onclick="closeTrashModal()"
+          class="ml-auto px-4 py-2 rounded-full text-xs font-medium text-ink-muted dark:text-ink-darkMuted hover:bg-gray-100 dark:hover:bg-zinc-800 transition cursor-pointer"
+        >
+          Fechar
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL DE LOGIN / CONTA (FIREBASE AUTH) -->
   <div id="auth-modal" class="fixed inset-0 z-[72] hidden items-center justify-center bg-black/55 backdrop-blur-sm p-4">
     <div class="bg-paper-light dark:bg-paper-darkSubtle border border-gray-200 dark:border-zinc-800 rounded-2xl max-w-sm w-full p-6 shadow-2xl space-y-5">
@@ -1913,7 +1953,6 @@
             <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> Rimas em tempo real</li>
             <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> Folhas ilimitadas no Caderno</li>
             <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> Exportação em texto (.txt)</li>
-            <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> Títulos liberados: Errante, Nostálgico, Insone, Silencioso, Intenso, Mãos frias, Apaixonado, Profundo e Elegante</li>
           </ul>
           <button id="btn-plan-free" onclick="selectPlan('free')" class="mt-2 w-full py-2.5 px-5 rounded-full text-xs font-medium bg-accent text-white hover:opacity-95 transition cursor-pointer">
             Plano atual
@@ -1944,7 +1983,6 @@
             <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> Refrescamento mais rápido</li>
             <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> Folhas ilimitadas no Caderno</li>
             <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> 720 palavras (refresca a cada 10 minutos)</li>
-            <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> Títulos liberado: Verso vivo, Soberano, Lúcido, Eterno e Pena de ouro</li>
           </ul>
           <button id="btn-plan-pro" onclick="openPixCheckout(plansBillingCycle === 'yearly' ? 'yearly' : 'monthly')" class="mt-2 w-full py-2.5 px-5 rounded-full text-xs font-medium bg-accent text-white hover:opacity-95 transition cursor-pointer">
             Testar grátis por 7 dias
@@ -1971,7 +2009,6 @@
           <ul class="space-y-2.5 text-xs text-ink-muted dark:text-ink-darkMuted pt-3 border-t border-gray-200 dark:border-zinc-800">
             <li class="text-[11px] font-semibold tracking-wide text-accent dark:text-accent-light">+ Produtividade</li>
             <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> Tudo do Brecha Pro incluído</li>
-            <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> Títulos liberado: Verso vivo, Soberano, Lúcido, Eterno e Pena de ouro</li>
             <li class="text-[11px] font-semibold tracking-wide text-accent dark:text-accent-light pt-1">+ Criatividade</li>
             <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> Expanda o limite do Caderno com prioridade</li>
             <li class="flex items-center gap-2"><span class="text-accent shrink-0">✓</span> Vocabulário raro</li>
