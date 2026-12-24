@@ -3657,21 +3657,23 @@
       }
 
       let count = 3;
-      const showNumber = (n) => {
-        numberEl.textContent = String(n);
+      const showStep = (label) => {
+        numberEl.textContent = String(label);
         numberEl.classList.remove('trova-precount-number');
         void numberEl.offsetWidth;
         numberEl.classList.add('trova-precount-number');
       };
 
-      showNumber(count);
+      showStep(count);
       overlay.classList.remove('hidden');
       overlay.classList.add('flex');
 
       trovaPreCountdownTimerId = setInterval(() => {
         count -= 1;
         if (count > 0) {
-          showNumber(count);
+          showStep(count);
+        } else if (count === 0) {
+          showStep('JÁ!');
         } else {
           clearInterval(trovaPreCountdownTimerId);
           trovaPreCountdownTimerId = null;
@@ -4908,6 +4910,7 @@
       paragraphs.forEach((para) => {
         const cleanPara = para.replace(/[ \t]+/g, ' ').trim();
         if (!cleanPara) {
+          // Preserva quebras de estrofe/linhas vazias sem acumular mais de uma consecutiva
           if (wrappedLines.length > 0 && wrappedLines[wrappedLines.length - 1] !== '') {
             wrappedLines.push('');
           }
@@ -5608,11 +5611,12 @@
       ctx.textBaseline = 'top';
       ctx.fillStyle = isLight ? '#27272A' : '#F4F4F5';
 
-      const linesToDraw = String(pageContent || '').split('\n');
-      for (let i = 0; i < linesToDraw.length; i++) {
+      // Garante quebra coerente mesmo se o conteúdo chegar sem pré-quebra
+      const normalizedLines = wrapCanvasParagraph(ctx, pageContent, contentWidth);
+      for (let i = 0; i < normalizedLines.length; i++) {
         const yPos = cursorY + i * lineHeight;
         if (yPos + lineHeight > footerY - 24) break;
-        const lineStr = linesToDraw[i];
+        const lineStr = normalizedLines[i];
         if (lineStr && lineStr.trim() !== '') {
           ctx.fillText(lineStr, padX, yPos);
         }
@@ -5703,8 +5707,12 @@
         if (title) {
           ctx.fillStyle = isLight ? '#18181B' : '#F5F5F5';
           ctx.font = '500 40px Lora, Georgia, serif';
-          ctx.fillText(title, padX, cursorY);
-          cursorY += 62;
+          const wrappedTitle = wrapCanvasParagraph(ctx, title, contentWidth);
+          wrappedTitle.forEach((tLine) => {
+            if (tLine) ctx.fillText(tLine, padX, cursorY);
+            cursorY += 54;
+          });
+          cursorY += 12;
         }
 
         const fontSize = metrics.canvasFontPx;
