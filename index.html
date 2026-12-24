@@ -3807,8 +3807,8 @@
     function downloadLightningPoemPng() {
       const editor = document.getElementById('poem-editor');
       const body = editor ? String(editor.value || '') : String(lightningState.content || '');
-      const title = 'Feito sob pressão';
-      const theme = lightningState.theme || 'Poema Relâmpago';
+      const theme = lightningState.theme || 'Poesia Relâmpago';
+      const title = theme;
       const dateLabel = new Date().toLocaleDateString('pt-BR');
       const isLight = appState.theme === 'light';
 
@@ -3827,40 +3827,53 @@
       ctx.fillStyle = '#DC2626';
       ctx.font = '600 32px Inter, sans-serif';
       ctx.textBaseline = 'top';
-      ctx.fillText('⚡ POEMA RELÂMPAGO', padX, 110);
+      ctx.fillText('⚡ POESIA RELÂMPAGO', padX, 110);
 
       ctx.fillStyle = isLight ? '#18181B' : '#F5F5F5';
       ctx.font = '500 44px Lora, Georgia, serif';
-      ctx.fillText(title, padX, 170);
+      const wrappedTitle = wrapCanvasParagraph(ctx, title, width - padX * 2);
+      let cursorY = 170;
+      wrappedTitle.forEach((line) => {
+        if (line) ctx.fillText(line, padX, cursorY);
+        cursorY += 54;
+      });
 
       ctx.fillStyle = isLight ? '#52525B' : '#A1A1AA';
       ctx.font = 'italic 28px Lora, Georgia, serif';
-      ctx.fillText(`Tema: ${theme} • ${dateLabel}`, padX, 232);
+      ctx.fillText(dateLabel, padX, cursorY + 8);
 
       ctx.fillStyle = isLight ? '#27272A' : '#F4F4F5';
       ctx.font = '400 32px Lora, Georgia, serif';
       const wrapped = wrapCanvasParagraph(ctx, body || 'Sem versos escritos.', width - padX * 2);
       const lineHeight = 52;
-      const maxLines = Math.floor((height - 460) / lineHeight);
+      const bodyStartY = cursorY + 84;
+      const maxLines = Math.floor((height - bodyStartY - 140) / lineHeight);
       wrapped.slice(0, maxLines).forEach((line, idx) => {
-        if (line) ctx.fillText(line, padX, 310 + idx * lineHeight);
+        if (line) ctx.fillText(line, padX, bodyStartY + idx * lineHeight);
       });
 
       ctx.fillStyle = isLight ? '#71717A' : '#A1A1AA';
       ctx.font = '400 24px Inter, sans-serif';
-      ctx.fillText('Brecha • Feito sob pressão', padX, height - 110);
+      ctx.fillText(`Brecha • ${theme}`, padX, height - 110);
+
+      const safeFileName = theme
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '') || 'poesia-relampago';
 
       canvas.toBlob((blob) => {
         if (!blob) return;
         const url = URL.createObjectURL(blob);
         const link = document.createElement('a');
         link.href = url;
-        link.download = 'feito-sob-pressao.png';
+        link.download = `${safeFileName}.png`;
         document.body.appendChild(link);
         link.click();
         link.remove();
         setTimeout(() => URL.revokeObjectURL(url), 1500);
-        showToast('Poema Relâmpago baixado em PNG');
+        showToast('Poesia Relâmpago baixada em PNG');
       }, 'image/png');
     }
 
