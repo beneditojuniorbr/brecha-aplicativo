@@ -1966,7 +1966,7 @@
               type="button"
               onclick="setPlansBillingCycle('yearly')"
               aria-pressed="false"
-              class="relative z-10 px-5 py-1.5 rounded-full text-xs font-medium text-ink-muted dark:text-ink-darkMuted hover:text-ink-light dark:hover:text-ink-dark transition-colors duration-300 cursor-pointer"
+              class="relative z-10 px-5 py-1.5 rounded-full text-xs font-medium text-ink-muted dark:text-ink-darkMuted transition-colors duration-300 cursor-pointer"
             >
               Anual
             </button>
@@ -6119,12 +6119,16 @@
         monthlyBtn.classList.toggle('text-black', !isYearly);
         monthlyBtn.classList.toggle('text-ink-muted', isYearly);
         monthlyBtn.classList.toggle('dark:text-ink-darkMuted', isYearly);
+        monthlyBtn.classList.toggle('hover:text-ink-light', isYearly);
+        monthlyBtn.classList.toggle('dark:hover:text-ink-dark', isYearly);
       }
       if (yearlyBtn) {
         yearlyBtn.setAttribute('aria-pressed', String(isYearly));
         yearlyBtn.classList.toggle('text-black', isYearly);
         yearlyBtn.classList.toggle('text-ink-muted', !isYearly);
         yearlyBtn.classList.toggle('dark:text-ink-darkMuted', !isYearly);
+        yearlyBtn.classList.toggle('hover:text-ink-light', !isYearly);
+        yearlyBtn.classList.toggle('dark:hover:text-ink-dark', !isYearly);
       }
 
       const proPrice = document.getElementById('plan-pro-price');
