@@ -1593,9 +1593,7 @@
                   Tempo esgotado
                 </span>
               </div>
-              <span id="lightning-lock-notice" class="text-[11px] text-white/85">
-                Escreva antes que o tempo acabe.
-              </span>
+              <span id="lightning-lock-notice" class="text-[11px] text-white/85"></span>
             </div>
           </div>
         </section>
@@ -3618,7 +3616,7 @@
       if (lockNotice) {
         lockNotice.textContent = remainingSeconds <= 15
           ? 'Últimos 15 segundos! Finalize seu poema.'
-          : 'Escreva antes que o tempo acabe.';
+          : '';
       }
     }
 
