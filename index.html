@@ -2083,19 +2083,25 @@
         name: 'Plano Gratuito',
         wordLimit: 72,
         refreshMinutes: 15,
-        maxPoems: Infinity
+        maxPoems: Infinity,
+        rhymeLimit: 10,
+        synonymLimit: 10
       },
       pro: {
         name: 'Brecha Pro',
         wordLimit: 720,
         refreshMinutes: 10,
-        maxPoems: Infinity
+        maxPoems: Infinity,
+        rhymeLimit: 30,
+        synonymLimit: 24
       },
       ultra: {
         name: 'Brecha Ultra',
         wordLimit: 7200,
         refreshMinutes: 5,
-        maxPoems: Infinity
+        maxPoems: Infinity,
+        rhymeLimit: 60,
+        synonymLimit: 48
       }
     };
 
@@ -3210,6 +3216,8 @@
       const rhymesFirst = (appState.suggestionsOrder || 'rhymes') === 'rhymes';
       const effectivePlanKey = isDailyTrialActive() ? 'pro' : (appState.plan || 'free');
       const planCfg = PLAN_CONFIG[effectivePlanKey] || PLAN_CONFIG.free;
+      const rhymeLimit = Number(planCfg.rhymeLimit || 10);
+      const synonymLimit = Number(planCfg.synonymLimit || 10);
       const limitReached = Number(appState.wordUsage?.count || 0) >= planCfg.wordLimit;
 
       if (primaryLabel) primaryLabel.textContent = rhymesFirst ? 'Rimas para:' : 'Sinônimos para:';
@@ -3239,8 +3247,8 @@
 
       const rhymes = getRhymesForWord(w);
       const synonyms = getSynonymsForWord(w);
-      const cappedRhymes = limitReached ? rhymes.slice(0, 6) : rhymes;
-      const cappedSynonyms = limitReached ? synonyms.slice(0, 6) : synonyms;
+      const cappedRhymes = rhymes.slice(0, rhymeLimit);
+      const cappedSynonyms = synonyms.slice(0, synonymLimit);
       const primaryItems = rhymesFirst ? cappedRhymes : cappedSynonyms;
       const secondaryItems = rhymesFirst ? cappedSynonyms : cappedRhymes;
 
