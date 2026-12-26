@@ -2099,7 +2099,12 @@
       }
     };
 
-    const MAKE_SUBSCRIPTION_WEBHOOK_URL = 'https://hook.us2.make.com/tgsbb6kfm3nk6mr7u8ybqtwtptri7y4v';
+    const CHECKOUT_URLS = {
+      monthly: 'https://mpago.la/2pHBQw4',
+      yearly: 'https://mpago.la/1ztB7XA',
+      sublime_monthly: 'https://mpago.la/32Ux88w',
+      sublime_yearly: 'https://mpago.la/19ZV8ib'
+    };
 
     const CHECKOUT_TO_PLAN = {
       monthly: 'pro',
@@ -6194,37 +6199,15 @@
         return;
       }
 
-      const plan = CHECKOUT_TO_PLAN[checkoutKey];
-      if (!plan || !MAKE_SUBSCRIPTION_WEBHOOK_URL) {
+      const url = CHECKOUT_URLS[checkoutKey];
+      if (!url) {
         showToast('Link de pagamento indisponível.');
         return;
       }
       try {
-        const form = document.createElement('form');
-        form.method = 'POST';
-        form.action = MAKE_SUBSCRIPTION_WEBHOOK_URL;
-        form.target = 'brecha-mercadopago-checkout';
-        form.style.display = 'none';
-        const fields = {
-          action: 'create_subscription',
-          checkout_key: checkoutKey,
-          plan,
-          billing_cycle: checkoutKey.endsWith('_yearly') || checkoutKey === 'yearly' ? 'yearly' : 'monthly',
-          uid: currentUser.uid,
-          email: currentUser.email || ''
-        };
-        Object.entries(fields).forEach(([name, value]) => {
-          const input = document.createElement('input');
-          input.type = 'hidden';
-          input.name = name;
-          input.value = String(value);
-          form.appendChild(input);
-        });
-        document.body.appendChild(form);
-        form.submit();
-        setTimeout(() => form.remove(), 1500);
+        window.open(url, '_blank', 'noopener,noreferrer');
       } catch (e) {
-        showToast('Não foi possível iniciar o pagamento. Tente novamente.');
+        window.location.href = url;
       }
     }
 
