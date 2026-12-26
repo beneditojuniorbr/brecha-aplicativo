@@ -758,7 +758,7 @@
         <div class="p-4 rounded-2xl bg-paper-subtle dark:bg-paper-dark border border-gray-200 dark:border-zinc-800 space-y-1">
           <div id="auth-user-name" class="text-sm font-medium text-ink-light dark:text-ink-dark truncate">Poeta Brecha</div>
           <div id="auth-user-email" class="text-xs text-ink-muted dark:text-ink-darkMuted truncate"></div>
-          <div class="pt-1 text-[10px] text-ink-muted/70 dark:text-ink-darkMuted/70 truncate">ID: <span id="auth-user-uid"></span></div>
+          <div class="hidden pt-1 text-[10px] text-ink-muted/70 dark:text-ink-darkMuted/70 truncate">ID: <span id="auth-user-uid"></span></div>
         </div>
         <button
           type="button"
@@ -3298,7 +3298,7 @@
       appState.poems.forEach((poem) => {
         const isActive = poem.id === appState.currentPoemId;
         const row = document.createElement('div');
-        row.className = `group flex items-center justify-between gap-2 pl-3.5 md:pl-3 pr-2 md:pr-1.5 py-3 md:py-1.5 rounded-2xl md:rounded-full text-sm md:text-xs cursor-pointer transition ${
+        row.className = `group flex items-center justify-between gap-2 pl-3.5 md:pl-3 pr-2 md:pr-1.5 py-2.5 md:py-1.5 rounded-full text-sm md:text-xs cursor-pointer transition ${
           isActive
             ? 'bg-neutral-200/80 text-ink-light dark:bg-zinc-800 dark:text-ink-dark font-medium'
             : 'text-ink-muted dark:text-ink-darkMuted hover:bg-neutral-100 dark:hover:bg-zinc-800/60 hover:text-ink-light dark:hover:text-ink-dark'
@@ -6206,6 +6206,22 @@
       closePoemItemMenu();
       const modal = document.getElementById('auth-modal');
       if (!modal) return;
+      const titleEl = document.getElementById('auth-modal-title');
+      const subtitleEl = document.getElementById('auth-modal-subtitle');
+      const auth = window.__brechaFirebase && window.__brechaFirebase.auth;
+      const user = auth ? auth.currentUser : null;
+      const isLoggedAccount = Boolean(user && !user.isAnonymous);
+
+      if (titleEl) {
+        titleEl.textContent = isLoggedAccount
+          ? 'Você está conectado'
+          : (authModalMode === 'register' ? 'Criar conta no Brecha' : 'Entrar no Brecha');
+      }
+      if (subtitleEl) {
+        subtitleEl.textContent = isLoggedAccount
+          ? 'Sua conta e seu plano estão sincronizados.'
+          : 'Sincronize sua conta e seu plano.';
+      }
       const errEl = document.getElementById('auth-error-msg');
       if (errEl) {
         errEl.textContent = '';
