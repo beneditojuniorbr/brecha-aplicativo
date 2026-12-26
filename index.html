@@ -1333,8 +1333,8 @@
           </button>
         </div>
 
-        <button id="new-poem-btn" onclick="createNewPoem()" class="mt-3 w-full flex items-center justify-center gap-1.5 py-2 px-4 rounded-full border border-neutral-200 dark:border-white bg-white text-black hover:bg-neutral-100 dark:hover:bg-black dark:hover:text-white transition text-xs font-medium cursor-pointer" aria-pressed="false">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <button id="new-poem-btn" onclick="createNewPoem()" class="mt-3 w-full flex items-center justify-center gap-2 py-3.5 md:py-2 px-5 md:px-4 rounded-full border border-neutral-200 dark:border-white bg-white text-black hover:bg-neutral-100 dark:hover:bg-black dark:hover:text-white transition text-sm md:text-xs font-semibold md:font-medium cursor-pointer" aria-pressed="false">
+          <svg class="w-5 h-5 md:w-4 md:h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
           </svg>
           Novo
@@ -1368,7 +1368,7 @@
           </button>
         </div>
 
-        <div id="poems-list" class="mt-4 flex-1 overflow-y-auto space-y-1.5 pr-1"></div>
+        <div id="poems-list" class="mt-4 flex-1 overflow-y-auto space-y-2 md:space-y-1.5 pr-1"></div>
 
         <!-- OVERLAY DE CARREGAMENTO (3s) APENAS SOBRE A LISTA DE FOLHAS NA BARRA LATERAL ESQUERDA -->
         <div id="left-sidebar-loading-overlay" class="hidden absolute inset-0 z-20 bg-paper-subtle/90 dark:bg-paper-darkSubtle/90 backdrop-blur-[2px] flex-col items-center justify-center p-4 select-none">
@@ -3298,19 +3298,19 @@
       appState.poems.forEach((poem) => {
         const isActive = poem.id === appState.currentPoemId;
         const row = document.createElement('div');
-        row.className = `group flex items-center justify-between gap-1.5 pl-3 pr-1.5 py-1.5 rounded-full text-xs cursor-pointer transition ${
+        row.className = `group flex items-center justify-between gap-2 pl-3.5 md:pl-3 pr-2 md:pr-1.5 py-3 md:py-1.5 rounded-2xl md:rounded-full text-sm md:text-xs cursor-pointer transition ${
           isActive
             ? 'bg-neutral-200/80 text-ink-light dark:bg-zinc-800 dark:text-ink-dark font-medium'
             : 'text-ink-muted dark:text-ink-darkMuted hover:bg-neutral-100 dark:hover:bg-zinc-800/60 hover:text-ink-light dark:hover:text-ink-dark'
         }`;
 
         const titleWrap = document.createElement('div');
-        titleWrap.className = 'flex items-center gap-1.5 min-w-0 flex-1';
+        titleWrap.className = 'flex items-center gap-2 md:gap-1.5 min-w-0 flex-1 py-0.5';
         titleWrap.onclick = () => selectPoemById(poem.id);
 
         if (poem.isUnread) {
           const dot = document.createElement('span');
-          dot.className = 'w-2 h-2 rounded-full bg-accent dark:bg-accent-light shrink-0';
+          dot.className = 'w-2.5 h-2.5 md:w-2 md:h-2 rounded-full bg-accent dark:bg-accent-light shrink-0';
           dot.title = 'Não lida';
           titleWrap.appendChild(dot);
         }
@@ -3333,8 +3333,8 @@
         menuBtn.type = 'button';
         menuBtn.title = 'Opções da folha';
         menuBtn.setAttribute('aria-label', 'Opções da folha');
-        menuBtn.className = 'w-6 h-6 rounded-full flex items-center justify-center shrink-0 text-ink-muted dark:text-ink-darkMuted hover:bg-neutral-300/60 dark:hover:bg-zinc-700/80 hover:text-ink-light dark:hover:text-ink-dark transition cursor-pointer';
-        menuBtn.innerHTML = '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="12" cy="19" r="2" /></svg>';
+        menuBtn.className = 'w-10 h-10 md:w-6 md:h-6 rounded-full flex items-center justify-center shrink-0 text-ink-muted dark:text-ink-darkMuted hover:bg-neutral-300/60 dark:hover:bg-zinc-700/80 hover:text-ink-light dark:hover:text-ink-dark transition cursor-pointer';
+        menuBtn.innerHTML = '<svg class="w-5 h-5 md:w-3.5 md:h-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="12" cy="19" r="2" /></svg>';
         menuBtn.onclick = (e) => openPoemItemMenu(e, poem.id);
 
         row.appendChild(titleWrap);
