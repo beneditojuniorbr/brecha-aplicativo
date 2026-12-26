@@ -2514,7 +2514,7 @@
       if (!sidebar || !rail) return;
 
       if (isOpen) {
-        rail.classList.remove('hidden');
+        rail.classList.remove('hidden', 'border-r-4', 'border-neutral-100', 'dark:border-zinc-800');
         rail.classList.add('flex');
         sidebar.classList.remove('hidden', 'w-0', 'opacity-0');
         sidebar.classList.add('flex', 'w-64', 'opacity-100');
@@ -2525,11 +2525,11 @@
         sidebar.classList.remove('flex', 'w-64', 'opacity-100');
         if (desktop) {
           rail.classList.remove('hidden');
-          rail.classList.add('flex');
+          rail.classList.add('flex', 'border-r-4', 'border-neutral-100', 'dark:border-zinc-800');
           if (openBtn) openBtn.classList.add('hidden');
         } else {
           rail.classList.add('hidden');
-          rail.classList.remove('flex');
+          rail.classList.remove('flex', 'border-r-4', 'border-neutral-100', 'dark:border-zinc-800');
           if (openBtn) openBtn.classList.remove('hidden');
         }
         if (shell) shell.classList.remove('mobile-sidebar-open');
