@@ -3814,6 +3814,17 @@
       openPlansView();
     }
 
+    function confirmDiscardLightningPoem(onConfirm) {
+      showConfirmModal(
+        'Sair da Poesia Relâmpago?',
+        'O desafio em andamento será encerrado para abrir os planos. Deseja continuar?',
+        () => {
+          exitPoesiaRelampago();
+          if (typeof onConfirm === 'function') onConfirm();
+        }
+      );
+    }
+
     function restoreLightningStateOnLoad() {
       try {
         const raw = localStorage.getItem(LIGHTNING_STATE_KEY);
