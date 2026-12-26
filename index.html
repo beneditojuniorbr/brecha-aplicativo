@@ -2027,6 +2027,9 @@
           <button id="btn-plan-pro" onclick="openPixCheckout(plansBillingCycle === 'yearly' ? 'yearly' : 'monthly')" class="mt-2 w-full py-2.5 px-5 rounded-full text-xs font-medium bg-accent text-white hover:opacity-95 transition cursor-pointer">
             Testar grátis por 7 dias
           </button>
+          <p id="plan-pro-active-note" class="hidden text-center text-[11px] font-medium text-accent dark:text-accent-light">
+            Brecha Pro está ativo
+          </p>
         </div>
 
         <div class="rounded-2xl p-6 bg-paper-subtle dark:bg-paper-darkSubtle border border-gray-200 dark:border-zinc-800 hover:border-accent dark:hover:border-accent-light transition-colors grid grid-rows-[auto_auto_1fr_auto] md:row-span-4 md:grid-rows-subgrid gap-y-4 relative h-full">
@@ -6086,12 +6089,17 @@
       const btnFree = document.getElementById('btn-plan-free');
       const btnPro = document.getElementById('btn-plan-pro');
       const btnSublime = document.getElementById('btn-plan-sublime');
+      const proActiveNote = document.getElementById('plan-pro-active-note');
+      const isProActive = appState.plan === 'pro' || isDailyTrialActive();
 
       if (btnFree) {
         btnFree.textContent = appState.plan === 'free' ? 'Plano atual' : 'Voltar ao Gratuito';
       }
       if (btnPro) {
-        btnPro.textContent = appState.plan === 'pro' ? 'Plano atual' : 'Testar grátis por 7 dias';
+        btnPro.textContent = isProActive ? 'Plano atual' : 'Testar grátis por 7 dias';
+      }
+      if (proActiveNote) {
+        proActiveNote.classList.toggle('hidden', !isProActive);
       }
       if (btnSublime) {
         btnSublime.textContent = appState.plan === 'ultra' ? 'Plano atual' : 'Assinar Brecha Ultra';
