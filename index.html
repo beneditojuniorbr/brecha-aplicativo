@@ -1617,23 +1617,32 @@
 
             <!-- CONTAINER DO TEXTAREA + MÉTRICA SILENCIOSA -->
             <div class="relative flex-1 flex min-h-0">
-        <div class="relative flex-1 h-full min-w-0">
-          <!-- Camada visual de sublinhação vermelha apenas sob palavras erradas -->
-          <div
-            id="poem-spell-overlay"
-            aria-hidden="true"
-            class="brecha-editor-layer pointer-events-none absolute inset-0 overflow-hidden text-lg sm:text-xl text-transparent pr-12 select-none"
-          ></div>
+              <div class="relative flex-1 h-full min-w-0 flex flex-col">
+                <div class="relative flex-1 min-h-0">
+                  <!-- Camada visual de sublinhação vermelha apenas sob palavras erradas -->
+                <div
+                  id="poem-spell-overlay"
+                  aria-hidden="true"
+                  class="brecha-editor-layer pointer-events-none absolute inset-0 overflow-hidden text-lg sm:text-xl text-transparent pr-12 select-none"
+                ></div>
 
-          <textarea
-            id="poem-editor"
-            placeholder="Criar texto aqui..."
-            class="brecha-editor-layer relative z-10 w-full h-full resize-none bg-transparent text-lg sm:text-xl text-ink-light dark:text-ink-dark placeholder:text-ink-muted/35 dark:placeholder:text-ink-darkMuted/35 focus:outline-none pr-12 select-text overscroll-contain"
-            spellcheck="false"
-          ></textarea>
-        </div>
+                <textarea
+                  id="poem-editor"
+                  placeholder="Criar texto aqui..."
+                  class="brecha-editor-layer relative z-10 w-full h-full resize-none bg-transparent text-lg sm:text-xl text-ink-light dark:text-ink-dark placeholder:text-ink-muted/35 dark:placeholder:text-ink-darkMuted/35 focus:outline-none pr-12 select-text overscroll-contain"
+                  spellcheck="false"
+                ></textarea>
 
-              <!-- Régua lateral discreta de sílabas poéticas -->
+                <!-- Camada interativa de imagens livres dentro do espaço de texto -->
+                <div
+                  id="poem-inline-images-gallery"
+                  class="hidden absolute inset-0 z-20 pr-12 pointer-events-none overflow-hidden"
+                  aria-label="Imagens do texto"
+                ></div>
+              </div>
+            </div>
+
+            <!-- Régua lateral discreta de sílabas poéticas -->
               <div id="meter-gutter" class="w-10 shrink-0 text-right font-sans text-[11px] text-ink-muted/70 dark:text-ink-darkMuted/60 overflow-hidden pointer-events-none select-none"></div>
             </div>
           </div>
@@ -1653,40 +1662,65 @@
             onpointerdown="event.stopPropagation()"
             onmousedown="event.stopPropagation()"
             ontouchstart="event.stopPropagation()"
-            class="pointer-events-auto z-50 bottom-[calc(100%+9px)] left-1/2 -translate-x-1/2 absolute flex items-center gap-1 sm:gap-1.5 touch-manipulation"
+            class="pointer-events-auto z-50 bottom-[calc(100%+9px)] left-1/2 -translate-x-1/2 absolute flex flex-col items-center gap-1 touch-manipulation"
           >
+            <input
+              id="insert-image-file-input"
+              type="file"
+              accept="image/*"
+              class="hidden"
+              onchange="handleInsertImageFileChange(event)"
+            />
             <button
-              id="undo-poem-edit-btn"
+              id="add-image-to-text-btn"
               type="button"
               tabindex="-1"
               onpointerdown="event.preventDefault(); event.stopPropagation()"
               ontouchstart="event.preventDefault(); event.stopPropagation()"
-              onclick="undoPoemEdit()"
-              disabled
-              title="Desfazer (Ctrl+Z)"
-              aria-label="Desfazer alteração"
-              class="w-10 h-10 rounded-full inline-flex items-center justify-center text-ink-muted dark:text-ink-darkMuted hover:bg-neutral-100/60 dark:hover:bg-zinc-800/60 hover:text-ink-light dark:hover:text-ink-dark disabled:opacity-35 disabled:pointer-events-none transition cursor-pointer touch-manipulation"
+              onclick="triggerInsertImageInText()"
+              title="Adicionar imagem no texto"
+              aria-label="Adicionar imagem no texto"
+              class="w-9 h-9 rounded-full inline-flex items-center justify-center bg-paper-light/95 dark:bg-paper-darkSubtle/95 border border-neutral-200/80 dark:border-zinc-700 text-ink-light dark:text-ink-dark hover:border-accent dark:hover:border-accent-light shadow-xs transition cursor-pointer touch-manipulation shrink-0"
             >
-              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="4" viewBox="0 0 24 24" aria-hidden="true">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M19 12H5m0 0l5-5m-5 5l5 5" />
+              <svg class="w-4 h-4 shrink-0 text-accent dark:text-accent-light" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
               </svg>
             </button>
-            <button
-              id="redo-poem-edit-btn"
-              type="button"
-              tabindex="-1"
-              onpointerdown="event.preventDefault(); event.stopPropagation()"
-              ontouchstart="event.preventDefault(); event.stopPropagation()"
-              onclick="redoPoemEdit()"
-              disabled
-              title="Refazer (Ctrl+Y)"
-              aria-label="Refazer alteração"
-              class="w-10 h-10 rounded-full inline-flex items-center justify-center text-ink-muted dark:text-ink-darkMuted hover:bg-neutral-100/60 dark:hover:bg-zinc-800/60 hover:text-ink-light dark:hover:text-ink-dark disabled:opacity-35 disabled:pointer-events-none transition cursor-pointer touch-manipulation"
-            >
-              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="4" viewBox="0 0 24 24" aria-hidden="true">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m0 0l-5-5m5 5l-5 5" />
-              </svg>
-            </button>
+
+            <div class="flex items-center gap-1 sm:gap-1.5">
+              <button
+                id="undo-poem-edit-btn"
+                type="button"
+                tabindex="-1"
+                onpointerdown="event.preventDefault(); event.stopPropagation()"
+                ontouchstart="event.preventDefault(); event.stopPropagation()"
+                onclick="undoPoemEdit()"
+                disabled
+                title="Desfazer (Ctrl+Z)"
+                aria-label="Desfazer alteração"
+                class="w-10 h-10 rounded-full inline-flex items-center justify-center text-ink-muted dark:text-ink-darkMuted hover:bg-neutral-100/60 dark:hover:bg-zinc-800/60 hover:text-ink-light dark:hover:text-ink-dark disabled:opacity-35 disabled:pointer-events-none transition cursor-pointer touch-manipulation"
+              >
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="4" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 12H5m0 0l5-5m-5 5l5 5" />
+                </svg>
+              </button>
+              <button
+                id="redo-poem-edit-btn"
+                type="button"
+                tabindex="-1"
+                onpointerdown="event.preventDefault(); event.stopPropagation()"
+                ontouchstart="event.preventDefault(); event.stopPropagation()"
+                onclick="redoPoemEdit()"
+                disabled
+                title="Refazer (Ctrl+Y)"
+                aria-label="Refazer alteração"
+                class="w-10 h-10 rounded-full inline-flex items-center justify-center text-ink-muted dark:text-ink-darkMuted hover:bg-neutral-100/60 dark:hover:bg-zinc-800/60 hover:text-ink-light dark:hover:text-ink-dark disabled:opacity-35 disabled:pointer-events-none transition cursor-pointer touch-manipulation"
+              >
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="4" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m0 0l-5-5m5 5l-5 5" />
+                </svg>
+              </button>
+            </div>
           </div>
           <span class="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 h-[3px] bg-neutral-100 dark:bg-zinc-800 group-hover/divider:bg-accent/60 dark:group-hover/divider:bg-accent-light/60 transition-colors"></span>
           <button
@@ -3371,6 +3405,7 @@
       appState.wordUsage.lastWordTotal = countWords(poem.content || '');
       saveState();
       renderPoemsList();
+      renderPoemInlineImages();
       resetPoemHistoryForCurrentState();
       updateEditorMetricsAndRhymes();
       if (!isDesktopViewport()) setLeftSidebarOpenState(false);
@@ -5052,259 +5087,294 @@
       }
     }
 
-    function wrapCanvasParagraph(ctx, text, maxWidth) {
-      const safeMaxWidth = Math.max(40, Number(maxWidth) || 300);
-      const paragraphs = String(text || '').replace(/\r\n/g, '\n').split('\n');
-      const wrappedLines = [];
+    function triggerInsertImageInText() {
+      if (lightningState.status === 'locked') {
+        showToast('Este poema está bloqueado.');
+        return;
+      }
+      const fileInput = document.getElementById('insert-image-file-input');
+      if (!fileInput) return;
+      fileInput.value = '';
+      fileInput.click();
+    }
 
-      const breakOversizedToken = (token) => {
-        const parts = [];
-        let chunk = '';
-        for (const ch of token) {
-          const candidate = chunk + ch;
-          if (ctx.measureText(candidate).width > safeMaxWidth && chunk) {
-            parts.push(chunk);
-            chunk = ch;
-          } else {
-            chunk = candidate;
-          }
-        }
-        if (chunk) parts.push(chunk);
-        return parts;
-      };
-
-      paragraphs.forEach((para) => {
-        const cleanPara = para.replace(/[ \t]+/g, ' ').trim();
-        if (!cleanPara) {
-          // Preserva quebras de estrofe/linhas vazias sem acumular mais de uma consecutiva
-          if (wrappedLines.length > 0 && wrappedLines[wrappedLines.length - 1] !== '') {
-            wrappedLines.push('');
-          }
-          return;
-        }
-
-        const rawTokens = cleanPara.split(' ').filter(Boolean);
-        const words = [];
-        rawTokens.forEach((tok) => {
-          if (ctx.measureText(tok).width > safeMaxWidth) {
-            breakOversizedToken(tok).forEach((part) => words.push(part));
-          } else {
-            words.push(tok);
-          }
-        });
-
-        let current = '';
-
-        for (let i = 0; i < words.length; i++) {
-          const word = words[i];
-          const candidate = current ? `${current} ${word}` : word;
-
-          if (ctx.measureText(candidate).width <= safeMaxWidth || !current) {
-            current = candidate;
-          } else {
-            wrappedLines.push(current);
-            current = word;
-          }
-        }
-
-        if (current) {
-          wrappedLines.push(current);
-        }
+    function readImageFileAsCompressedDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('Falha ao ler arquivo'));
+        reader.onload = () => {
+          const rawUrl = String(reader.result || '');
+          const img = new Image();
+          img.onload = () => {
+            try {
+              const maxDim = 960;
+              let w = img.naturalWidth || img.width || 1;
+              let h = img.naturalHeight || img.height || 1;
+              if (w > maxDim || h > maxDim) {
+                if (w >= h) {
+                  h = Math.round((h * maxDim) / w);
+                  w = maxDim;
+                } else {
+                  w = Math.round((w * maxDim) / h);
+                  h = maxDim;
+                }
+              }
+              const canvas = document.createElement('canvas');
+              canvas.width = w;
+              canvas.height = h;
+              const ctx = canvas.getContext('2d');
+              if (!ctx) {
+                resolve(rawUrl);
+                return;
+              }
+              ctx.drawImage(img, 0, 0, w, h);
+              resolve(canvas.toDataURL('image/jpeg', 0.82));
+            } catch (e) {
+              resolve(rawUrl);
+            }
+          };
+          img.onerror = () => resolve(rawUrl);
+          img.src = rawUrl;
+        };
+        reader.readAsDataURL(file);
       });
-
-      while (wrappedLines.length > 0 && wrappedLines[wrappedLines.length - 1] === '') {
-        wrappedLines.pop();
-      }
-
-      return wrappedLines;
     }
 
-    /**
-     * Formata o título poético selecionado entre aspas tipográficas.
-     */
-    function formatPoeticQuotedTag(rawTag) {
-      const cleaned = String(rawTag || '')
-        .replace(/^["“”«»']+|["“”«»']+$/g, '')
-        .trim() || 'Errante';
-      return `“${cleaned}”`;
+    function removePoemInlineImage(imageId) {
+      const current = getCurrentPoem();
+      if (!current || !Array.isArray(current.images)) return;
+      current.images = current.images.filter((img) => img && img.id !== imageId);
+      saveState();
+      renderPoemInlineImages();
+      showToast('Imagem removida.');
     }
 
-    /**
-     * Obtém título e corpo do poema atual para a prévia e exportação do quadro.
-     */
-    function getPngFrameSourceContent() {
-      const titleInput = document.getElementById('poem-title-input');
-      const editor = document.getElementById('poem-editor');
-      const current = typeof getCurrentPoem === 'function' ? getCurrentPoem() : null;
+    function clampInlineImageGeometry(imgItem, containerRect) {
+      const cw = Math.max(160, (containerRect && containerRect.width) || 420);
+      const ch = Math.max(160, (containerRect && containerRect.height) || 260);
+      const minSize = 64;
+      const maxWidth = Math.max(minSize, cw - 12);
+      const maxHeight = Math.max(minSize, ch - 12);
 
-      const title = titleInput
-        ? String(titleInput.value || '').trim()
-        : String(current?.title || '').trim();
-      const body = editor
-        ? String(editor.value || '').replace(/\r\n/g, '\n')
-        : String(current?.content || '').replace(/\r\n/g, '\n');
+      let width = Number(imgItem.width) || 148;
+      let height = Number(imgItem.height) || 148;
+      width = Math.max(minSize, Math.min(maxWidth, width));
+      height = Math.max(minSize, Math.min(maxHeight, height));
 
-      return { title, body };
+      let x = Number(imgItem.x);
+      let y = Number(imgItem.y);
+      if (!Number.isFinite(x)) x = 12;
+      if (!Number.isFinite(y)) y = 12;
+
+      x = Math.max(0, Math.min(Math.max(0, cw - width), x));
+      y = Math.max(0, Math.min(Math.max(0, ch - height), y));
+
+      imgItem.x = Math.round(x);
+      imgItem.y = Math.round(y);
+      imgItem.width = Math.round(width);
+      imgItem.height = Math.round(height);
     }
 
-    /**
-     * Calcula métricas tipográficas adaptativas para o quadro PNG/PDF.
-     */
-    function computePngTypographyMetrics(body, title) {
-      const text = String(body || '');
-      const charCount = text.length;
-      const lineCount = text ? text.split('\n').length : 0;
-      const useTwoColumns = charCount > 420 || lineCount > 18;
+    function renderPoemInlineImages() {
+      const gallery = document.getElementById('poem-inline-images-gallery');
+      if (!gallery) return;
 
-      let previewFontPx = 15;
-      let canvasFontPx = 34;
+      const current = getCurrentPoem();
+      const images = current && Array.isArray(current.images) ? current.images : [];
 
-      if (charCount > 750 || lineCount > 30) {
-        previewFontPx = 11.5;
-        canvasFontPx = 26;
-      } else if (charCount > 420 || lineCount > 18) {
-        previewFontPx = 12.5;
-        canvasFontPx = 29;
-      } else if (charCount > 220 || lineCount > 11) {
-        previewFontPx = 13.5;
-        canvasFontPx = 31;
-      }
-
-      if (title && title.length > 48) {
-        canvasFontPx = Math.max(24, canvasFontPx - 2);
-      }
-
-      return {
-        useTwoColumns,
-        previewFontPx,
-        canvasFontPx
-      };
-    }
-
-    /**
-     * Divide linhas já quebradas em duas colunas equilibradas.
-     */
-    function splitWrappedLinesIntoTwoColumns(lines) {
-      const arr = Array.isArray(lines) ? lines : [];
-      if (arr.length <= 1) {
-        return { left: arr.slice(), right: [] };
-      }
-      const mid = Math.ceil(arr.length / 2);
-      return {
-        left: arr.slice(0, mid),
-        right: arr.slice(mid)
-      };
-    }
-
-    function buildPdfPageChunks(bodyText, useTwoColumns) {
-      const source = String(bodyText || '').replace(/\r\n/g, '\n');
-      if (!source.trim()) {
-        return ['Seus versos aparecerão aqui...'];
-      }
-
-      // Medição real de largura em folha A4 (1240px de largura útil ~1010px) com fonte Lora de coluna única
-      const measureCanvas = document.createElement('canvas');
-      const mCtx = measureCanvas.getContext('2d');
-      const a4BodyWidthPx = 1010;
-      const a4FontSizePx = 30;
-      const a4LineHeightPx = Math.round(a4FontSizePx * 1.65);
-
-      if (mCtx) {
-        mCtx.font = `400 ${a4FontSizePx}px Lora, Georgia, serif`;
-      }
-
-      const wrapForA4Page = (lineStr) => {
-        if (!lineStr.trim()) return [''];
-        if (!mCtx) return [lineStr];
-        const wrapped = wrapCanvasParagraph(mCtx, lineStr, a4BodyWidthPx);
-        return wrapped.length > 0 ? wrapped : [''];
-      };
-
-      const rawLines = source.split('\n');
-      const expandedLines = [];
-      rawLines.forEach((rawLine) => {
-        const wrapped = wrapForA4Page(rawLine);
-        wrapped.forEach((wLine) => {
-          expandedLines.push(wLine);
-        });
-      });
-
-      while (expandedLines.length > 0 && expandedLines[expandedLines.length - 1].trim() === '') {
-        expandedLines.pop();
-      }
-
-      if (expandedLines.length === 0) {
-        return ['Seus versos aparecerão aqui...'];
-      }
-
-      // Altura útil por página A4 em 1240x1754px (descontando cabeçalho, título e rodapé)
-      const firstPageAvailablePx = 1140;
-      const nextPageAvailablePx = 1360;
-
-      const pages = [];
-      let cursor = 0;
-      let pageIndex = 0;
-
-      while (cursor < expandedLines.length) {
-        const budgetPx = pageIndex === 0 ? firstPageAvailablePx : nextPageAvailablePx;
-        const maxLinesOnThisPage = Math.max(4, Math.floor(budgetPx / a4LineHeightPx));
-        let end = Math.min(expandedLines.length, cursor + maxLinesOnThisPage);
-
-        if (end < expandedLines.length) {
-          // Evita deixar uma linha em branco solta no final exato da página
-          while (end > cursor + 1 && expandedLines[end - 1].trim() === '') {
-            end -= 1;
-          }
-          // Evita começar a próxima página com linha em branco
-          if (end < expandedLines.length && expandedLines[end].trim() === '') {
-            end += 1;
-          }
-        }
-
-        const slice = expandedLines.slice(cursor, end);
-        while (slice.length > 0 && slice[slice.length - 1].trim() === '') {
-          slice.pop();
-        }
-        pages.push(slice.length > 0 ? slice.join('\n') : ' ');
-        cursor = end;
-        pageIndex += 1;
-      }
-
-      return pages.length > 0 ? pages : ['Seus versos aparecerão aqui...'];
-    }
-
-    function updatePdfCarouselControls() {
-      const toolbar = document.getElementById('pdf-carousel-toolbar');
-      const indicator = document.getElementById('pdf-page-indicator');
-      const prevBtn = document.getElementById('pdf-prev-page-btn');
-      const nextBtn = document.getElementById('pdf-next-page-btn');
-      const activeFormat = (appState.pngFrameConfig && appState.pngFrameConfig.exportFormat) === 'pdf' ? 'pdf' : 'png';
-
-      if (!toolbar) return;
-      if (activeFormat !== 'pdf') {
-        toolbar.classList.add('hidden');
-        toolbar.classList.remove('flex');
+      gallery.innerHTML = '';
+      if (images.length === 0) {
+        gallery.classList.add('hidden');
         return;
       }
 
-      toolbar.classList.remove('hidden');
-      toolbar.classList.add('flex');
+      gallery.classList.remove('hidden');
+      const galleryRect = gallery.getBoundingClientRect();
 
-      const clampedIdx = Math.max(0, Math.min(totalPdfPreviewPages - 1, currentPdfPreviewPageIndex));
-      currentPdfPreviewPageIndex = clampedIdx;
+      images.forEach((imgItem, idx) => {
+        if (!imgItem || !imgItem.src) return;
 
-      if (indicator) {
-        indicator.textContent = `Página ${clampedIdx + 1} de ${totalPdfPreviewPages}`;
+        if (typeof imgItem.x !== 'number' || typeof imgItem.y !== 'number') {
+          const offset = idx * 24;
+          imgItem.x = 12 + (offset % 120);
+          imgItem.y = 12 + (offset % 90);
+        }
+        if (typeof imgItem.width !== 'number' || typeof imgItem.height !== 'number') {
+          imgItem.width = 148;
+          imgItem.height = 148;
+        }
+        clampInlineImageGeometry(imgItem, galleryRect);
+
+        const card = document.createElement('div');
+        card.className = 'pointer-events-auto absolute group rounded-xl overflow-visible border border-accent/60 dark:border-accent-light/60 bg-paper-subtle/90 dark:bg-paper-darkSubtle/90 shadow-md select-none touch-none cursor-grab active:cursor-grabbing';
+        card.style.left = `${imgItem.x}px`;
+        card.style.top = `${imgItem.y}px`;
+        card.style.width = `${imgItem.width}px`;
+        card.style.height = `${imgItem.height}px`;
+        card.style.zIndex = String(25 + idx);
+
+        const imgEl = document.createElement('img');
+        imgEl.src = imgItem.src;
+        imgEl.alt = imgItem.name || 'Imagem do poema';
+        imgEl.draggable = false;
+        imgEl.className = 'w-full h-full object-cover rounded-xl block pointer-events-none';
+
+        // Barra superior compacta para trazer à frente / remover
+        const topControls = document.createElement('div');
+        topControls.className = 'absolute -top-3 right-1.5 flex items-center gap-1 opacity-90 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity';
+
+        const bringFrontBtn = document.createElement('button');
+        bringFrontBtn.type = 'button';
+        bringFrontBtn.title = 'Trazer para frente';
+        bringFrontBtn.setAttribute('aria-label', 'Trazer imagem para frente');
+        bringFrontBtn.className = 'w-6 h-6 rounded-full bg-paper-light dark:bg-zinc-800 border border-neutral-300 dark:border-zinc-600 text-ink-light dark:text-ink-dark text-[10px] font-semibold flex items-center justify-center shadow cursor-pointer';
+        bringFrontBtn.textContent = '↑';
+        bringFrontBtn.onpointerdown = (e) => e.stopPropagation();
+        bringFrontBtn.onclick = (e) => {
+          e.stopPropagation();
+          const pos = current.images.findIndex((it) => it && it.id === imgItem.id);
+          if (pos > -1 && pos < current.images.length - 1) {
+            const [moved] = current.images.splice(pos, 1);
+            current.images.push(moved);
+            saveState();
+            renderPoemInlineImages();
+          }
+        };
+
+        const removeBtn = document.createElement('button');
+        removeBtn.type = 'button';
+        removeBtn.title = 'Remover imagem';
+        removeBtn.setAttribute('aria-label', 'Remover imagem');
+        removeBtn.className = 'w-6 h-6 rounded-full bg-black/80 text-white text-[11px] flex items-center justify-center hover:bg-red-600 transition cursor-pointer shadow';
+        removeBtn.textContent = '✕';
+        removeBtn.onpointerdown = (e) => e.stopPropagation();
+        removeBtn.onclick = (e) => {
+          e.stopPropagation();
+          removePoemInlineImage(imgItem.id);
+        };
+
+        topControls.appendChild(bringFrontBtn);
+        topControls.appendChild(removeBtn);
+
+        // Alça inferior direita para redimensionar livremente
+        const resizeHandle = document.createElement('div');
+        resizeHandle.title = 'Arraste para redimensionar';
+        resizeHandle.setAttribute('aria-label', 'Redimensionar imagem');
+        resizeHandle.className = 'absolute -bottom-2 -right-2 w-6 h-6 rounded-full bg-accent dark:bg-accent-light text-white dark:text-zinc-950 border-2 border-white dark:border-zinc-900 shadow flex items-center justify-center cursor-nwse-resize touch-none';
+        resizeHandle.innerHTML = '<svg class="w-3 h-3" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 11L11 5M9 11h2V9"/></svg>';
+
+        // Arrastar para reposicionar dentro do espaço de texto
+        card.addEventListener('pointerdown', (e) => {
+          if (e.target && e.target.closest && e.target.closest('button')) return;
+          if (e.target === resizeHandle || (resizeHandle.contains && resizeHandle.contains(e.target))) return;
+          e.preventDefault();
+          e.stopPropagation();
+
+          const startX = e.clientX;
+          const startY = e.clientY;
+          const origX = imgItem.x;
+          const origY = imgItem.y;
+          const rectNow = gallery.getBoundingClientRect();
+
+          const onMove = (moveEvt) => {
+            imgItem.x = origX + (moveEvt.clientX - startX);
+            imgItem.y = origY + (moveEvt.clientY - startY);
+            clampInlineImageGeometry(imgItem, rectNow);
+            card.style.left = `${imgItem.x}px`;
+            card.style.top = `${imgItem.y}px`;
+          };
+
+          const onUp = () => {
+            window.removeEventListener('pointermove', onMove);
+            window.removeEventListener('pointerup', onUp);
+            window.removeEventListener('pointercancel', onUp);
+            saveState();
+          };
+
+          window.addEventListener('pointermove', onMove, { passive: false });
+          window.addEventListener('pointerup', onUp);
+          window.addEventListener('pointercancel', onUp);
+        });
+
+        // Arrastar alça para redimensionar mantendo proporção suave ou livre
+        resizeHandle.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+
+          const startX = e.clientX;
+          const startY = e.clientY;
+          const origW = imgItem.width;
+          const origH = imgItem.height;
+          const rectNow = gallery.getBoundingClientRect();
+
+          const onMove = (moveEvt) => {
+            imgItem.width = origW + (moveEvt.clientX - startX);
+            imgItem.height = origH + (moveEvt.clientY - startY);
+            clampInlineImageGeometry(imgItem, rectNow);
+            card.style.width = `${imgItem.width}px`;
+            card.style.height = `${imgItem.height}px`;
+          };
+
+          const onUp = () => {
+            window.removeEventListener('pointermove', onMove);
+            window.removeEventListener('pointerup', onUp);
+            window.removeEventListener('pointercancel', onUp);
+            saveState();
+          };
+
+          window.addEventListener('pointermove', onMove, { passive: false });
+          window.addEventListener('pointerup', onUp);
+          window.addEventListener('pointercancel', onUp);
+        });
+
+        card.appendChild(imgEl);
+        card.appendChild(topControls);
+        card.appendChild(resizeHandle);
+        gallery.appendChild(card);
+      });
+    }
+
+    async function handleInsertImageFileChange(event) {
+      const input = event && event.target ? event.target : document.getElementById('insert-image-file-input');
+      const file = input && input.files && input.files[0] ? input.files[0] : null;
+      if (!file) return;
+
+      if (!file.type || !file.type.startsWith('image/')) {
+        showToast('Selecione um arquivo de imagem válido.');
+        return;
       }
-      if (prevBtn) {
-        prevBtn.disabled = clampedIdx <= 0;
-        prevBtn.classList.toggle('opacity-40', clampedIdx <= 0);
-        prevBtn.classList.toggle('cursor-not-allowed', clampedIdx <= 0);
-      }
-      if (nextBtn) {
-        nextBtn.disabled = clampedIdx >= totalPdfPreviewPages - 1;
-        nextBtn.classList.toggle('opacity-40', clampedIdx >= totalPdfPreviewPages - 1);
-        nextBtn.classList.toggle('cursor-not-allowed', clampedIdx >= totalPdfPreviewPages - 1);
+
+      const editor = document.getElementById('poem-editor');
+      const current = getCurrentPoem();
+      if (!editor || !current) return;
+
+      const safeName = String(file.name || 'imagem').replace(/\[|\]/g, '').trim() || 'imagem';
+
+      try {
+        const dataUrl = await readImageFileAsCompressedDataUrl(file);
+        if (!Array.isArray(current.images)) current.images = [];
+        const gallery = document.getElementById('poem-inline-images-gallery');
+        const gRect = gallery ? gallery.getBoundingClientRect() : { width: 400, height: 240 };
+        const count = current.images.length;
+        const initW = 156;
+        const initH = 156;
+        const newImg = {
+          id: 'img_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+          name: safeName,
+          src: dataUrl,
+          x: Math.max(12, Math.min((gRect.width || 400) - initW - 24, 18 + count * 22)),
+          y: Math.max(12, Math.min((gRect.height || 240) - initH - 24, 18 + count * 22)),
+          width: initW,
+          height: initH,
+          createdAt: Date.now()
+        };
+        current.images.push(newImg);
+        current.updatedAt = Date.now();
+        saveState();
+        renderPoemInlineImages();
+        showToast(`Imagem "${safeName}" carregada. Arraste para mover ou use o canto para redimensionar.`);
+      } catch (err) {
+        showToast('Não foi possível carregar a imagem.');
       }
     }
 
@@ -6668,6 +6738,7 @@
 
       if (editor) {
         editor.value = currentPoem ? (currentPoem.content || '') : '';
+        renderPoemInlineImages();
         editor.addEventListener('input', (e) => {
           if (typeof handleEditorInput === 'function') handleEditorInput(e);
         });
@@ -6721,6 +6792,7 @@
 
       window.addEventListener('resize', () => {
         setLeftSidebarOpenState(isDesktopViewport());
+        renderPoemInlineImages();
         renderPngFramePreview();
         syncViewportHeightForKeyboard();
       });
