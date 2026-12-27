@@ -5375,6 +5375,8 @@
         showToast(`Imagem "${safeName}" carregada. Arraste para mover ou use o canto para redimensionar.`);
       } catch (err) {
         showToast('Não foi possível carregar a imagem.');
+      } finally {
+        if (input) input.value = '';
       }
     }
 
@@ -5411,6 +5413,110 @@
           updatePdfCarouselControls();
         }, 60);
       }, { passive: true });
+    }
+
+    function formatPoeticQuotedTag(tag) {
+      const cleaned = String(tag || '')
+        .replace(/^["“”«»']+|["“”«»']+$/g, '')
+        .trim() || 'Errante';
+      return `"${cleaned}"`;
+    }
+
+    function getPngFrameSourceContent() {
+      const titleInput = document.getElementById('poem-title-input');
+      const editor = document.getElementById('poem-editor');
+      const current = typeof getCurrentPoem === 'function' ? getCurrentPoem() : null;
+      const title = titleInput ? String(titleInput.value || '').trim() : String(current?.title || '').trim();
+      const body = editor ? String(editor.value || '').trimEnd() : String(current?.content || '').trimEnd();
+      return { title, body };
+    }
+
+    function computePngTypographyMetrics(body, title) {
+      const text = String(body || '');
+      const lineCount = text ? text.split('\n').length : 1;
+      const charCount = text.length + String(title || '').length;
+      const useTwoColumns = lineCount > 18 || charCount > 520;
+
+      if (useTwoColumns) {
+        return { previewFontPx: 11.5, canvasFontPx: 24, useTwoColumns: true };
+      }
+      if (lineCount > 12 || charCount > 320) {
+        return { previewFontPx: 13, canvasFontPx: 28, useTwoColumns: false };
+      }
+      if (lineCount > 7 || charCount > 180) {
+        return { previewFontPx: 14.5, canvasFontPx: 32, useTwoColumns: false };
+      }
+      return { previewFontPx: 16, canvasFontPx: 36, useTwoColumns: false };
+    }
+
+    function buildPdfPageChunks(body, useTwoColumns) {
+      const raw = String(body || '').trimEnd();
+      if (!raw) return [''];
+      const lines = raw.split('\n');
+      const linesPerPage = useTwoColumns ? 40 : 24;
+      const pages = [];
+      for (let i = 0; i < lines.length; i += linesPerPage) {
+        pages.push(lines.slice(i, i + linesPerPage).join('\n'));
+      }
+      return pages.length > 0 ? pages : [''];
+    }
+
+    function updatePdfCarouselControls() {
+      const toolbar = document.getElementById('pdf-carousel-toolbar');
+      const indicator = document.getElementById('pdf-page-indicator');
+      const prevBtn = document.getElementById('pdf-prev-page-btn');
+      const nextBtn = document.getElementById('pdf-next-page-btn');
+      const activeFormat = (appState.pngFrameConfig && appState.pngFrameConfig.exportFormat) === 'pdf' ? 'pdf' : 'png';
+
+      if (toolbar) {
+        const showToolbar = activeFormat === 'pdf' && totalPdfPreviewPages > 1;
+        toolbar.classList.toggle('hidden', !showToolbar);
+        toolbar.classList.toggle('flex', showToolbar);
+      }
+      if (indicator) {
+        indicator.textContent = `Página ${currentPdfPreviewPageIndex + 1} de ${totalPdfPreviewPages}`;
+      }
+      if (prevBtn) {
+        prevBtn.disabled = currentPdfPreviewPageIndex <= 0;
+        prevBtn.classList.toggle('opacity-40', currentPdfPreviewPageIndex <= 0);
+      }
+      if (nextBtn) {
+        nextBtn.disabled = currentPdfPreviewPageIndex >= totalPdfPreviewPages - 1;
+        nextBtn.classList.toggle('opacity-40', currentPdfPreviewPageIndex >= totalPdfPreviewPages - 1);
+      }
+    }
+
+    function wrapCanvasParagraph(ctx, text, maxWidth) {
+      const paragraphs = String(text || '').split('\n');
+      const result = [];
+      paragraphs.forEach((para) => {
+        if (!para.trim()) {
+          result.push('');
+          return;
+        }
+        const words = para.split(/\s+/);
+        let currentLine = '';
+        words.forEach((word) => {
+          const testLine = currentLine ? `${currentLine} ${word}` : word;
+          if (ctx.measureText(testLine).width > maxWidth && currentLine) {
+            result.push(currentLine);
+            currentLine = word;
+          } else {
+            currentLine = testLine;
+          }
+        });
+        if (currentLine) result.push(currentLine);
+      });
+      return result;
+    }
+
+    function splitWrappedLinesIntoTwoColumns(wrappedLines) {
+      const list = Array.isArray(wrappedLines) ? wrappedLines : [];
+      const mid = Math.ceil(list.length / 2);
+      return {
+        left: list.slice(0, mid),
+        right: list.slice(mid)
+      };
     }
 
     function renderPngFramePreview() {
@@ -6159,19 +6265,27 @@
 
     function updatePlansUI() {
       const sidebarLabel = document.getElementById('sidebar-plan-label');
-      const planCfg = PLAN_CONFIG[appState.plan] || PLAN_CONFIG.free;
+      const isProActive = appState.plan === 'pro' || isDailyTrialActive();
+      const isUltraActive = appState.plan === 'ultra';
+      const effectivePlanKey = isUltraActive
+        ? 'ultra'
+        : (isProActive ? 'pro' : 'free');
+      const planCfg = PLAN_CONFIG[effectivePlanKey] || PLAN_CONFIG.free;
       if (sidebarLabel) {
         sidebarLabel.textContent = planCfg.name;
+        const isPaidOrTrial = effectivePlanKey === 'pro' || effectivePlanKey === 'ultra';
+        sidebarLabel.classList.toggle('font-medium', isPaidOrTrial);
+        sidebarLabel.classList.toggle('text-accent', isPaidOrTrial);
+        sidebarLabel.classList.toggle('dark:text-accent-light', isPaidOrTrial);
       }
 
       const btnFree = document.getElementById('btn-plan-free');
       const btnPro = document.getElementById('btn-plan-pro');
       const btnSublime = document.getElementById('btn-plan-sublime');
       const proActiveNote = document.getElementById('plan-pro-active-note');
-      const isProActive = appState.plan === 'pro' || isDailyTrialActive();
 
       if (btnFree) {
-        btnFree.textContent = appState.plan === 'free' ? 'Plano atual' : 'Voltar ao Gratuito';
+        btnFree.textContent = appState.plan === 'free' && !isDailyTrialActive() ? 'Plano atual' : 'Voltar ao Gratuito';
       }
       if (btnPro) {
         btnPro.textContent = isProActive ? 'Plano atual' : 'Testar grátis por 7 dias';
@@ -6180,7 +6294,7 @@
         proActiveNote.classList.toggle('hidden', !isProActive);
       }
       if (btnSublime) {
-        btnSublime.textContent = appState.plan === 'ultra' ? 'Plano atual' : 'Assinar Brecha Ultra';
+        btnSublime.textContent = isUltraActive ? 'Plano atual' : 'Assinar Brecha Ultra';
       }
     }
 
