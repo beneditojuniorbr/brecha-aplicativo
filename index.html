@@ -1667,7 +1667,7 @@
             <input
               id="insert-image-file-input"
               type="file"
-              accept="image/*"
+              accept=".jpg,.jpeg,.png,image/jpeg,image/png"
               class="hidden"
               onchange="handleInsertImageFileChange(event)"
             />
@@ -5339,8 +5339,14 @@
       const file = input && input.files && input.files[0] ? input.files[0] : null;
       if (!file) return;
 
-      if (!file.type || !file.type.startsWith('image/')) {
-        showToast('Selecione um arquivo de imagem válido.');
+      const mimeType = String(file.type || '').toLowerCase();
+      const fileNameLower = String(file.name || '').toLowerCase();
+      const isAllowedMime = mimeType === 'image/jpeg' || mimeType === 'image/png';
+      const isAllowedExt = /\.(jpe?g|png)$/.test(fileNameLower);
+
+      if (!isAllowedMime && !isAllowedExt) {
+        showToast('Selecione apenas imagens JPG ou PNG.');
+        if (input) input.value = '';
         return;
       }
 
