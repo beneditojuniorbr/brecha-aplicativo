@@ -2956,7 +2956,30 @@
       );
     }
 
-    function handleUpdateButtonClick() { openPlansView(); }
+    let plansUpdateLoadingTimerId = null;
+
+    function handleUpdateButtonClick() {
+      const overlay = document.getElementById('daily-gift-loading-overlay');
+      const btn = document.getElementById('top-update-plan-btn');
+      if (plansUpdateLoadingTimerId) return;
+
+      if (btn) btn.disabled = true;
+      if (overlay) {
+        overlay.classList.remove('hidden');
+        overlay.classList.add('flex');
+      }
+
+      plansUpdateLoadingTimerId = setTimeout(() => {
+        plansUpdateLoadingTimerId = null;
+        if (overlay) {
+          overlay.classList.add('hidden');
+          overlay.classList.remove('flex');
+        }
+        if (btn) btn.disabled = false;
+        openPlansView();
+      }, 2700);
+    }
+
     function tryStarterWord(word) {
       const editor = document.getElementById('poem-editor');
       if (!editor) return;
