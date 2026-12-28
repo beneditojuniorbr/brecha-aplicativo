@@ -2095,6 +2095,24 @@
           </button>
         </div>
       </div>
+      <section id="brecha-flash-offer" hidden aria-labelledby="flash-offer-title" style="background:#0b0b0d;color:#fff;border:1px solid #3f3f46;border-radius:1.25rem;overflow:hidden;box-shadow:0 12px 30px rgba(0,0,0,.18)">
+        <div style="display:flex;align-items:center;gap:.6rem;padding:.65rem 1.5rem;background:#000;border-bottom:1px solid #303036;color:#facc15;font-size:.75rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase">
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M13 2 4 14h7l-1 8 10-13h-7l1-7z"/></svg>
+          Oferta Relâmpago
+        </div>
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:1.5rem;padding:1.5rem">
+          <div>
+            <h3 id="flash-offer-title" class="font-serif" style="font-size:1.5rem;font-weight:600;margin:0 0 .35rem;color:#fff">Brecha Ultra</h3>
+            <p style="margin:0;color:#d4d4d8;font-size:.875rem">Todos os benefícios do Ultra por</p>
+            <p style="margin:.3rem 0 0;color:#facc15;font-size:2rem;font-weight:700">R$ 45 <span style="font-size:.875rem;font-weight:500;color:#e4e4e7">/ mês</span></p>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:.65rem;min-width: min(100%, 15rem)">
+            <div style="color:#a1a1aa;font-size:.75rem">Encerra em 01/01/2027 às 23h59 (Brasília)</div>
+            <div id="flash-offer-countdown" role="timer" aria-label="Tempo restante da oferta" style="font-variant-numeric:tabular-nums;font-size:1.25rem;font-weight:600;color:#facc15">--</div>
+            <a id="flash-offer-checkout" href="https://mpago.la/2pMsnfZ" target="_blank" rel="noopener noreferrer" style="display:block;text-align:center;background:#facc15;color:#111;border-radius:999px;padding:.7rem 1.2rem;font-size:.875rem;font-weight:700;text-decoration:none">Assinar Ultra por R$ 45/mês</a>
+          </div>
+        </div>
+      </section>
     </div>
   </div>
 
@@ -7121,5 +7139,32 @@
       Aceitar
     </button>
   </div>
+  <script>
+    (function updateFlashOffer() {
+      const card = document.getElementById('brecha-flash-offer');
+      const clock = document.getElementById('flash-offer-countdown');
+      const link = document.getElementById('flash-offer-checkout');
+      if (!card || !clock || !link) return;
+      const endsAt = Date.parse('2027-01-02T00:00:00-03:00');
+      function refresh() {
+        const seconds = Math.ceil((endsAt - Date.now()) / 1000);
+        card.hidden = seconds <= 0;
+        if (seconds <= 0) {
+          link.removeAttribute('href');
+          return false;
+        }
+        const days = Math.floor(seconds / 86400);
+        const hours = Math.floor(seconds % 86400 / 3600);
+        const minutes = Math.floor(seconds % 3600 / 60);
+        const rest = seconds % 60;
+        const pad = n => String(n).padStart(2, '0');
+        clock.textContent = days + 'd ' + pad(hours) + 'h ' + pad(minutes) + 'm ' + pad(rest) + 's';
+        return true;
+      }
+      if (refresh()) {
+        const interval = setInterval(() => { if (!refresh()) clearInterval(interval); }, 1000);
+      }
+    })();
+  </script>
 </body>
 </html>
