@@ -3440,7 +3440,161 @@
       if (titleEl) { titleEl.textContent = title; titleEl.classList.toggle('hidden', !title.trim()); }
       if (bodyEl) bodyEl.textContent = body || 'Seus versos aparecerão aqui...';
     }
-    function downloadPoemPngFrame() { showToast('Quadro exportado.'); }
+    function downloadPoemPngFrame() {
+      if (isDownloadingPngFrame) return;
+      isDownloadingPngFrame = true;
+
+      const btn = document.getElementById('png-download-btn');
+      const progressBox = document.getElementById('png-download-progress-box');
+      const progressBar = document.getElementById('png-download-progress-bar');
+      const progressPct = document.getElementById('png-download-percent');
+      if (btn) btn.disabled = true;
+      if (progressBox) progressBox.classList.remove('hidden');
+      if (progressBar) progressBar.style.width = '10%';
+      if (progressPct) progressPct.textContent = '10%';
+
+      try {
+        const isLight = (appState.pngFrameConfig?.frameTheme || appState.theme) === 'light';
+        const author = (appState.pngFrameConfig?.authorName || '').trim() || 'Autor';
+        const tag = `"${(appState.pngFrameConfig?.poeticTag || 'Errante').trim()}"`;
+        const title = (document.getElementById('poem-title-input')?.value || '').trim();
+        const body = (document.getElementById('poem-editor')?.value || '').trim() || 'Seus versos aparecerão aqui...';
+
+        const canvas = document.createElement('canvas');
+        const width = 1080;
+        const height = 1350;
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+
+        // Fundo
+        ctx.fillStyle = isLight ? '#FFFFFF' : '#171717';
+        ctx.fillRect(0, 0, width, height);
+
+        const padX = 96;
+        const padTop = 108;
+        const maxWidth = width - padX * 2;
+        const inkColor = isLight ? '#18181B' : '#F5F5F5';
+        const mutedColor = isLight ? 'rgba(24,24,27,0.62)' : 'rgba(245,245,245,0.62)';
+
+        // Autor e título poético em aspas
+        ctx.fillStyle = inkColor;
+        ctx.font = '600 34px Inter, sans-serif';
+        ctx.fillText(author, padX, padTop);
+
+        ctx.fillStyle = mutedColor;
+        ctx.font = 'italic 400 28px Lora, Georgia, serif';
+        ctx.fillText(tag, padX, padTop + 44);
+
+        // Quebra de linha para o corpo do poema
+        const wrapText = (text, font, maxW) => {
+          ctx.font = font;
+          const out = [];
+          text.split('\n').forEach((paragraph) => {
+            if (!paragraph.trim()) {
+              out.push('');
+              return;
+            }
+            const words = paragraph.split(/\s+/);
+            let line = '';
+            words.forEach((word) => {
+              const test = line ? `${line} ${word}` : word;
+              if (ctx.measureText(test).width > maxW && line) {
+                out.push(line);
+                line = word;
+              } else {
+                line = test;
+              }
+            });
+            if (line) out.push(line);
+          });
+          return out;
+        };
+
+        const bodyFontSize = body.length > 600 ? 28 : body.length > 350 ? 32 : 38;
+        const bodyLineHeight = Math.round(bodyFontSize * 1.55);
+        const bodyFont = `400 ${bodyFontSize}px Lora, Georgia, serif`;
+        const titleLines = title ? wrapText(title, '600 44px Lora, Georgia, serif', maxWidth) : [];
+        const bodyLines = wrapText(body, bodyFont, maxWidth);
+
+        const titleBlockH = titleLines.length ? titleLines.length * 58 + 28 : 0;
+        const bodyBlockH = bodyLines.length * bodyLineHeight;
+        const totalTextH = titleBlockH + bodyBlockH;
+        const availableH = height - 340;
+        let y = Math.max(padTop + 140, Math.round((height - totalTextH) / 2));
+
+        if (titleLines.length) {
+          ctx.fillStyle = inkColor;
+          ctx.font = '600 44px Lora, Georgia, serif';
+          titleLines.forEach((line) => {
+            ctx.fillText(line, padX, y);
+            y += 58;
+          });
+          y += 28;
+        }
+
+        ctx.fillStyle = inkColor;
+        ctx.font = bodyFont;
+        const maxY = height - 130;
+        bodyLines.forEach((line) => {
+          if (y > maxY) return;
+          if (line) ctx.fillText(line, padX, y);
+          y += bodyLineHeight;
+        });
+
+        // Rodapé discreto
+        ctx.fillStyle = mutedColor;
+        ctx.font = '500 24px Inter, sans-serif';
+        ctx.fillText('Brecha', padX, height - 76);
+
+        if (progressBar) progressBar.style.width = '85%';
+        if (progressPct) progressPct.textContent = '85%';
+
+        const safeName = (title || 'poema-brecha')
+          .toLowerCase()
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .replace(/[^a-z0-9-_]+/g, '-')
+          .replace(/^-+|-+$/g, '') || 'poema-brecha';
+
+        const triggerDownload = (blobOrUrl, isObjectUrl) => {
+          const a = document.createElement('a');
+          a.href = blobOrUrl;
+          a.download = `${safeName}.png`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          if (isObjectUrl) setTimeout(() => URL.revokeObjectURL(blobOrUrl), 1500);
+          if (progressBar) progressBar.style.width = '100%';
+          if (progressPct) progressPct.textContent = '100%';
+          showToast('Imagem PNG baixada!');
+          setTimeout(() => {
+            if (progressBox) progressBox.classList.add('hidden');
+            if (progressBar) progressBar.style.width = '0%';
+            if (progressPct) progressPct.textContent = '0%';
+            if (btn) btn.disabled = false;
+            isDownloadingPngFrame = false;
+          }, 600);
+        };
+
+        if (canvas.toBlob) {
+          canvas.toBlob((blob) => {
+            if (blob) {
+              triggerDownload(URL.createObjectURL(blob), true);
+            } else {
+              triggerDownload(canvas.toDataURL('image/png'), false);
+            }
+          }, 'image/png');
+        } else {
+          triggerDownload(canvas.toDataURL('image/png'), false);
+        }
+      } catch (e) {
+        if (progressBox) progressBox.classList.add('hidden');
+        if (btn) btn.disabled = false;
+        isDownloadingPngFrame = false;
+        showToast('Não foi possível gerar a imagem PNG.');
+      }
+    }
 
     function updatePlansUI() {
       const label = document.getElementById('sidebar-plan-label');
