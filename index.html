@@ -2554,12 +2554,29 @@
       const w = String(word || '').toLowerCase().trim();
       if (!w) return [];
       const bank = {
-        saudade: ['verdade', 'cidade', 'vontade', 'idade', 'metade', 'eternidade', 'liberdade', 'felicidade'],
-        mar: ['amar', 'olhar', 'sonhar', 'voltar', 'ficar', 'brilhar', 'cantar', 'lembrar', 'lugar'],
-        noite: ['açoite', 'ponte', 'fonte', 'horizonte'],
-        silêncio: ['ausência', 'essência', 'paciência', 'presença', 'consciência', 'vivência'],
-        amor: ['dor', 'flor', 'calor', 'favor', 'cor', 'sabor', 'esplendor', 'ardor'],
-        rebarba: ['barba', 'erva', 'reserva', 'conserva', 'observa', 'cerva']
+        saudade: ['verdade', 'cidade', 'vontade', 'idade', 'metade', 'eternidade', 'liberdade', 'felicidade', 'piedade', 'caridade', 'bondade', 'claridade', 'imunidade', 'vaidade'],
+        mar: ['amar', 'olhar', 'sonhar', 'voltar', 'ficar', 'brilhar', 'cantar', 'lembrar', 'lugar', 'acalmar', 'abraçar', 'encontrar', 'deixar', 'chegar', 'passar', 'voar', 'dançar'],
+        noite: ['açoite', 'ponte', 'fonte', 'horizonte', 'monte', 'fronte', 'conte', 'desmonte'],
+        silêncio: ['ausência', 'essência', 'paciência', 'presença', 'consciência', 'vivência', 'inocência', 'existência', 'ciência', 'diferença', 'crença'],
+        amor: ['dor', 'flor', 'calor', 'favor', 'cor', 'sabor', 'esplendor', 'ardor', 'valor', 'temor', 'furor', 'clamor', 'odor', 'suor', 'rigor', 'humor'],
+        rebarba: ['barba', 'erva', 'reserva', 'conserva', 'observa', 'cerva', 'garba'],
+        coração: ['paixão', 'solidão', 'canção', 'emoção', 'razão', 'ilusão', 'perdão', 'chão', 'mão', 'então', 'verão', 'estação', 'sermão', 'visão', 'direção', 'união'],
+        vida: ['ferida', 'partida', 'querida', 'lida', 'perdida', 'saída', 'medida', 'ida', 'vinda', 'colorida', 'esquecida', 'dividida'],
+        alma: ['calma', 'palma', 'arma', 'drama', 'chama', 'trama', 'cama', 'fama', 'ama'],
+        vento: ['tempo', 'sentimento', 'pensamento', 'momento', 'lamento', 'alento', 'tormento', 'movimento', 'silenciamento', 'juramento', 'firmamento', 'crescimento'],
+        luz: ['cruz', 'voz', 'paz', 'raiz', 'feliz', 'conduz', 'traduz', 'produz', 'reluz', 'seduz', 'capuz'],
+        chuva: ['luva', 'uva', 'viúva', 'curva', 'turva', 'encurva'],
+        sol: ['farol', 'lençol', 'anzol', 'girassol', 'bemol', 'caracol', 'cachecol', 'álcool'],
+        lua: ['rua', 'nua', 'sua', 'tua', 'crua', 'flutua', 'continua', 'recua', 'acentua'],
+        dor: ['amor', 'flor', 'calor', 'cor', 'sabor', 'temor', 'favor', 'ardor', 'valor', 'furor'],
+        flor: ['amor', 'dor', 'calor', 'cor', 'sabor', 'odor', 'esplendor', 'primor', 'louvor'],
+        paz: ['faz', 'traz', 'capaz', 'demais', 'jamais', 'cais', 'mais', 'pais', 'sinais', 'iguais'],
+        olhar: ['mar', 'amar', 'sonhar', 'brilhar', 'chorar', 'calmar', 'voltar', 'lembrar', 'chegar', 'ficar', 'cantar'],
+        tempo: ['vento', 'momento', 'sentimento', 'pensamento', 'lamento', 'alento', 'tormento', 'movimento', 'exemplo'],
+        medo: ['segredo', 'cedo', 'enredo', 'brinquedo', 'dedo', 'rochedo', 'arvoredo', 'azedo'],
+        fogo: ['jogo', 'logo', 'rogo', 'afogo', 'desafogo', 'sopro'],
+        estrada: ['jornada', 'madrugada', 'alvorada', 'nada', 'chegada', 'calçada', 'poeirada', 'amada', 'morada', 'passada'],
+        poesia: ['dia', 'alegria', 'melodia', 'harmonia', 'magia', 'fantasia', 'agonia', 'companhia', 'melancolia', 'fria', 'vazia', 'maresia', 'profecia']
       };
       if (bank[w]) return bank[w];
 
@@ -2568,13 +2585,44 @@
       if (nw.length < 2) return [];
 
       const generic = [
+        // Verbos e finais em -ar
         'amar', 'olhar', 'sonhar', 'brilhar', 'lembrar', 'voltar', 'cantar', 'lugar', 'pensar', 'deixar',
+        'acalmar', 'abraçar', 'encontrar', 'chegar', 'passar', 'voar', 'dançar', 'chorar', 'gritar', 'calar',
+        'caminhar', 'respirar', 'esperar', 'alcançar', 'salvar', 'mudar', 'cuidar', 'guardar', 'curar', 'criar',
+        'estrelar', 'clarear', 'beijar', 'tocar', 'escuchar', 'escutar', 'desejar', 'começar', 'terminar', 'quebrar',
+        // Finais em -er
         'ser', 'ver', 'ter', 'ler', 'crer', 'viver', 'morrer', 'correr', 'crescer', 'nascer',
+        'esquecer', 'amanhecer', 'anoitecer', 'entender', 'aprender', 'perder', 'vencer', 'escrever', 'prometer', 'merecer',
+        'sofrer', 'responder', 'esconder', 'defender', 'acender', 'renascer', 'florir', 'saber', 'querer', 'poder', 'dizer', 'fazer',
+        // Finais em -ir
         'ir', 'vir', 'rir', 'sair', 'cair', 'fugir', 'seguir', 'sentir', 'partir', 'dormir',
-        'dor', 'flor', 'calor', 'amor', 'sabor', 'ardor', 'esplendor', 'favor', 'cor',
-        'luz', 'cruz', 'voz', 'paz', 'raiz', 'feliz', 'coração', 'paixão', 'solidão', 'canção',
-        'vida', 'ferida', 'partida', 'querida', 'estrada', 'jornada', 'madrugada', 'alvorada',
-        'tempo', 'vento', 'sentimento', 'pensamento', 'momento', 'alma', 'calma', 'verso', 'universo'
+        'sorrir', 'abrir', 'cobrir', 'descobrir', 'mentir', 'vestir', 'existir', 'resistir', 'insistir', 'construir', 'destruir', 'subir',
+        // Finais em -or / -uz / -az / -iz
+        'dor', 'flor', 'calor', 'amor', 'sabor', 'ardor', 'esplendor', 'favor', 'cor', 'valor', 'temor', 'furor', 'clamor', 'odor', 'suor', 'primor',
+        'luz', 'cruz', 'voz', 'paz', 'raiz', 'feliz', 'conduz', 'traduz', 'produz', 'reluz', 'seduz', 'faz', 'traz', 'capaz', 'rapaz', 'voraz',
+        // Finais em -ão / -ção
+        'coração', 'paixão', 'solidão', 'canção', 'emoção', 'razão', 'ilusão', 'perdão', 'chão', 'mão', 'então', 'verão',
+        'estação', 'visão', 'direção', 'união', 'oração', 'lição', 'atenção', 'intenção', 'imensidão', 'escuridão', 'escorpião', 'pão', 'irmão',
+        // Finais em -ade / -ida / -ada
+        'saudade', 'verdade', 'cidade', 'vontade', 'idade', 'metade', 'eternidade', 'liberdade', 'felicidade', 'piedade', 'claridade', 'bondade',
+        'vida', 'ferida', 'partida', 'querida', 'lida', 'perdida', 'saída', 'medida', 'ida', 'vinda', 'colorida', 'esquecida',
+        'estrada', 'jornada', 'madrugada', 'alvorada', 'nada', 'chegada', 'calçada', 'amada', 'morada', 'passada', 'espada', 'nevada', 'enfeitada',
+        // Finais em -ia / -ente / -ento / -eira
+        'dia', 'alegria', 'melodia', 'harmonia', 'magia', 'fantasia', 'agonia', 'companhia', 'melancolia', 'fria', 'vazia', 'maresia', 'poesia',
+        'mente', 'gente', 'sente', 'frente', 'presente', 'ausente', 'quente', 'corrente', 'semente', 'serpente', 'diferente', 'contente', 'silente',
+        'tempo', 'vento', 'sentimento', 'pensamento', 'momento', 'lamento', 'alento', 'tormento', 'movimento', 'juramento', 'firmamento',
+        'poeira', 'beira', 'cadeira', 'eira', 'madeira', 'bandeira', 'fronteira', 'inteira', 'primeira', 'derradeira', 'passageira', 'verdadeira',
+        // Outras palavras poéticas e cotidianas
+        'alma', 'calma', 'palma', 'chama', 'trama', 'cama', 'fama', 'ama', 'rama', 'drama',
+        'verso', 'universo', 'inverso', 'diverso', 'disperso', 'imerso', 'perverso',
+        'mar', 'ar', 'lar', 'par', 'bar', 'céu', 'véu', 'mel', 'sol', 'farol', 'lençol', 'rua', 'lua', 'nua', 'sua', 'tua',
+        'segredo', 'medo', 'cedo', 'enredo', 'brinquedo', 'dedo', 'rochedo', 'arvoredo',
+        'sombra', 'assombra', 'esombra', 'escombro', 'ombro', 'lembro', 'setembro', 'novembro', 'dezembro',
+        'frio', 'rio', 'fio', 'vazio', 'desvio', 'navio', 'estio', 'desafio', 'arrepio', 'sombrio', 'macio',
+        'chão', 'noite', 'horizonte', 'ponte', 'fonte', 'monte', 'estrela', 'bela', 'janela', 'tela', 'vela', 'aquarela', 'donzela', 'ela', 'singela',
+        'florir', 'abraço', 'laço', 'espaço', 'passo', 'cansaço', 'compasso', 'pedaço', 'traço', 'braço', 'aço',
+        'esperança', 'lembrança', 'criança', 'dança', 'mudança', 'balança', 'herança', 'confiança', 'bonança', 'mansa',
+        'sorriso', 'preciso', 'paraíso', 'aviso', 'riso', 'juízo', 'imprevisto', 'visto', 'cristo', 'misto'
       ];
 
       const s3 = nw.slice(-3);
@@ -2584,7 +2632,43 @@
           const ni = norm(item);
           return ni && ni !== nw && (ni.endsWith(s3) || ni.endsWith(s2));
         })
-        .slice(0, 24);
+        .slice(0, 32);
+    }
+
+    function getSynonymsForWord(word) {
+      const w = String(word || '').toLowerCase().trim();
+      if (!w) return [];
+      const bank = {
+        saudade: ['nostalgia', 'melancolia', 'ausência', 'falta', 'lembrança', 'recordação', 'saudosismo', 'tristeza'],
+        mar: ['oceano', 'onda', 'água', 'maresia', 'maré', 'abismo', 'imenso', 'vasto'],
+        noite: ['escuro', 'madrugada', 'sombra', 'luar', 'penumbra', 'crepúsculo', 'trevas', 'sereno'],
+        silêncio: ['calma', 'quietude', 'mudez', 'paz', 'sossego', 'serenidade', 'mutismo', 'calada'],
+        amor: ['afeto', 'paixão', 'carinho', 'ternura', 'querer', 'apego', 'devoção', 'estima'],
+        dor: ['sofrimento', 'mágoa', 'angústia', 'ferida', 'lamento', 'pesar', 'aflição', 'tormento'],
+        alegria: ['felicidade', 'júbilo', 'euforia', 'contentamento', 'sorriso', 'festa', 'prazer', 'regozijo'],
+        tristeza: ['melancolia', 'mágoa', 'desgosto', 'desânimo', 'amargura', 'saudade', 'abatimento', 'lamento'],
+        medo: ['receio', 'temor', 'pavor', 'susto', 'apreensão', 'angústia', 'pânico', 'arrepio'],
+        coragem: ['bravura', 'ousadia', 'valentia', 'força', 'firmeza', 'ânimo', 'destemor', 'garra'],
+        tempo: ['instante', 'momento', 'época', 'era', 'duração', 'idade', 'compasso', 'eternidade'],
+        vida: ['existência', 'jornada', 'respiro', 'alma', 'fôlego', 'trajetória', 'vivência', 'história'],
+        luz: ['claridade', 'brilho', 'luminosidade', 'splendor', 'chama', 'farol', 'raios', 'alvorada'],
+        sombra: ['penumbra', 'escuro', 'escuridão', 'vestígio', 'contorno', 'vulto', 'névoa', 'abrigo'],
+        vento: ['brisa', 'sopro', 'aragem', 'ventania', 'corrente', 'viração', 'lufada', 'ar'],
+        sonho: ['desejo', 'visão', 'devaneio', 'ilusão', 'fantasia', 'esperança', 'quimera', 'ideal'],
+        verdade: ['certeza', 'realidade', 'franqueza', 'sinceridade', 'essência', 'fato', 'exatidão', 'clareza'],
+        mentira: ['engano', 'farsa', 'ilusão', 'embuste', 'ficção', 'falsidade', 'dissimulação', 'artifício'],
+        calma: ['paz', 'serenidade', 'tranquilidade', 'quietude', 'sossego', 'brandura', 'placidês', 'equilíbrio'],
+        forte: ['intenso', 'firme', 'robusto', 'valente', 'resistente', 'vigoroso', 'sólido', 'poderoso'],
+        fraco: ['frágil', 'tênue', 'débil', 'cansado', 'vulnerável', 'sutil', 'brando', 'leve'],
+        longe: ['distante', 'remoto', 'afastado', 'ausente', 'além', 'apartado', 'longínquo', 'apartado'],
+        perto: ['próximo', 'junto', 'vizinho', 'contíguo', 'presente', 'achegado', 'imediato', 'ao lado'],
+        esperança: ['fé', 'confiança', 'expectativa', 'ânimo', 'promessa', 'perspectiva', 'alento', 'luz'],
+        lembrança: ['memória', 'recordação', 'reminiscência', 'vestígio', 'saudade', 'eco', 'marca', 'rastro'],
+        caminho: ['estrada', 'trilha', 'rota', 'vereda', 'senda', 'atalho', 'passagem', 'rumo'],
+        casa: ['lar', 'morada', 'abrigo', 'refúgio', 'residência', 'canto', 'teto', 'pouso'],
+        poesia: ['verso', 'lírica', 'canto', 'arte', 'estrofe', 'métrica', 'rima', 'canção']
+      };
+      return bank[w] || ['sentimento', 'instante', 'eco', 'sopro', 'vestígio', 'horizonte', 'essência', 'memória'];
     }
 
     function getSynonymsForWord(word) {
