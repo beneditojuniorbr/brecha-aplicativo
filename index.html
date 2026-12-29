@@ -2,7 +2,7 @@
 <html lang="pt-BR" class="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=overlays-content" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=overlays-content" />
   <meta name="theme-color" content="#171717" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -279,6 +279,14 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
+      -webkit-text-size-adjust: 100%;
+      text-size-adjust: 100%;
+    }
+
+    @media (max-width: 767px) {
+      input, textarea, select {
+        font-size: 16px !important;
+      }
     }
 
     button {
@@ -3918,14 +3926,27 @@
           e.preventDefault();
         }
       };
-      document.addEventListener('touchstart', blockPinchZoom, { passive: false });
-      document.addEventListener('touchmove', blockPinchZoom, { passive: false });
-      document.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
-      document.addEventListener('gesturechange', (e) => e.preventDefault(), { passive: false });
-      document.addEventListener('gestureend', (e) => e.preventDefault(), { passive: false });
+      let lastTapTime = 0;
+      const blockDoubleTapZoom = (e) => {
+        const target = e.target;
+        if (target && target.closest && target.closest('input, textarea, select, [contenteditable="true"]')) {
+          return;
+        }
+        const now = Date.now();
+        if (now - lastTapTime <= 300) {
+          e.preventDefault();
+        }
+        lastTapTime = now;
+      };
+      document.addEventListener('touchstart', blockPinchZoom, { passive: false, capture: true });
+      document.addEventListener('touchmove', blockPinchZoom, { passive: false, capture: true });
+      document.addEventListener('touchend', blockDoubleTapZoom, { passive: false, capture: true });
+      document.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false, capture: true });
+      document.addEventListener('gesturechange', (e) => e.preventDefault(), { passive: false, capture: true });
+      document.addEventListener('gestureend', (e) => e.preventDefault(), { passive: false, capture: true });
       document.addEventListener('wheel', (e) => {
         if (e.ctrlKey) e.preventDefault();
-      }, { passive: false });
+      }, { passive: false, capture: true });
     });
   </script>
 </body>
