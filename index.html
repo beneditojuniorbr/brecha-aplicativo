@@ -2551,13 +2551,15 @@
     }
 
     function getRhymesForWord(word) {
-      const w = String(word || '').toLowerCase().trim();
+      const w = String(word || '').toLocaleLowerCase('pt-BR').trim();
       if (!w) return [];
-      const norm = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z]/g, '');
+      const norm = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z]/gi, '').toLowerCase();
       const nw = norm(w);
       if (nw.length < 2) return [];
 
-      // Esquema estruturado de dicionário (pronto para escalar para milhares de palavras)
+      // Índices por terminações de 4, 3, 2 e 1 caracteres.
+      // A ordem prioriza correspondências mais longas; o nível de 1 caractere
+      // é apenas um último recurso e não altera nem substitui os sinônimos.
       if (!window.BRECHA_DICTIONARY_SCHEMA) {
         const rawEntries = {
           saudade: { rhymes: ['verdade', 'cidade', 'vontade', 'idade', 'metade', 'eternidade', 'liberdade', 'felicidade', 'piedade', 'caridade', 'bondade', 'claridade', 'imunidade', 'vaidade', 'humanidade', 'serenidade', 'tempestade', 'amizade', 'realidade'], synonyms: ['nostalgia', 'melancolia', 'ausência', 'falta', 'lembrança', 'recordação', 'saudosismo', 'tristeza'] },
@@ -2629,53 +2631,163 @@
           amizade: { rhymes: ['saudade', 'verdade', 'cidade', 'vontade', 'idade', 'liberdade', 'eternidade', 'felicidade', 'realidade'], synonyms: ['companheirismo', 'afeto', 'fraternidade', 'parceria', 'união', 'laço'] },
           cidade: { rhymes: ['saudade', 'verdade', 'vontade', 'idade', 'liberdade', 'eternidade', 'felicidade', 'amizade', 'realidade'], synonyms: ['metrópole', 'urbe', 'município', 'povoado', 'vila', 'centro'] },
           infância: { rhymes: ['distância', 'importância', 'constância', 'essência', 'presença', 'ausência', 'tolerância', 'elegância'], synonyms: ['meninice', 'juventude', 'inocência', 'primeiros anos', 'puerícia'] },
-          distância: { rhymes: ['infância', 'importância', 'constância', 'tolerância', 'elegância', 'abundância', 'vigilância'], synonyms: ['afastamento', 'lonjura', 'separação', 'espaço', 'intervalo', 'ausência'] }
+          distância: { rhymes: ['infância', 'importância', 'constância', 'tolerância', 'elegância', 'abundância', 'vigilância'], synonyms: ['afastamento', 'lonjura', 'separação', 'espaço', 'intervalo', 'ausência'] },
+          abismo: { rhymes: ['cinismo', 'lirismo', 'turismo', 'prisma', 'mecanismo'], synonyms: ['profundeza', 'precipício', 'vazio', 'fenda', 'imensidão', 'profundidade'] },
+          abraço: { rhymes: ['laço', 'espaço', 'compasso', 'cansaço', ' pedaço', 'fracasso', 'passo'], synonyms: ['afago', 'aconchego', 'acolhimento', 'carícia', 'amparo', 'aperto'] },
+          ausência: { rhymes: ['essência', 'presença', 'paciência', 'consciência', 'vivência', 'inocência', 'existência', 'aparência'], synonyms: ['falta', 'vazio', 'distância', 'abandono', 'privação', 'carência'] },
+          beleza: { rhymes: ['tristeza', 'certeza', 'pureza', 'natureza', 'firmeza', 'delicadeza', 'grandeza', 'nobreza'], synonyms: ['formosura', 'encanto', 'graça', 'primor', 'harmonia', 'esplendor'] },
+          brisa: { rhymes: ['isa', 'riso', 'avisa', 'precisa'], synonyms: ['aragem', 'sopro', 'vento', 'viração', 'frescor', 'zéfiro'] },
+          busca: { rhymes: ['rusca', 'cusca', 'lusca'], synonyms: ['procura', 'pesquisa', 'investigação', 'jornada', 'anseio', 'demanda'] },
+          chama: { rhymes: ['ama', 'drama', 'trama', 'lama', 'cama', 'fama', 'rama'], synonyms: ['labareda', 'fogo', 'brasa', 'ardor', 'fulgor', 'paixão'] },
+          clarão: { rhymes: ['canção', 'paixão', 'visão', 'razão', 'imensidão', 'explosão', 'ilusão'], synonyms: ['luminosidade', 'brilho', 'facho', 'relâmpago', 'lume', 'resplendor'] },
+          desejo: { rhymes: ['beijo', 'ensejo', 'queijo', 'manejo', ' festejo'], synonyms: ['anseio', 'vontade', 'aspiração', 'ímpeto', 'ambição', 'querer'] },
+          deserto: { rhymes: ['perto', 'certo', 'incerto', 'esperto', 'aberto', ' encoberto'], synonyms: ['ermo', 'solidão', 'aridez', 'ermo', 'isolamento', 'vastidão'] },
+          encanto: { rhymes: ['canto', 'pranto', 'manto', 'espanto', 'recanto', 'santo'], synonyms: ['fascínio', 'magia', 'charme', 'sedução', 'maravilha', 'graça'] },
+          essência: { rhymes: ['presença', 'ausência', 'paciência', 'consciência', 'vivência', 'existência', 'aparência'], synonyms: ['cerne', ' âmago', 'natureza', 'substância', 'índole', 'alma'] },
+          estrela: { rhymes: ['bela', 'ela', 'vela', 'janela', 'singela', 'sentinela', 'aquarela'], synonyms: ['astro', 'lume', 'constelação', 'brilho', 'luz', 'farol'] },
+          eternidade: { rhymes: ['saudade', 'verdade', 'cidade', 'vontade', 'liberdade', 'felicidade', 'amizade'], synonyms: ['perpetuidade', 'imortalidade', 'infinito', 'sempre', 'atemporalidade'] },
+          fúria: { rhymes: ['penúria', 'injúria', 'luxúria', 'centúria'], synonyms: ['ira', 'cólera', 'furor', 'indignação', 'ímpeto', 'raiva'] },
+          gratidão: { rhymes: ['coração', 'emoção', 'canção', 'perdão', 'razão', 'oração', 'imensidão'], synonyms: ['reconhecimento', ' apreço', 'estima', 'retribuição', 'benquerença'] },
+          jardim: { rhymes: ['fim', 'assim', 'mim', 'querubim', 'marfim', 'alecrim'], synonyms: ['pomar', 'bosque', 'canteiro', ' vergel', 'horto', 'paraíso'] },
+          lágrima: { rhymes: ['máxima', 'íntima', 'próxima', 'mínima'], synonyms: ['pranto', 'choro', 'gota', 'lamento', 'tristeza', 'comoção'] },
+          memória: { rhymes: ['história', 'vitória', 'glória', 'trajetória', 'escória', 'oratória'], synonyms: ['lembrança', 'recordação', 'reminiscência', 'arquivo', 'passado', 'evocação'] },
+          mistério: { rhymes: ['ério', 'critério', 'império', 'sério', 'etéreo'], synonyms: ['enigma', 'segredo', 'incógnita', 'suspense', 'arcano', 'silêncio'] },
+          paixão: { rhymes: ['coração', 'solidão', 'canção', 'emoção', 'razão', 'ilusão', 'perdão', 'imensidão'], synonyms: ['ardor', 'amor', 'entusiasmo', 'fervor', 'encantamento', 'ímpeto'] },
+          palavra: { rhymes: ['lavra', 'descalavra', 'aljava'], synonyms: ['vocábulo', 'termo', 'expressão', 'verbo', 'discurso', 'fala'] },
+          perdão: { rhymes: ['coração', 'paixão', 'canção', 'emoção', 'razão', 'ilusão', 'solidão'], synonyms: ['remissão', 'clemência', 'absolvição', 'desculpa', 'indulgência', 'reconciliação'] },
+          perfume: { rhymes: ['ciúme', 'costume', 'lume', 'volume', 'queixume'], synonyms: ['fragrância', 'aroma', 'essência', 'odor', 'bálsamo', 'cheiro'] },
+          presença: { rhymes: ['essência', 'ausência', 'paciência', 'consciência', 'vivência', 'existência'], synonyms: ['companhia', 'comparecimento', 'existência', 'proximidade', 'estadia'] },
+          raiz: { rhymes: ['mais', 'paz', 'capaz', 'voraz', 'fugaz', 'atrás', 'jaz'], synonyms: ['origem', 'princípio', 'fundamento', 'base', 'ancestralidade', 'cerne'] },
+          rio: { rhymes: ['frio', ' vazio', 'navio', 'desafio', 'arrepio', 'macio'], synonyms: ['correnteza', 'riacho', 'curso', 'água', 'ribeiro', 'caudal'] },
+          riso: { rhymes: ['aviso', 'paraíso', 'sorriso', 'impreciso', 'conciso'], synonyms: ['alegria', 'gargalhada', 'sorriso', 'júbilo', 'gracejo', 'contentamento'] },
+          segredo: { rhymes: ['medo', 'cedo', 'enredo', 'brinquedo', 'degredo', 'rochedo'], synonyms: ['mistério', 'sigilo', 'enigma', 'confidência', 'arcano', 'incógnita'] },
+          tempestade: { rhymes: ['saudade', 'verdade', 'cidade', 'vontade', 'liberdade', 'realidade'], synonyms: ['tormenta', ' temporal', 'vendaval', 'turbilhão', 'agitação', 'caos'] },
+          ternura: { rhymes: ['doçura', 'brandura', 'candura', 'ventura', 'formosura'], synonyms: ['carinho', 'afeto', 'meiguice', 'delicadeza', 'docilidade', 'suavidade'] },
+          universo: { rhymes: ['verso', 'converso', 'disperso', 'imerso', 'perverso'], synonyms: ['cosmos', 'infinito', 'imensidão', 'firmamento', 'totalidade', 'criação'] },
+          vazio: { rhymes: ['rio', 'frio', 'navio', 'arrepio', 'desafio', 'macio'], synonyms: ['vácuo', 'ausência', 'nada', 'lacuna', 'solidão', 'oco'] },
+          viagem: { rhymes: ['coragem', 'paisagem', 'imagem', 'mensagem', 'passagem', 'miragem'], synonyms: ['jornada', 'trajeto', 'percurso', ' travessia', 'expedição', 'caminhada'] },
+          vontade: { rhymes: ['saudade', 'verdade', 'cidade', 'idade', 'liberdade', 'eternidade', 'felicidade'], synonyms: ['desejo', 'anseio', 'ímpeto', 'disposição', 'intenção', 'querer'] },
+          aurora: { rhymes: ['demora', 'agora', 'embora', 'flora', 'sonora', 'aflora'], synonyms: ['alvorada', 'amanhecer', 'nascente', 'madrugada', 'primeira luz'] },
+          crepúsculo: { rhymes: ['músculo', 'minúsculo', 'maiúsculo', 'opúsculo'], synonyms: ['entardecer', 'ocaso', 'poente', 'lusco-fusco', 'anoitecer'] },
+          devaneio: { rhymes: ['anseio', 'receio', 'passeio', 'meio', 'esteio'], synonyms: ['fantasia', 'sonho', 'imaginação', 'quimera', 'delírio', 'divagação'] },
+          melancolia: { rhymes: ['poesia', 'alegria', 'harmonia', 'agonia', 'companhia', 'magia'], synonyms: ['nostalgia', 'tristeza', 'saudade', 'abatimento', 'amargura', 'languidez'] },
+          serenidade: { rhymes: ['saudade', 'verdade', 'cidade', 'liberdade', 'eternidade', 'felicidade'], synonyms: ['calma', 'quietude', 'equilíbrio', 'placidez', 'paz', 'brandura'] },
+          esplendor: { rhymes: ['amor', 'flor', 'dor', 'ardor', 'fulgor', 'primor', 'louvor'], synonyms: ['magnificência', 'brilho', 'resplendor', 'glória', 'luz', 'majestade'] },
+          penumbra: { rhymes: ['sombra', 'vislumbra', 'deslumbra', 'assombra'], synonyms: ['meia-luz', 'obscuridade', 'sombra', 'lusco-fusco', 'treva'] },
+          quimera: { rhymes: ['primavera', 'espera', 'esfera', 'fera', 'atmosfera'], synonyms: ['ilusão', 'utopia', 'fantasia', 'devaneio', 'ideal', 'miragem'] },
+          alento: { rhymes: ['vento', 'tempo', 'momento', 'sentimento', 'pensamento', 'tormento'], synonyms: ['ânimo', 'fôlego', 'estímulo', 'consolo', 'esperança', 'vigor'] },
+          bruma: { rhymes: ['espuma', 'pluma', 'alguma', 'suma'], synonyms: ['neblina', 'névoa', 'cerração', 'vapor', 'nevoeiro'] },
+          fulgor: { rhymes: ['amor', 'dor', 'flor', 'calor', 'ardor', 'esplendor'], synonyms: ['brilho', 'luz', 'resplendor', 'clarão', 'lume', 'incandescência'] },
+          infinito: { rhymes: ['bonito', 'grito', 'escrito', 'maldito', 'bendito', 'aflito', 'conflito'], synonyms: ['imensidão', 'eternidade', 'ilimitado', 'vasto', 'interminável', 'sem-fim'] },
+          alvor: { rhymes: ['amor', 'flor', 'dor', 'fulgor', 'calor'], synonyms: ['brancura', 'claridade', 'alvorada', 'luz', 'pureza'] },
+          anseio: { rhymes: ['devaneio', 'receio', 'passeio', 'meio', 'esteio'], synonyms: ['desejo', 'aspiração', 'vontade', 'ambição', 'ânsia', 'expectativa'] },
+          destino: { rhymes: ['menino', 'divino', 'cristalino', 'peregrino', 'sino', 'hino'], synonyms: ['fado', 'sina', 'rumo', 'porvir', 'futuro', 'ventura'] },
+          êxtase: { rhymes: ['frase', 'fase', 'quase', 'base', 'crase'], synonyms: ['enlevo', 'arrebatamento', 'euforia', 'encantamento', 'fascínio'] },
+          fulminante: { rhymes: ['instante', 'distante', 'constante', 'radiante', 'brilhante', 'gigante'], synonyms: ['repentino', 'súbito', 'intenso', 'avassalador', 'instantâneo'] },
+          imensidão: { rhymes: ['coração', 'paixão', 'solidão', 'canção', 'emoção', 'razão', 'perdão'], synonyms: ['infinito', 'vastidão', 'amplitude', 'grandeza', 'imensurável', 'extensão'] },
+          labirinto: { rhymes: ['instinto', 'distinto', 'sucinto', 'extinto'], synonyms: ['enigma', 'emaranhado', 'intrincado', 'dédalo', 'confusão'] },
+          miragem: { rhymes: ['viagem', 'paisagem', 'imagem', 'mensagem', 'passagem', 'bagagem'], synonyms: ['ilusão', 'visão', 'fantasma', 'quimera', 'aparência', 'fantasia'] },
+          renascer: { rhymes: ['florescer', 'amanhecer', 'viver', 'crescer', 'aparecer', 'desvanecer'], synonyms: ['reviver', 'recomeçar', 'ressurgir', 'reflorescer', 'reerguer-se'] },
+          resiliência: { rhymes: ['essência', 'presença', 'ausência', 'paciência', 'consciência', 'vivência'], synonyms: ['superação', 'tenacidade', 'firmeza', 'resistência', 'persistência', 'força'] },
+          sublime: { rhymes: ['ime', 'crime', 'time', 'prime', 'rime'], synonyms: ['magnífico', 'excelso', 'elevado', 'grandioso', 'admirável', 'transcendente'] },
+          travessia: { rhymes: ['poesia', 'alegria', 'melodia', 'harmonia', 'agonia', 'ousadia'], synonyms: ['jornada', 'passagem', 'percurso', 'trajeto', 'caminhada', 'transição'] },
+          alvorada: { rhymes: ['madrugada', 'estrada', 'jornada', 'chegada', 'amada', 'morada'], synonyms: ['aurora', 'amanhecer', 'nascer do sol', 'primeira luz', 'despertar'] }
         };
 
         const schema = {
           byWord: {},
+          byEnding4: {},
           byEnding3: {},
-          byEnding2: {}
+          byEnding2: {},
+          byEnding1: {}
         };
-
         const addToIndex = (map, key, wordItem) => {
           if (!key) return;
           if (!map[key]) map[key] = [];
           if (!map[key].includes(wordItem)) map[key].push(wordItem);
         };
-
         Object.entries(rawEntries).forEach(([headword, meta]) => {
           const nHead = norm(headword);
           schema.byWord[headword] = {
             word: headword,
             normalized: nHead,
+            ending4: nHead.slice(-4),
             ending3: nHead.slice(-3),
             ending2: nHead.slice(-2),
             syllables: countLineSyllables(headword),
             rhymes: meta.rhymes || [],
             synonyms: meta.synonyms || []
           };
-          const allWords = [headword, ...(meta.rhymes || [])];
-          allWords.forEach((item) => {
+          [headword, ...(meta.rhymes || [])].forEach((item) => {
             const ni = norm(item);
+            if (ni.length >= 4) addToIndex(schema.byEnding4, ni.slice(-4), item);
             if (ni.length >= 3) addToIndex(schema.byEnding3, ni.slice(-3), item);
             if (ni.length >= 2) addToIndex(schema.byEnding2, ni.slice(-2), item);
+            if (ni.length >= 1) addToIndex(schema.byEnding1, ni.slice(-1), item);
           });
         });
-
         window.BRECHA_DICTIONARY_SCHEMA = schema;
+
+        // Repertório amplo PT-BR carregado sob demanda; sinônimos permanecem editoriais.
+        if (!window.BRECHA_DICTIONARY_LOAD_PROMISE) {
+          const dictionaryUrl = 'https://raw.githubusercontent.com/pythonprobr/palavras/master/palavras.txt';
+          window.BRECHA_DICTIONARY_LOAD_PROMISE = fetch(dictionaryUrl)
+            .then((response) => {
+              if (!response.ok) throw new Error('Não foi possível carregar o repertório PT-BR.');
+              return response.text();
+            })
+            .then((content) => {
+              const seenWords = new Set();
+              let addedWords = 0;
+              content.split(/\r?\n/).forEach((line) => {
+                const candidate = String(line || '').trim().toLocaleLowerCase('pt-BR');
+                if (!candidate || !/^[a-zà-ÿ]+$/i.test(candidate)) return;
+                const normalized = norm(candidate);
+                if (normalized.length < 2 || seenWords.has(candidate)) return;
+                seenWords.add(candidate);
+                if (normalized.length >= 4) addToIndex(schema.byEnding4, normalized.slice(-4), candidate);
+                if (normalized.length >= 3) addToIndex(schema.byEnding3, normalized.slice(-3), candidate);
+                addToIndex(schema.byEnding2, normalized.slice(-2), candidate);
+                addToIndex(schema.byEnding1, normalized.slice(-1), candidate);
+                addedWords += 1;
+              });
+              window.BRECHA_DICTIONARY_WORD_COUNT = addedWords;
+              window.BRECHA_DICTIONARY_LOADED = true;
+              if (typeof renderRhymesForWord === 'function' && typeof getActiveWordAtCursor === 'function') {
+                const activeWord = getActiveWordAtCursor();
+                if (activeWord) renderRhymesForWord(activeWord);
+              }
+              return addedWords;
+            })
+            .catch((error) => {
+              console.warn('[Brecha] Repertório ampliado indisponível; usando o dicionário integrado.', error);
+              window.BRECHA_DICTIONARY_LOADED = false;
+              return 0;
+            });
+        }
       }
 
       const dict = window.BRECHA_DICTIONARY_SCHEMA;
-      if (dict.byWord[w] && dict.byWord[w].rhymes.length) {
-        return dict.byWord[w].rhymes;
-      }
-
-      const s3 = nw.slice(-3);
-      const s2 = nw.slice(-2);
-      const exactS3 = (nw.length >= 3 && dict.byEnding3[s3] ? dict.byEnding3[s3] : []).filter((item) => norm(item) !== nw);
-      const exactS2 = (nw.length >= 2 && dict.byEnding2[s2] ? dict.byEnding2[s2] : []).filter((item) => norm(item) !== nw && !exactS3.includes(item));
-      return [...exactS3, ...exactS2].slice(0, 32);
+      const curated = dict.byWord[w] && Array.isArray(dict.byWord[w].rhymes)
+        ? dict.byWord[w].rhymes.filter((item) => norm(item) !== nw) : [];
+      const seen = new Set(curated.map(norm));
+      const results = [...curated];
+      const addTier = (map, suffix, minLength, tier) => {
+        if (!suffix || nw.length < minLength) return;
+        (map[suffix] || []).forEach((item) => {
+          const ni = norm(item);
+          if (!ni || ni === nw || seen.has(ni)) return;
+          // A terminação de um único caractere é muito ampla: só entra depois
+          // das correspondências mais fortes, sem duplicar palavras.
+          seen.add(ni);
+          results.push(item);
+        });
+      };
+      addTier(dict.byEnding4 || {}, nw.slice(-4), 4, 4);
+      addTier(dict.byEnding3 || {}, nw.slice(-3), 3, 3);
+      addTier(dict.byEnding2 || {}, nw.slice(-2), 2, 2);
+      addTier(dict.byEnding1 || {}, nw.slice(-1), 1, 1);
+      return results.slice(0, 64);
     }
 
     function getSynonymsForWord(word) {
