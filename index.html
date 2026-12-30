@@ -2102,6 +2102,9 @@
     const BRECHA_UPDATE_AVAILABLE_KEY = 'brecha_update_available_flag_v1';
     const LIGHTNING_STATE_KEY = 'brecha_lightning_poem_state_v1';
     const LIGHTNING_DURATION_SECONDS = 180;
+    // Som MP3 de clique de teclado enviado pelo usuário
+    const KEYSTROKE_MP3_SRC = './Cute_keyboard_click__#2-1798665002980.mp3';
+    const KEYSTROKE_COOLDOWN_MS = 35;
 
     const PLAN_CONFIG = {
       free: { name: 'Plano Gratuito', wordLimit: 72, refreshMinutes: 15, maxPoems: Infinity, rhymeLimit: 10, synonymLimit: 10 },
@@ -2186,17 +2189,97 @@
     let trovaThemeRevealTimeoutId = null;
     let lastLightningBeepSecond = null;
     let lightningAudioCtx = null;
+    let keystrokeAudioTemplate = null;
+    let lastKeystrokeSoundAt = 0;
 
     let lightningState = {
       status: 'idle',
+      remainingSeconds: LIGHTNING_DURATION_SECONDS,
       theme: '',
-      lastTheme: '',
-      endsAt: null,
-      poemId: null,
-      title: 'Feito sob pressão',
-      content: '',
-      lockedAt: null
+      startedAt: null,
+      poemId: null
     };
+
+    let keystrokeAudioCtx = null;
+
+    function getKeystrokeAudioContext() {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return null;
+      if (!keystrokeAudioCtx) {
+        keystrokeAudioCtx = new AudioCtx();
+      }
+      if (keystrokeAudioCtx.state === 'suspended') {
+        keystrokeAudioCtx.resume().catch(() => {});
+      }
+      return keystrokeAudioCtx;
+    }
+
+    function playSyntheticKeystrokeClick() {
+      if (lightningState.status === 'locked') return;
+
+      const nowMs = Date.now();
+      if (nowMs - lastKeystrokeSoundAt < KEYSTROKE_COOLDOWN_MS) return;
+      lastKeystrokeSoundAt = nowMs;
+
+      try {
+        const ctx = getKeystrokeAudioContext();
+        if (!ctx) return;
+
+        const now = ctx.currentTime;
+
+        // 1) Estalo curto de ruído filtrado (sensação tátil do switch mecânico ASMR)
+        const noiseLen = Math.floor(ctx.sampleRate * 0.018);
+        const noiseBuffer = ctx.createBuffer(1, noiseLen, ctx.sampleRate);
+        const data = noiseBuffer.getChannelData(0);
+        for (let i = 0; i < noiseLen; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (noiseLen * 0.28));
+        }
+
+        const noiseSource = ctx.createBufferSource();
+        noiseSource.buffer = noiseBuffer;
+
+        const bandpass = ctx.createBiquadFilter();
+        bandpass.type = 'bandpass';
+        bandpass.frequency.setValueAtTime(2400 + (Math.random() * 350 - 175), now);
+        bandpass.Q.setValueAtTime(2.2, now);
+
+        const noiseGain = ctx.createGain();
+        noiseGain.gain.setValueAtTime(0.0001, now);
+        noiseGain.gain.linearRampToValueAtTime(0.14, now + 0.0015);
+        noiseGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.018);
+
+        noiseSource.connect(bandpass);
+        bandpass.connect(noiseGain);
+        noiseGain.connect(ctx.destination);
+        noiseSource.start(now);
+
+        // 2) Corpo grave e suave ("thock" satisfatório da tecla)
+        const thockOsc = ctx.createOscillator();
+        const thockGain = ctx.createGain();
+        const pitchJitter = Math.random() * 18 - 9;
+
+        thockOsc.type = 'sine';
+        thockOsc.frequency.setValueAtTime(195 + pitchJitter, now);
+        thockOsc.frequency.exponentialRampToValueAtTime(82, now + 0.032);
+
+        thockGain.gain.setValueAtTime(0.0001, now);
+        thockGain.gain.linearRampToValueAtTime(0.12, now + 0.002);
+        thockGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.036);
+
+        thockOsc.connect(thockGain);
+        thockGain.connect(ctx.destination);
+
+        thockOsc.start(now);
+        thockOsc.stop(now + 0.04);
+      } catch (e) {}
+    }
+
+    function playKeystrokeMp3(event) {
+      if (!event || event.repeat) return;
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      if (event.key === 'Shift' || event.key === 'Control' || event.key === 'Alt' || event.key === 'Meta' || event.key === 'CapsLock' || event.key === 'Tab' || event.key === 'Escape') return;
+      playSyntheticKeystrokeClick();
+    }
 
     function showToast(message) {
       const container = document.getElementById('toast-container');
@@ -3930,6 +4013,8 @@
       if (editor) {
         editor.value = currentPoem?.content || '';
         renderPoemInlineImages();
+        editor.addEventListener('keydown', playKeystrokeMp3);
+        editor.addEventListener('beforeinput', () => playSyntheticKeystrokeClick());
         editor.addEventListener('input', handleEditorInput);
         editor.addEventListener('keyup', () => renderRhymesForWord(getActiveWordAtCursor()));
         editor.addEventListener('contextmenu', (e) => inspectEditorWordInteraction(e, true));
@@ -3940,6 +4025,9 @@
       }
 
       document.addEventListener('click', (e) => {
+        if (e.target && e.target.closest && e.target.closest('button')) {
+          playSyntheticKeystrokeClick();
+        }
         const poemMenu = document.getElementById('poem-item-menu-popover');
         if (poemMenu && !poemMenu.classList.contains('hidden') && !poemMenu.contains(e.target)) closePoemItemMenu();
         const orderPopover = document.getElementById('suggestions-order-popover');
