@@ -3724,24 +3724,283 @@
     function setPngFrameTheme(theme) { appState.pngFrameConfig.frameTheme = theme === 'light' ? 'light' : 'dark'; saveState(); renderPngFramePreview(); }
     function setExportFormat(fmt) { appState.pngFrameConfig.exportFormat = fmt === 'pdf' ? 'pdf' : 'png'; saveState(); renderPngFramePreview(); }
     function stepPdfPreviewPage() {}
-    function renderPngFramePreview() {
-      const authorEl = document.getElementById('png-preview-author');
-      const tagEl = document.getElementById('png-preview-tag');
-      const titleEl = document.getElementById('png-preview-poem-title');
-      const bodyEl = document.getElementById('png-preview-poem-body');
-      const cardEl = document.getElementById('png-preview-card');
+
+    function buildPngFrameLayoutSpec() {
       const isLight = (appState.pngFrameConfig?.frameTheme || appState.theme) === 'light';
-      const title = document.getElementById('poem-title-input')?.value || '';
-      const body = document.getElementById('poem-editor')?.value || '';
-      if (cardEl) {
-        cardEl.style.backgroundColor = isLight ? '#FFFFFF' : '#171717';
-        cardEl.style.color = isLight ? '#18181B' : '#F5F5F5';
+      const author = (appState.pngFrameConfig?.authorName || '').trim() || 'Autor';
+      const tag = `"${(appState.pngFrameConfig?.poeticTag || 'Errante').trim()}"`;
+      const title = (document.getElementById('poem-title-input')?.value || '').trim();
+      const body = (document.getElementById('poem-editor')?.value || '').trim() || 'Seus versos aparecerão aqui...';
+
+      const width = 1080;
+      const height = 1350;
+      const padX = 96;
+      const padTop = 108;
+      const maxWidth = width - padX * 2;
+      const inkColor = isLight ? '#18181B' : '#F5F5F5';
+      const mutedColor = isLight ? 'rgba(24,24,27,0.62)' : 'rgba(245,245,245,0.62)';
+
+      const measureCanvas = document.createElement('canvas');
+      const mctx = measureCanvas.getContext('2d');
+
+      const splitLongWord = (word, font, maxW) => {
+        mctx.font = font;
+        const chunks = [];
+        let current = '';
+        for (const ch of Array.from(word)) {
+          const candidate = current + ch;
+          if (mctx.measureText(candidate).width > maxW && current) {
+            chunks.push(current);
+            current = ch;
+          } else {
+            current = candidate;
+          }
+        }
+        if (current) chunks.push(current);
+        return chunks;
+      };
+
+      const wrapText = (text, font, maxW) => {
+        mctx.font = font;
+        const out = [];
+        const paragraphs = String(text || '').replace(/\r\n/g, '\n').split('\n');
+        paragraphs.forEach((paragraph) => {
+          if (!paragraph.trim()) {
+            out.push('');
+            return;
+          }
+          const tokens = paragraph.trim().split(/\s+/);
+          let line = '';
+          tokens.forEach((token) => {
+            const pieces = mctx.measureText(token).width > maxW
+              ? splitLongWord(token, font, maxW)
+              : [token];
+
+            pieces.forEach((piece) => {
+              const candidate = line ? `${line} ${piece}` : piece;
+              if (mctx.measureText(candidate).width > maxW && line) {
+                out.push(line);
+                line = piece;
+              } else {
+                line = candidate;
+              }
+            });
+          });
+          if (line) out.push(line);
+        });
+        return out;
+      };
+
+      const titleFont = '600 44px Lora, Georgia, serif';
+      const titleLineHeight = 58;
+      const headerHeight = 148;
+      const footerHeight = 126;
+      const bodyTopLimit = padTop + headerHeight;
+      const bodyBottomLimit = height - footerHeight;
+      const usableBodyHeight = Math.max(240, bodyBottomLimit - bodyTopLimit);
+
+      const probeFont = '400 34px Lora, Georgia, serif';
+      const singleColLines = wrapText(body, probeFont, maxWidth);
+      const titleLines = title ? wrapText(title, titleFont, maxWidth) : [];
+      const titleBlockHeight = titleLines.length ? (titleLines.length * titleLineHeight + 36) : 0;
+      const useTwoColumns = singleColLines.length > 15 || body.length > 520;
+
+      const colGap = 56;
+      const colWidth = useTwoColumns ? Math.floor((maxWidth - colGap) / 2) : maxWidth;
+      const bodyFontSize = useTwoColumns ? 24 : (body.length > 420 ? 30 : 36);
+      const bodyLineHeight = Math.round(bodyFontSize * 1.56);
+      const bodyFont = `400 ${bodyFontSize}px Lora, Georgia, serif`;
+
+      const bodyLines = wrapText(body, bodyFont, colWidth);
+      const pages = [];
+      let cursor = 0;
+      let pageIndex = 0;
+
+      while (cursor < bodyLines.length) {
+        const includeTitle = pageIndex === 0 && titleLines.length > 0;
+        const availableForBody = Math.max(bodyLineHeight, usableBodyHeight - (includeTitle ? titleBlockHeight : 0));
+        const linesPerColumn = Math.max(1, Math.floor(availableForBody / bodyLineHeight));
+        const capacityThisPage = useTwoColumns ? linesPerColumn * 2 : linesPerColumn;
+
+        const slice = bodyLines.slice(cursor, cursor + capacityThisPage);
+        let leftLines = slice;
+        let rightLines = [];
+
+        if (useTwoColumns) {
+          const splitAt = Math.ceil(slice.length / 2);
+          leftLines = slice.slice(0, splitAt);
+          rightLines = slice.slice(splitAt);
+          while (rightLines.length > 0 && rightLines[0] === '') {
+            const moved = rightLines.shift();
+            leftLines.push(moved);
+          }
+        }
+
+        pages.push({
+          includeTitle,
+          twoColumns: useTwoColumns,
+          leftLines,
+          rightLines
+        });
+        cursor += Math.max(1, slice.length);
+        pageIndex += 1;
       }
-      if (authorEl) authorEl.textContent = (appState.pngFrameConfig?.authorName || '').trim() || 'Autor';
-      if (tagEl) tagEl.textContent = `"${appState.pngFrameConfig?.poeticTag || 'Errante'}"`;
-      if (titleEl) { titleEl.textContent = title; titleEl.classList.toggle('hidden', !title.trim()); }
-      if (bodyEl) bodyEl.textContent = body || 'Seus versos aparecerão aqui...';
+
+      if (!pages.length) {
+        pages.push({ includeTitle: titleLines.length > 0, twoColumns: false, leftLines: [''], rightLines: [] });
+      }
+
+      const safeName = (title || 'poema-brecha')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9-_]+/g, '-')
+        .replace(/^-+|-+$/g, '') || 'poema-brecha';
+
+      return {
+        isLight,
+        author,
+        tag,
+        title,
+        safeName,
+        width,
+        height,
+        padX,
+        padTop,
+        inkColor,
+        mutedColor,
+        titleFont,
+        titleLineHeight,
+        titleLines,
+        bodyTopLimit,
+        bodyBottomLimit,
+        usableBodyHeight,
+        colGap,
+        colWidth,
+        bodyFontSize,
+        bodyLineHeight,
+        bodyFont,
+        pages
+      };
     }
+
+    function renderPngFramePageCanvas(spec, page, index, totalPages) {
+      const pageCanvas = document.createElement('canvas');
+      pageCanvas.width = spec.width;
+      pageCanvas.height = spec.height;
+      const pctx = pageCanvas.getContext('2d');
+
+      pctx.fillStyle = spec.isLight ? '#FFFFFF' : '#171717';
+      pctx.fillRect(0, 0, spec.width, spec.height);
+
+      pctx.fillStyle = spec.inkColor;
+      pctx.font = '600 34px Inter, sans-serif';
+      pctx.fillText(spec.author, spec.padX, spec.padTop);
+
+      pctx.fillStyle = spec.mutedColor;
+      pctx.font = 'italic 400 28px Lora, Georgia, serif';
+      pctx.fillText(spec.tag, spec.padX, spec.padTop + 44);
+
+      pctx.strokeStyle = spec.isLight ? 'rgba(24,24,27,0.10)' : 'rgba(245,245,245,0.12)';
+      pctx.lineWidth = 2;
+      pctx.beginPath();
+      pctx.moveTo(spec.padX, spec.padTop + 76);
+      pctx.lineTo(spec.width - spec.padX, spec.padTop + 76);
+      pctx.stroke();
+
+      const pageTitleH = page.includeTitle ? (spec.titleLines.length * spec.titleLineHeight + 36) : 0;
+      const maxColLines = Math.max(page.leftLines.length, page.rightLines.length);
+      const pageBodyH = maxColLines * spec.bodyLineHeight;
+      const contentHeight = pageTitleH + pageBodyH;
+      let y = spec.bodyTopLimit + Math.max(12, Math.round((spec.usableBodyHeight - contentHeight) / 2));
+
+      if (page.includeTitle) {
+        pctx.fillStyle = spec.inkColor;
+        pctx.font = spec.titleFont;
+        spec.titleLines.forEach((line) => {
+          pctx.fillText(line, spec.padX, y);
+          y += spec.titleLineHeight;
+        });
+        y += 36;
+      }
+
+      pctx.fillStyle = spec.inkColor;
+      pctx.font = spec.bodyFont;
+
+      if (page.twoColumns) {
+        const leftX = spec.padX;
+        const rightX = spec.padX + spec.colWidth + spec.colGap;
+        const dividerX = spec.padX + spec.colWidth + Math.floor(spec.colGap / 2);
+
+        pctx.strokeStyle = spec.isLight ? 'rgba(24,24,27,0.08)' : 'rgba(245,245,245,0.10)';
+        pctx.lineWidth = 1.5;
+        pctx.beginPath();
+        pctx.moveTo(dividerX, y - spec.bodyFontSize * 0.8);
+        pctx.lineTo(dividerX, Math.min(spec.bodyBottomLimit - 12, y + maxColLines * spec.bodyLineHeight));
+        pctx.stroke();
+
+        let ly = y;
+        page.leftLines.forEach((line) => {
+          if (line) pctx.fillText(line, leftX, ly);
+          ly += spec.bodyLineHeight;
+        });
+
+        let ry = y;
+        page.rightLines.forEach((line) => {
+          if (line) pctx.fillText(line, rightX, ry);
+          ry += spec.bodyLineHeight;
+        });
+      } else {
+        page.leftLines.forEach((line) => {
+          if (line) pctx.fillText(line, spec.padX, y);
+          y += spec.bodyLineHeight;
+        });
+      }
+
+      pctx.fillStyle = spec.mutedColor;
+      pctx.font = '500 24px Inter, sans-serif';
+      pctx.fillText('Brecha', spec.padX, spec.height - 68);
+
+      if (totalPages > 1) {
+        const pageLabel = `${index + 1} / ${totalPages}`;
+        const labelWidth = pctx.measureText(pageLabel).width;
+        pctx.fillText(pageLabel, spec.width - spec.padX - labelWidth, spec.height - 68);
+      }
+
+      return pageCanvas;
+    }
+
+    function renderPngFramePreview() {
+      const listEl = document.getElementById('png-preview-pages-list');
+      const fitNoteEl = document.getElementById('png-frame-fit-note');
+      if (!listEl) return;
+
+      const spec = buildPngFrameLayoutSpec();
+      const totalPages = spec.pages.length;
+
+      listEl.innerHTML = '';
+      spec.pages.forEach((page, index) => {
+        const canvas = renderPngFramePageCanvas(spec, page, index, totalPages);
+        const wrapper = document.createElement('div');
+        wrapper.className = 'w-full max-w-[380px] aspect-[4/5] rounded-2xl overflow-hidden shadow-lg border border-gray-200/80 dark:border-zinc-800 shrink-0';
+        canvas.className = 'w-full h-full block object-contain';
+        wrapper.appendChild(canvas);
+        listEl.appendChild(wrapper);
+      });
+
+      if (fitNoteEl) {
+        if (totalPages > 1 && spec.pages[0]?.twoColumns) {
+          fitNoteEl.textContent = `Prévia 100% fiel: 2 colunas + ${totalPages} páginas PNG.`;
+        } else if (totalPages > 1) {
+          fitNoteEl.textContent = `Prévia 100% fiel: ${totalPages} páginas PNG.`;
+        } else if (spec.pages[0]?.twoColumns) {
+          fitNoteEl.textContent = 'Prévia 100% fiel: organizado em 2 colunas.';
+        } else {
+          fitNoteEl.textContent = 'Prévia 100% fiel ao arquivo PNG final (4:5).';
+        }
+      }
+    }
+
     function downloadPoemPngFrame() {
       if (isDownloadingPngFrame) return;
       isDownloadingPngFrame = true;
@@ -3756,120 +4015,53 @@
       if (progressPct) progressPct.textContent = '10%';
 
       try {
-        const isLight = (appState.pngFrameConfig?.frameTheme || appState.theme) === 'light';
-        const author = (appState.pngFrameConfig?.authorName || '').trim() || 'Autor';
-        const tag = `"${(appState.pngFrameConfig?.poeticTag || 'Errante').trim()}"`;
-        const title = (document.getElementById('poem-title-input')?.value || '').trim();
-        const body = (document.getElementById('poem-editor')?.value || '').trim() || 'Seus versos aparecerão aqui...';
+        const spec = buildPngFrameLayoutSpec();
+        const pages = spec.pages;
+        const safeName = spec.safeName;
 
-        const canvas = document.createElement('canvas');
-        const width = 1080;
-        const height = 1350;
-        canvas.width = width;
-        canvas.height = height;
-        const ctx = canvas.getContext('2d');
-
-        // Fundo
-        ctx.fillStyle = isLight ? '#FFFFFF' : '#171717';
-        ctx.fillRect(0, 0, width, height);
-
-        const padX = 96;
-        const padTop = 108;
-        const maxWidth = width - padX * 2;
-        const inkColor = isLight ? '#18181B' : '#F5F5F5';
-        const mutedColor = isLight ? 'rgba(24,24,27,0.62)' : 'rgba(245,245,245,0.62)';
-
-        // Autor e título poético em aspas
-        ctx.fillStyle = inkColor;
-        ctx.font = '600 34px Inter, sans-serif';
-        ctx.fillText(author, padX, padTop);
-
-        ctx.fillStyle = mutedColor;
-        ctx.font = 'italic 400 28px Lora, Georgia, serif';
-        ctx.fillText(tag, padX, padTop + 44);
-
-        // Quebra de linha para o corpo do poema
-        const wrapText = (text, font, maxW) => {
-          ctx.font = font;
-          const out = [];
-          text.split('\n').forEach((paragraph) => {
-            if (!paragraph.trim()) {
-              out.push('');
-              return;
-            }
-            const words = paragraph.split(/\s+/);
-            let line = '';
-            words.forEach((word) => {
-              const test = line ? `${line} ${word}` : word;
-              if (ctx.measureText(test).width > maxW && line) {
-                out.push(line);
-                line = word;
-              } else {
-                line = test;
-              }
-            });
-            if (line) out.push(line);
-          });
-          return out;
-        };
-
-        const bodyFontSize = body.length > 600 ? 28 : body.length > 350 ? 32 : 38;
-        const bodyLineHeight = Math.round(bodyFontSize * 1.55);
-        const bodyFont = `400 ${bodyFontSize}px Lora, Georgia, serif`;
-        const titleLines = title ? wrapText(title, '600 44px Lora, Georgia, serif', maxWidth) : [];
-        const bodyLines = wrapText(body, bodyFont, maxWidth);
-
-        const titleBlockH = titleLines.length ? titleLines.length * 58 + 28 : 0;
-        const bodyBlockH = bodyLines.length * bodyLineHeight;
-        const totalTextH = titleBlockH + bodyBlockH;
-        const availableH = height - 340;
-        let y = Math.max(padTop + 140, Math.round((height - totalTextH) / 2));
-
-        if (titleLines.length) {
-          ctx.fillStyle = inkColor;
-          ctx.font = '600 44px Lora, Georgia, serif';
-          titleLines.forEach((line) => {
-            ctx.fillText(line, padX, y);
-            y += 58;
-          });
-          y += 28;
-        }
-
-        ctx.fillStyle = inkColor;
-        ctx.font = bodyFont;
-        const maxY = height - 130;
-        bodyLines.forEach((line) => {
-          if (y > maxY) return;
-          if (line) ctx.fillText(line, padX, y);
-          y += bodyLineHeight;
+        const canvasToBlobPromise = (pageCanvas) => new Promise((resolve) => {
+          if (pageCanvas.toBlob) {
+            pageCanvas.toBlob((blob) => resolve(blob || null), 'image/png');
+          } else {
+            resolve(null);
+          }
         });
 
-        // Rodapé discreto
-        ctx.fillStyle = mutedColor;
-        ctx.font = '500 24px Inter, sans-serif';
-        ctx.fillText('Brecha', padX, height - 76);
+        const downloadSinglePage = async (page, index, totalPages) => {
+          const pageCanvas = renderPngFramePageCanvas(spec, page, index, totalPages);
+          const suffix = totalPages > 1 ? `-parte-${index + 1}` : '';
+          const fileName = `${safeName}${suffix}.png`;
+          const blob = await canvasToBlobPromise(pageCanvas);
+          const href = blob ? URL.createObjectURL(blob) : pageCanvas.toDataURL('image/png');
 
-        if (progressBar) progressBar.style.width = '85%';
-        if (progressPct) progressPct.textContent = '85%';
-
-        const safeName = (title || 'poema-brecha')
-          .toLowerCase()
-          .normalize('NFD')
-          .replace(/[\u0300-\u036f]/g, '')
-          .replace(/[^a-z0-9-_]+/g, '-')
-          .replace(/^-+|-+$/g, '') || 'poema-brecha';
-
-        const triggerDownload = (blobOrUrl, isObjectUrl) => {
           const a = document.createElement('a');
-          a.href = blobOrUrl;
-          a.download = `${safeName}.png`;
+          a.href = href;
+          a.download = fileName;
           document.body.appendChild(a);
           a.click();
           a.remove();
-          if (isObjectUrl) setTimeout(() => URL.revokeObjectURL(blobOrUrl), 1500);
+          if (blob) setTimeout(() => URL.revokeObjectURL(href), 1500);
+        };
+
+        (async () => {
+          for (let i = 0; i < pages.length; i += 1) {
+            await downloadSinglePage(pages[i], i, pages.length);
+            const pct = Math.min(98, 20 + Math.round(((i + 1) / pages.length) * 78));
+            if (progressBar) progressBar.style.width = `${pct}%`;
+            if (progressPct) progressPct.textContent = `${pct}%`;
+            if (i < pages.length - 1) {
+              await new Promise((r) => setTimeout(r, 260));
+            }
+          }
+
           if (progressBar) progressBar.style.width = '100%';
           if (progressPct) progressPct.textContent = '100%';
-          showToast('Imagem PNG baixada!');
+          showToast(
+            pages.length > 1
+              ? `Poema dividido e baixado em ${pages.length} imagens PNG!`
+              : 'Imagem PNG baixada!'
+          );
+
           setTimeout(() => {
             if (progressBox) progressBox.classList.add('hidden');
             if (progressBar) progressBar.style.width = '0%';
@@ -3877,19 +4069,7 @@
             if (btn) btn.disabled = false;
             isDownloadingPngFrame = false;
           }, 600);
-        };
-
-        if (canvas.toBlob) {
-          canvas.toBlob((blob) => {
-            if (blob) {
-              triggerDownload(URL.createObjectURL(blob), true);
-            } else {
-              triggerDownload(canvas.toDataURL('image/png'), false);
-            }
-          }, 'image/png');
-        } else {
-          triggerDownload(canvas.toDataURL('image/png'), false);
-        }
+        })();
       } catch (e) {
         if (progressBox) progressBox.classList.add('hidden');
         if (btn) btn.disabled = false;
