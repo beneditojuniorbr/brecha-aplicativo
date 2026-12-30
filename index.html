@@ -3581,6 +3581,7 @@
     }
 
     function openPlansView() { const v = document.getElementById('plans-view'); if (v) { v.classList.remove('hidden'); setPlansBillingCycle(plansBillingCycle); updatePlansUI(); pushAppRouteHistory('plans'); } }
+    function handleUpdateButtonClick() { openPlansView(); }
     function closePlansView() { const v = document.getElementById('plans-view'); if (v) v.classList.add('hidden'); }
     function setPlansBillingCycle(cycle) {
       plansBillingCycle = cycle === 'yearly' ? 'yearly' : 'monthly';
