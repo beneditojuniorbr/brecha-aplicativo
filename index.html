@@ -2293,9 +2293,9 @@
       appState.poems.forEach((poem) => {
         const isCurrent = poem.id === appState.currentPoemId;
         const row = document.createElement('div');
-        row.className = `group flex items-center justify-between gap-2 px-3 py-2 rounded-xl cursor-pointer transition ${
+        row.className = `group flex items-center justify-between gap-2 px-4 py-2 rounded-full cursor-pointer transition ${
           isCurrent
-            ? 'bg-accent-soft text-accent dark:text-accent-light font-medium'
+            ? 'bg-neutral-200 dark:bg-zinc-700 text-ink-light dark:text-ink-dark font-medium'
             : 'hover:bg-neutral-100 dark:hover:bg-zinc-800/70 text-ink-light dark:text-ink-dark'
         }`;
         row.onclick = () => {
@@ -2702,6 +2702,183 @@
       renderPoemsList();
     }
 
+    function deletePoemById(poemId) {
+      if (!Array.isArray(appState.poems)) return;
+      const idx = appState.poems.findIndex((p) => p.id === poemId);
+      if (idx === -1) return;
+
+      const [removed] = appState.poems.splice(idx, 1);
+      if (!Array.isArray(appState.trashedPoems)) appState.trashedPoems = [];
+      appState.trashedPoems.unshift({
+        ...removed,
+        deletedAt: Date.now()
+      });
+
+      if (appState.poems.length === 0) {
+        const newId = 'poem_' + Date.now();
+        appState.poems.push({ id: newId, title: '', content: '', updatedAt: Date.now() });
+        appState.currentPoemId = newId;
+      } else if (appState.currentPoemId === poemId) {
+        const nextIdx = Math.min(idx, appState.poems.length - 1);
+        appState.currentPoemId = appState.poems[nextIdx].id;
+      }
+
+      const current = getCurrentPoem();
+      const titleInput = document.getElementById('poem-title-input');
+      const editor = document.getElementById('poem-editor');
+      if (titleInput) titleInput.value = current?.title || '';
+      if (editor) editor.value = current?.content || '';
+
+      saveState();
+      renderPoemsList();
+      renderPoemInlineImages();
+      resetPoemHistoryForCurrentState();
+      updateEditorMetricsAndRhymes();
+      updateTrashBadgeUI();
+    }
+
+    function openTrashModal() {
+      purgeExpiredTrashPoems();
+      renderTrashPoemsList();
+      const modal = document.getElementById('trash-modal');
+      if (modal) {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        pushAppRouteHistory('trash');
+      }
+    }
+
+    function closeTrashModal() {
+      const modal = document.getElementById('trash-modal');
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+    }
+
+    function renderTrashPoemsList() {
+      const listEl = document.getElementById('trash-poems-list');
+      const emptyBtn = document.getElementById('empty-trash-btn');
+      if (!listEl) return;
+
+      const items = Array.isArray(appState.trashedPoems) ? appState.trashedPoems : [];
+      if (emptyBtn) emptyBtn.classList.toggle('hidden', items.length === 0);
+
+      if (items.length === 0) {
+        listEl.innerHTML = '<p class="py-6 text-center text-xs text-ink-muted dark:text-ink-darkMuted">A lixeira está vazia.</p>';
+        return;
+      }
+
+      listEl.innerHTML = '';
+      items.forEach((poem) => {
+        const row = document.createElement('div');
+        row.className = 'py-2.5 flex items-center justify-between gap-2';
+
+        const info = document.createElement('div');
+        info.className = 'min-w-0 flex-1';
+        const title = document.createElement('div');
+        title.className = 'text-xs font-medium text-ink-light dark:text-ink-dark truncate';
+        title.textContent = getPoemDisplayTitle(poem);
+        const daysLeft = Math.max(1, Math.ceil((TRASH_RETENTION_MS - (Date.now() - Number(poem.deletedAt || Date.now()))) / 86400000));
+        const meta = document.createElement('div');
+        meta.className = 'text-[10px] text-ink-muted dark:text-ink-darkMuted';
+        meta.textContent = `Expira em ${daysLeft} ${daysLeft === 1 ? 'dia' : 'dias'}`;
+        info.appendChild(title);
+        info.appendChild(meta);
+
+        const actions = document.createElement('div');
+        actions.className = 'flex items-center gap-1.5 shrink-0';
+
+        const restoreBtn = document.createElement('button');
+        restoreBtn.type = 'button';
+        restoreBtn.className = 'px-2.5 py-1 rounded-full text-[11px] font-medium text-accent dark:text-accent-light hover:bg-accent-soft transition cursor-pointer';
+        restoreBtn.textContent = 'Restaurar';
+        restoreBtn.onclick = () => restoreTrashedPoem(poem.id);
+
+        const permBtn = document.createElement('button');
+        permBtn.type = 'button';
+        permBtn.className = 'px-2.5 py-1 rounded-full text-[11px] font-medium text-red-600 dark:text-red-400 hover:bg-red-500/10 transition cursor-pointer';
+        permBtn.textContent = 'Apagar';
+        permBtn.onclick = () => deleteTrashedPoemPermanently(poem.id);
+
+        actions.appendChild(restoreBtn);
+        actions.appendChild(permBtn);
+        row.appendChild(info);
+        row.appendChild(actions);
+        listEl.appendChild(row);
+      });
+    }
+
+    function restoreTrashedPoem(poemId) {
+      if (!Array.isArray(appState.trashedPoems)) return;
+      const idx = appState.trashedPoems.findIndex((p) => p.id === poemId);
+      if (idx === -1) return;
+
+      const [restored] = appState.trashedPoems.splice(idx, 1);
+      delete restored.deletedAt;
+      restored.updatedAt = Date.now();
+      appState.poems.unshift(restored);
+      appState.currentPoemId = restored.id;
+
+      const titleInput = document.getElementById('poem-title-input');
+      const editor = document.getElementById('poem-editor');
+      if (titleInput) titleInput.value = restored.title || '';
+      if (editor) editor.value = restored.content || '';
+
+      saveState();
+      renderPoemsList();
+      renderTrashPoemsList();
+      updateTrashBadgeUI();
+      updateEditorMetricsAndRhymes();
+      showToast('Folha restaurada.');
+    }
+
+    function deleteTrashedPoemPermanently(poemId) {
+      if (!Array.isArray(appState.trashedPoems)) return;
+      appState.trashedPoems = appState.trashedPoems.filter((p) => p.id !== poemId);
+      saveState();
+      renderTrashPoemsList();
+      updateTrashBadgeUI();
+      showToast('Folha excluída permanentemente.');
+    }
+
+    function emptyTrashConfirm() {
+      showConfirmModal(
+        'Esvaziar lixeira',
+        'Todas as folhas na lixeira serão apagadas permanentemente.',
+        () => {
+          appState.trashedPoems = [];
+          saveState();
+          renderTrashPoemsList();
+          updateTrashBadgeUI();
+          showToast('Lixeira esvaziada.');
+        },
+        'Esvaziar'
+      );
+    }
+
+    function createNewPoem() {
+      const id = 'poem_' + Date.now();
+      const newPoem = { id, title: '', content: '', updatedAt: Date.now() };
+      if (!Array.isArray(appState.poems)) appState.poems = [];
+      appState.poems.unshift(newPoem);
+      appState.currentPoemId = id;
+
+      const titleInput = document.getElementById('poem-title-input');
+      const editor = document.getElementById('poem-editor');
+      if (titleInput) titleInput.value = '';
+      if (editor) editor.value = '';
+
+      saveState();
+      renderPoemsList();
+      renderPoemInlineImages();
+      resetPoemHistoryForCurrentState();
+      updateEditorMetricsAndRhymes();
+      if (!isDesktopViewport()) setLeftSidebarOpenState(false);
+      if (editor) editor.focus();
+      showToast('Nova folha criada.');
+    }
+
     function getPoemDisplayTitle(poem) {
       if (!poem) return 'Sem título';
       const explicit = String(poem.title || '').trim();
@@ -2936,7 +3113,24 @@
         }
       });
 
-      const unique = Array.from(new Set([...direct, ...related, ...expanded])).filter(Boolean);
+      let unique = Array.from(new Set([...direct, ...related, ...expanded])).filter(Boolean);
+
+      // 4) Fallback por afinidade/terminação caso a palavra ainda não exista no dicionário
+      if (!unique.length && nw.length >= 2) {
+        const fallback = [];
+        const candidates = getRhymesForWord(w);
+        candidates.forEach((cand) => {
+          const nc = norm(cand);
+          const matchKey = Object.keys(dict.byWord).find((k) => norm(k) === nc);
+          if (matchKey && Array.isArray(dict.byWord[matchKey].synonyms)) {
+            dict.byWord[matchKey].synonyms.forEach((s) => {
+              if (norm(s) !== nw) fallback.push(s);
+            });
+          }
+        });
+        unique = Array.from(new Set(fallback)).filter(Boolean);
+      }
+
       return unique;
     }
 
@@ -3587,7 +3781,21 @@
       plansBillingCycle = cycle === 'yearly' ? 'yearly' : 'monthly';
       const isYearly = plansBillingCycle === 'yearly';
       const pill = document.getElementById('billing-toggle-pill');
+      const monthlyBtn = document.getElementById('billing-toggle-monthly');
+      const yearlyBtn = document.getElementById('billing-toggle-yearly');
       if (pill) pill.style.transform = isYearly ? 'translateX(100%)' : 'translateX(0%)';
+      if (monthlyBtn) {
+        monthlyBtn.setAttribute('aria-pressed', String(!isYearly));
+        monthlyBtn.classList.toggle('text-black', !isYearly);
+        monthlyBtn.classList.toggle('text-ink-muted', isYearly);
+        monthlyBtn.classList.toggle('dark:text-ink-darkMuted', isYearly);
+      }
+      if (yearlyBtn) {
+        yearlyBtn.setAttribute('aria-pressed', String(isYearly));
+        yearlyBtn.classList.toggle('text-black', isYearly);
+        yearlyBtn.classList.toggle('text-ink-muted', !isYearly);
+        yearlyBtn.classList.toggle('dark:text-ink-darkMuted', !isYearly);
+      }
       const proPrice = document.getElementById('plan-pro-price');
       const ultraPrice = document.getElementById('plan-sublime-price');
       if (proPrice) proPrice.textContent = isYearly ? 'R$ 108,36' : 'R$ 12,90';
