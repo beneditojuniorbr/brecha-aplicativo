@@ -4150,6 +4150,22 @@
       setInterval(updateFlashOfferCountdown, 1000);
       checkCookieConsentBanner();
 
+      // Garante que o Service Worker busque atualizações sem cache HTTP intermediário
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then((reg) => {
+          reg.update().catch(() => {});
+          reg.addEventListener('updatefound', () => {
+            const worker = reg.installing;
+            if (!worker) return;
+            worker.addEventListener('statechange', () => {
+              if (worker.state === 'installed' && navigator.serviceWorker.controller) {
+                worker.postMessage({ type: 'SKIP_WAITING' });
+              }
+            });
+          });
+        }).catch(() => {});
+      }
+
       const splash = document.getElementById('splash-screen');
       if (splash) {
         setTimeout(() => {
