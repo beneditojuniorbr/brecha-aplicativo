@@ -1986,7 +1986,7 @@
               <span id="plan-pro-period" class="text-xs text-ink-muted dark:text-ink-darkMuted">/ mês</span>
             </div>
             <p id="plan-pro-trial-note" class="text-[11px] font-medium text-accent dark:text-accent-light mt-1">
-              Teste grátis por 7 dias, depois 12,90/mês
+              Teste grátis por 7 dias.
             </p>
           </div>
           <ul class="space-y-2.5 text-xs text-ink-muted dark:text-ink-darkMuted pt-3 border-t border-gray-200 dark:border-zinc-800">
@@ -3798,8 +3798,16 @@
       }
       const proPrice = document.getElementById('plan-pro-price');
       const ultraPrice = document.getElementById('plan-sublime-price');
+      const freePeriod = document.getElementById('plan-free-period');
+      const proPeriod = document.getElementById('plan-pro-period');
+      const sublimePeriod = document.getElementById('plan-sublime-period');
+      const proTrialNote = document.getElementById('plan-pro-trial-note');
       if (proPrice) proPrice.textContent = isYearly ? 'R$ 108,36' : 'R$ 12,90';
       if (ultraPrice) ultraPrice.textContent = isYearly ? 'R$ 504' : 'R$ 60';
+      if (freePeriod) freePeriod.textContent = isYearly ? '/ ano' : '/ mês';
+      if (proPeriod) proPeriod.textContent = isYearly ? '/ ano' : '/ mês';
+      if (sublimePeriod) sublimePeriod.textContent = isYearly ? '/ ano' : '/ mês';
+      if (proTrialNote) proTrialNote.classList.toggle('hidden', isYearly);
     }
 
     function selectPlan(planKey) {
