@@ -1,5 +1,5 @@
 // Service Worker do Brecha — prioriza rede (network-first) para evitar ficar preso em versão antiga
-const CACHE_NAME = 'brecha-cache-v2026-12-30';
+const CACHE_NAME = 'brecha-cache-v2026-12-30-v2';
 const CORE_ASSETS = [
   './',
   './index.html',
