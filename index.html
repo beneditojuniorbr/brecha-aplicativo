@@ -2122,6 +2122,7 @@
     const BRECHA_UPDATE_AVAILABLE_KEY = 'brecha_update_available_flag_v1';
     const LIGHTNING_STATE_KEY = 'brecha_lightning_poem_state_v1';
     const KEYBOARD_SOUND_MUTED_KEY = 'brecha_keyboard_sound_muted_v1';
+    const BRECHA_BUILD_ID = '2026-12-30-sound-rail-v2';
     const LIGHTNING_DURATION_SECONDS = 180;
     // Som MP3 de clique de teclado enviado pelo usuário
     const KEYSTROKE_MP3_SRC = './Cute_keyboard_click__#2-1798665002980.mp3';
@@ -4003,10 +4004,16 @@
             const keys = await caches.keys();
             await Promise.all(keys.map((key) => caches.delete(key)));
           }
+          try {
+            const bust = String(Date.now());
+            await fetch(`./index.html?v=${bust}`, { cache: 'no-store' });
+            await fetch(`./manifest.json?v=${bust}`, { cache: 'no-store' });
+          } catch (e) {}
         } catch (e) {}
 
         const url = new URL(window.location.href);
         url.searchParams.set('v', String(Date.now()));
+        url.searchParams.set('build', BRECHA_BUILD_ID);
         window.location.replace(url.toString());
       })();
     }
@@ -4136,6 +4143,7 @@
       window.addEventListener('resize', () => { setLeftSidebarOpenState(isDesktopViewport()); renderPoemInlineImages(); });
       initPanelResizeHandle();
       initMobileBackNavigation();
+      updateKeyboardSoundButtonUI();
       updateGiftIconCountdownUI();
       setInterval(updateGiftIconCountdownUI, 1000);
       updateFlashOfferCountdown();
