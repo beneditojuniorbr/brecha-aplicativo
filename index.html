@@ -1270,6 +1270,26 @@
         <span id="rail-trash-badge" class="hidden absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-red-500 ring-2 ring-paper-subtle dark:ring-paper-darkSubtle"></span>
       </button>
 
+      <!-- Autofalante (Mutar / Ativar som do teclado) -->
+      <button
+        id="rail-keyboard-sound-btn"
+        type="button"
+        onclick="toggleKeyboardSoundMute()"
+        title="Mutar som do teclado"
+        aria-label="Mutar som do teclado"
+        aria-pressed="false"
+        class="w-11 h-11 sm:w-9 sm:h-9 rounded-full flex items-center justify-center text-ink-muted dark:text-ink-darkMuted hover:bg-neutral-100 dark:hover:bg-zinc-800 hover:text-ink-light dark:hover:text-ink-dark transition cursor-pointer"
+      >
+        <svg id="speaker-on-icon" class="w-5 h-5 sm:w-4 sm:h-4" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H3v6h3l5 4V5z" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14" />
+        </svg>
+        <svg id="speaker-off-icon" class="w-5 h-5 sm:w-4 sm:h-4 hidden text-red-500" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H3v6h3l5 4V5z" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M23 9l-6 6M17 9l6 6" />
+        </svg>
+      </button>
+
       <!-- Baixar versão mais recente do Brecha -->
       <button
         id="rail-update-app-btn"
@@ -2101,6 +2121,7 @@
     const BRECHA_APP_VERSION_KEY = 'brecha_app_version_snapshot_v1';
     const BRECHA_UPDATE_AVAILABLE_KEY = 'brecha_update_available_flag_v1';
     const LIGHTNING_STATE_KEY = 'brecha_lightning_poem_state_v1';
+    const KEYBOARD_SOUND_MUTED_KEY = 'brecha_keyboard_sound_muted_v1';
     const LIGHTNING_DURATION_SECONDS = 180;
     // Som MP3 de clique de teclado enviado pelo usuário
     const KEYSTROKE_MP3_SRC = './Cute_keyboard_click__#2-1798665002980.mp3';
@@ -2201,6 +2222,38 @@
     };
 
     let keystrokeAudioCtx = null;
+    let isKeyboardSoundMuted = false;
+
+    function loadKeyboardSoundMuteState() {
+      try {
+        isKeyboardSoundMuted = localStorage.getItem(KEYBOARD_SOUND_MUTED_KEY) === '1';
+      } catch (e) {
+        isKeyboardSoundMuted = false;
+      }
+      updateKeyboardSoundButtonUI();
+    }
+
+    function updateKeyboardSoundButtonUI() {
+      const btn = document.getElementById('rail-keyboard-sound-btn');
+      const onIcon = document.getElementById('speaker-on-icon');
+      const offIcon = document.getElementById('speaker-off-icon');
+      if (btn) {
+        btn.setAttribute('aria-pressed', String(isKeyboardSoundMuted));
+        btn.title = isKeyboardSoundMuted ? 'Ativar som do teclado' : 'Mutar som do teclado';
+        btn.setAttribute('aria-label', isKeyboardSoundMuted ? 'Ativar som do teclado' : 'Mutar som do teclado');
+      }
+      if (onIcon) onIcon.classList.toggle('hidden', isKeyboardSoundMuted);
+      if (offIcon) offIcon.classList.toggle('hidden', !isKeyboardSoundMuted);
+    }
+
+    function toggleKeyboardSoundMute() {
+      isKeyboardSoundMuted = !isKeyboardSoundMuted;
+      try {
+        localStorage.setItem(KEYBOARD_SOUND_MUTED_KEY, isKeyboardSoundMuted ? '1' : '0');
+      } catch (e) {}
+      updateKeyboardSoundButtonUI();
+      showToast(isKeyboardSoundMuted ? 'Som do teclado mutado.' : 'Som do teclado ativado.');
+    }
 
     function getKeystrokeAudioContext() {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -2215,6 +2268,7 @@
     }
 
     function playSyntheticKeystrokeClick() {
+      if (isKeyboardSoundMuted) return;
       if (lightningState.status === 'locked') return;
 
       const nowMs = Date.now();
@@ -3997,6 +4051,7 @@
 
     window.addEventListener('DOMContentLoaded', () => {
       loadState();
+      loadKeyboardSoundMuteState();
       applyTheme(appState.theme);
       setLeftSidebarOpenState(isDesktopViewport());
 
@@ -4025,7 +4080,8 @@
       }
 
       document.addEventListener('click', (e) => {
-        if (e.target && e.target.closest && e.target.closest('button')) {
+        const clickedBtn = e.target && e.target.closest ? e.target.closest('button') : null;
+        if (clickedBtn && clickedBtn.id !== 'rail-keyboard-sound-btn') {
           playSyntheticKeystrokeClick();
         }
         const poemMenu = document.getElementById('poem-item-menu-popover');
