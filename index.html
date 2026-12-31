@@ -545,14 +545,14 @@
       scrollbar-color: rgba(113, 113, 122, 0.45) transparent;
     }
     #terms-modal .terms-scroll-area::-webkit-scrollbar {
-      width: 6px;
-    }
-    /* Barra de rolagem invisível no modal de Termos de Uso (scroll com mouse/toque preservado) */
-    #terms-modal .terms-scroll-area {
+    /* Barra de rolagem invisível no modal de Termos de Uso e na Lixeira (scroll com mouse/toque preservado) */
+    #terms-modal .terms-scroll-area,
+    #trash-poems-list {
       scrollbar-width: none;
       -ms-overflow-style: none;
     }
-    #terms-modal .terms-scroll-area::-webkit-scrollbar {
+    #terms-modal .terms-scroll-area::-webkit-scrollbar,
+    #trash-poems-list::-webkit-scrollbar {
       display: none;
       width: 0;
       height: 0;
