@@ -538,6 +538,25 @@
       color: #EF4444 !important;
       animation: trovaUrgentShakePulse 0.42s ease-in-out infinite;
     }
+
+    /* Barra de rolagem discreta e adaptada ao tema escuro/claro no modal de Termos de Uso */
+    #terms-modal .terms-scroll-area {
+      scrollbar-width: thin;
+      scrollbar-color: rgba(113, 113, 122, 0.45) transparent;
+    }
+    #terms-modal .terms-scroll-area::-webkit-scrollbar {
+      width: 6px;
+    }
+    /* Barra de rolagem invisível no modal de Termos de Uso (scroll com mouse/toque preservado) */
+    #terms-modal .terms-scroll-area {
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+    #terms-modal .terms-scroll-area::-webkit-scrollbar {
+      display: none;
+      width: 0;
+      height: 0;
+    }
   </style>
 </head>
 <body class="bg-paper-light text-ink-light dark:bg-paper-dark dark:text-ink-dark h-screen w-screen overflow-hidden flex flex-col select-none">
@@ -574,6 +593,50 @@
           class="brecha-logo-img object-contain select-none pointer-events-none"
         />
       </div>
+    </div>
+  </div>
+
+  <!-- MODAL DE TERMOS DE USO (EXIBIDO ANTES DE QUALQUER COISA NA PRIMEIRA VEZ) -->
+  <div id="terms-modal" class="fixed inset-0 z-[95] hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="bg-paper-light dark:bg-paper-darkSubtle border border-gray-200 dark:border-zinc-800 rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4">
+      <div class="space-y-1">
+        <h3 class="font-serif text-xl font-medium text-ink-light dark:text-ink-dark">Termos de Uso do Brecha</h3>
+        <p class="text-xs text-ink-muted dark:text-ink-darkMuted">Leia e aceite para começar a usar o aplicativo.</p>
+      </div>
+
+      <div class="terms-scroll-area max-h-52 overflow-y-auto pr-2 space-y-2.5 text-xs text-ink-muted dark:text-ink-darkMuted leading-relaxed border-y border-gray-200 dark:border-zinc-800 py-3">
+        <p><strong class="text-ink-light dark:text-ink-dark">1. Seus textos:</strong> Tudo o que você escreve no Brecha pertence exclusivamente a você. Seus poemas ficam salvos localmente no seu navegador/dispositivo.</p>
+        <p><strong class="text-ink-light dark:text-ink-dark">2. Sugestões automáticas:</strong> As rimas, sinônimos e a contagem de sílabas são recursos de apoio à escrita criativa e podem conter imprecisões.</p>
+        <p><strong class="text-ink-light dark:text-ink-dark">3. Planos e limites:</strong> O plano gratuito possui limite de palavras por ciclo e recursos básicos. Os planos Pro e Ultra ampliam esses limites conforme descrito na aba de planos.</p>
+        <p><strong class="text-ink-light dark:text-ink-dark">4. Uso adequado:</strong> Ao continuar, você concorda em utilizar o Brecha de forma responsável e respeitosa.</p>
+      </div>
+
+      <label class="group flex items-center gap-3 w-full px-4 py-2.5 rounded-full border border-gray-200 dark:border-zinc-700 bg-paper-subtle dark:bg-paper-dark hover:border-accent dark:hover:border-accent-light has-[:checked]:border-accent has-[:checked]:bg-accent/10 cursor-pointer select-none transition">
+        <input
+          id="terms-accept-checkbox"
+          type="checkbox"
+          onchange="toggleTermsAcceptButton(this.checked)"
+          class="sr-only peer"
+        />
+        <span class="w-5 h-5 rounded-full border-2 border-gray-300 dark:border-zinc-600 flex items-center justify-center shrink-0 transition peer-checked:bg-accent peer-checked:border-accent text-transparent peer-checked:text-white">
+          <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+          </svg>
+        </span>
+        <span class="text-xs font-medium text-ink-light dark:text-ink-dark leading-snug">
+          Li e concordo com os Termos de Uso do Brecha.
+        </span>
+      </label>
+
+      <button
+        id="terms-accept-btn"
+        type="button"
+        onclick="acceptBrechaTerms()"
+        disabled
+        class="w-full py-2.5 px-5 rounded-full text-xs font-medium bg-accent text-white opacity-45 cursor-not-allowed transition"
+      >
+        Aceitar e continuar
+      </button>
     </div>
   </div>
 
@@ -1424,7 +1487,7 @@
           <span
             id="gift-icon-countdown"
             class="absolute top-full left-1/2 -translate-x-1/2 mt-1 text-[10px] font-medium tabular-nums leading-none text-ink-muted dark:text-ink-darkMuted whitespace-nowrap select-none pointer-events-none"
-          >00:39</span>
+          >00:45</span>
 
           <!-- Caixa deslizante para baixo com presentes recebidos e histórico -->
           <div
@@ -2091,6 +2154,7 @@
   <script>
     const STORAGE_KEY = 'brecha_app_state_v3';
     const TERMS_ACCEPTED_KEY = 'brecha_terms_accepted_v1';
+    const ONBOARDING_SEEN_KEY = 'brecha_onboarding_seen_v1';
     const COOKIE_CONSENT_KEY = 'brecha_cookie_consent_v1';
     const COOKIE_STATE_KEY = 'brecha_progress_meta_v1';
     const COOKIE_MAX_AGE_SECONDS = 60 * 60 * 24 * 365;
@@ -2175,7 +2239,7 @@
     let lastRecordedSnapshotKey = '';
     let lastRecordedSnapshot = null;
     let customModalConfirmCallback = null;
-    const GIFT_ARRIVAL_SECONDS = 30;
+    const GIFT_ARRIVAL_SECONDS = 45;
     const GIFT_COOLDOWN_24H_MS = 24 * 60 * 60 * 1000;
     const TRASH_RETENTION_DAYS = 30;
     const TRASH_RETENTION_MS = TRASH_RETENTION_DAYS * 24 * 60 * 60 * 1000;
@@ -2597,6 +2661,86 @@
       const banner = document.getElementById('cookie-consent-banner');
       if (!banner) return;
       banner.classList.toggle('hidden', hasCookieConsent());
+    }
+
+    function hasAcceptedBrechaTerms() {
+      try {
+        return localStorage.getItem(TERMS_ACCEPTED_KEY) === '1';
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function hasSeenBrechaOnboarding() {
+      try {
+        return localStorage.getItem(ONBOARDING_SEEN_KEY) === '1';
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function openTermsModal() {
+      const modal = document.getElementById('terms-modal');
+      if (!modal) return;
+      const checkbox = document.getElementById('terms-accept-checkbox');
+      const btn = document.getElementById('terms-accept-btn');
+      termsAgreedChecked = false;
+      if (checkbox) checkbox.checked = false;
+      if (btn) {
+        btn.disabled = true;
+        btn.classList.add('opacity-45', 'cursor-not-allowed');
+      }
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function toggleTermsAcceptButton(isChecked) {
+      termsAgreedChecked = Boolean(isChecked);
+      const btn = document.getElementById('terms-accept-btn');
+      if (!btn) return;
+      btn.disabled = !termsAgreedChecked;
+      btn.classList.toggle('opacity-45', !termsAgreedChecked);
+      btn.classList.toggle('cursor-not-allowed', !termsAgreedChecked);
+    }
+
+    function acceptBrechaTerms() {
+      if (!termsAgreedChecked) return;
+      try { localStorage.setItem(TERMS_ACCEPTED_KEY, '1'); } catch (e) {}
+      const modal = document.getElementById('terms-modal');
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+    }
+
+    function checkFirstVisitFlow() {
+      if (!hasAcceptedBrechaTerms()) {
+        openTermsModal();
+      }
+    }
+
+    function openOnboardingModal() {
+      const modal = document.getElementById('onboarding-modal');
+      if (!modal) return;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeOnboardingModal() {
+      try { localStorage.setItem(ONBOARDING_SEEN_KEY, '1'); } catch (e) {}
+      const modal = document.getElementById('onboarding-modal');
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+    }
+
+    function checkFirstVisitFlow() {
+      if (!hasAcceptedBrechaTerms()) {
+        openTermsModal();
+      } else if (!hasSeenBrechaOnboarding()) {
+        openOnboardingModal();
+      }
     }
 
     function saveProgressCookie() {
@@ -3419,6 +3563,7 @@
       const countdownEl = document.getElementById('gift-icon-countdown');
       const badgeEl = document.getElementById('top-right-gift-badge');
       if (!countdownEl) return;
+      ensureDefaultReceivedGifts();
       syncReceivedGiftsStatus();
       grantDailyProGiftAt15hIfReady();
       const now = Date.now();
@@ -4327,8 +4472,13 @@
       if (splash) {
         setTimeout(() => {
           splash.classList.add('splash-exit');
-          setTimeout(() => splash.remove(), 320);
+          setTimeout(() => {
+            splash.remove();
+            checkFirstVisitFlow();
+          }, 320);
         }, 450);
+      } else {
+        checkFirstVisitFlow();
       }
 
       // Bloqueia gesto de pinça e zoom no celular e em navegadores com suporte a gesture events
