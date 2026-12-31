@@ -2735,14 +2735,6 @@
       }
     }
 
-    function checkFirstVisitFlow() {
-      if (!hasAcceptedBrechaTerms()) {
-        openTermsModal();
-      } else if (!hasSeenBrechaOnboarding()) {
-        openOnboardingModal();
-      }
-    }
-
     function saveProgressCookie() {
       if (!hasCookieConsent()) return;
       try {
